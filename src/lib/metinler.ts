@@ -6,7 +6,7 @@
 export const ONAY_SURUMU = "aydinlatma-okundu-2026-11-29";
 export const AYDINLATMA_SURUMU = "aydinlatma-2026-11-29c";
 // Telefon randevusunda salonun müşteriyi sözlü bilgilendirdiğini onayladığı metnin sürümü
-export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-11-29b";
+export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-11-29c";
 export const ILETISIM_EPOSTA = "berkehanbtr@gmail.com";
 
 export const metin = {
@@ -123,11 +123,10 @@ export const metin = {
       yeniBaslik: "Telefonla gelen randevuyu ekle",
       tarih: "Tarih",
       saat: "Saat",
-      eposta: "E-posta (isteğe bağlı)",
       // Sahip bu metni telefonda müşteriye okur; metin değişirse SOZLU_ONAY_SURUMU artırılır.
       sozluMetinBaslik: "Müşteriye okuyacağın kısa bilgilendirme:",
       sozluMetin:
-        "Adın, telefonun ve varsa e-postan yalnız bu randevu için Berber Randevu platformunda kaydedilir; salonumuz bu bilgileri randevu panelinde görür. Veriler Supabase (AB) ve e-posta için Resend (ABD) üzerinden işlenir, randevudan 2 yıl sonra anonimleştirilir. Ayrıntılı aydınlatma metni sitemizde, başvurular için " + ILETISIM_EPOSTA + ".",
+        "Randevun için yalnız adın Berber Randevu platformuna kaydedilir; salonumuz bunu randevu panelinde görür. Veri Supabase (AB) üzerinde saklanır ve randevudan 2 yıl sonra anonimleştirilir. Ayrıntılar ve haklarına ilişkin başvuru yolu sitemizdeki aydınlatma metnindedir.",
       sozluOnay: "Yukarıdaki bilgilendirmeyi müşteriye okudum.",
       eklendi: "Randevu eklendi.",
       iptalEdildi: "Randevu iptal edildi.",

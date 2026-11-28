@@ -282,24 +282,9 @@ function YeniRandevu({
         {m.saat}
         <input type="time" name="saat" required step={300} className={girdiSinifi} />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1 text-sm sm:col-span-2">
         {metin.akis.ad}
         <input name="ad" required minLength={2} maxLength={100} autoComplete="off" className={girdiSinifi} />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {metin.akis.telefon}
-        <input
-          name="telefon"
-          type="tel"
-          required
-          placeholder={metin.akis.telefonIpucu}
-          autoComplete="off"
-          className={girdiSinifi}
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-        {m.eposta}
-        <input name="eposta" type="email" maxLength={254} autoComplete="off" className={girdiSinifi} />
       </label>
       <div className="rounded-md bg-muted p-3 text-sm sm:col-span-2">
         <p className="font-medium">{m.sozluMetinBaslik}</p>
