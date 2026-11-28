@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
 import { hizmetleriGetir, type PanelHizmet } from "@/lib/panel";
 import { hizmetAktiflik, hizmetKaydet } from "../../actions";
-import { PanelForm, girdiSinifi } from "../../panel-form";
+import { PanelForm } from "../../panel-form";
+import { girdiSinifi } from "@/lib/stiller";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -10,22 +11,9 @@ function Alanlar({ h }: { h?: PanelHizmet }) {
   const m = metin.panel.hizmet;
   return (
     <>
-      <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm">
+      <label className="flex basis-full flex-col gap-1 text-sm sm:min-w-40 sm:flex-1 sm:basis-auto">
         {m.ad}
         <input name="ad" defaultValue={h?.name} required minLength={2} maxLength={80} className={girdiSinifi} />
-      </label>
-      <label className="flex w-24 flex-col gap-1 text-sm">
-        {m.sure}
-        <input
-          name="sure"
-          type="number"
-          min={5}
-          max={480}
-          step={5}
-          defaultValue={h?.duration_minutes ?? 30}
-          required
-          className={girdiSinifi}
-        />
       </label>
       <label className="flex w-28 flex-col gap-1 text-sm">
         {m.fiyat}
@@ -51,7 +39,7 @@ async function Liste() {
       <ul className="divide-y rounded-xl border">
         {hizmetler.map((h) => (
           <li key={h.id} className={cn("flex flex-wrap items-end gap-2 p-3", !h.active && "bg-muted/50")}>
-            <PanelForm action={hizmetKaydet} className="flex flex-1 flex-wrap items-end gap-2">
+            <PanelForm action={hizmetKaydet} className="flex min-w-0 basis-full flex-wrap items-end gap-2 sm:flex-1 sm:basis-auto">
               <input type="hidden" name="id" value={h.id} />
               <Alanlar h={h} />
               <Button type="submit" variant="outline" size="sm">
@@ -84,6 +72,7 @@ export default function HizmetlerSayfasi() {
   return (
     <>
       <h1 className="text-xl font-semibold">{metin.panel.menu.hizmetler}</h1>
+      <p className="text-sm text-muted-foreground">{metin.panel.hizmet.sureNotu}</p>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <Liste />
       </Suspense>

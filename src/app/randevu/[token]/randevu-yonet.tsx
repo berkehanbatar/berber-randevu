@@ -38,11 +38,11 @@ export function RandevuYonet({
     });
   }
 
-  function degistir() {
-    if (!an) return;
+  function degistir(yeni: string | null = an) {
+    if (!yeni) return;
     setHata(null);
     baslat(async () => {
-      const s = await randevuDegistir(jeton, an);
+      const s = await randevuDegistir(jeton, yeni);
       if (s.ok) return router.replace(`/randevu/${s.jeton}?degisti=1`);
       setHata(hataMetni(s.hata));
       if (s.hata === "SLOT_TAKEN") {
@@ -135,11 +135,10 @@ export function RandevuYonet({
             secili={an}
             onSec={setAn}
             yenile={yenile}
+            onOnay={(yeni) => degistir(yeni)}
           />
+          {bekliyor && <p className="text-muted-foreground">{metin.akis.gonderiliyor}</p>}
           <div className="flex gap-2">
-            <Button disabled={!an || bekliyor} onClick={degistir}>
-              {metin.yonet.degistirKaydet}
-            </Button>
             <Button variant="ghost" onClick={() => setMod("gor")}>
               {metin.yonet.vazgec}
             </Button>

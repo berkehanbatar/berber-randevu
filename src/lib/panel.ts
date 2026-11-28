@@ -127,3 +127,25 @@ export async function randevulariGetir(basIso: string, sonIso: string, berberId:
     berber: barbers?.name ?? "",
   })) satisfies PanelRandevu[];
 }
+
+// Güne özel düzenleme: berberin o günle kesişen izinleri ve dolu randevu aralıkları.
+export async function gunDurumu(berberId: string, basIso: string, sonIso: string) {
+  const { db } = await panelSalonu();
+  const [i, r] = await Promise.all([
+    db
+      .from("time_off")
+      .select("id, barber_id, period")
+      .eq("barber_id", berberId)
+      .filter("period", "ov", `[${basIso},${sonIso})`),
+    db
+      .from("appointments")
+      .select("starts_at, ends_at")
+      .eq("barber_id", berberId)
+      .neq("status", "cancelled")
+      .lt("starts_at", sonIso)
+      .gt("ends_at", basIso),
+  ]);
+  if (i.error) throw new Error(i.error.message);
+  if (r.error) throw new Error(r.error.message);
+  return { izinler: i.data as Izin[], randevular: r.data as { starts_at: string; ends_at: string }[] };
+}

@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { metin } from "@/lib/metinler";
 import { cikisYap, girisYap } from "../actions";
-import { PanelForm, girdiSinifi } from "../panel-form";
+import { PanelForm } from "../panel-form";
+import { girdiSinifi } from "@/lib/stiller";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: metin.panel.giris.baslik, robots: { index: false } };

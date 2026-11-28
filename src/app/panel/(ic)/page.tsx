@@ -24,7 +24,8 @@ import {
 } from "@/lib/zaman";
 import { cn } from "@/lib/utils";
 import { randevuDegistir, randevuEkle, randevuIptal } from "../actions";
-import { PanelForm, girdiSinifi } from "../panel-form";
+import { PanelForm } from "../panel-form";
+import { girdiSinifi } from "@/lib/stiller";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 type Arama = { g?: string; v?: string; b?: string };
@@ -62,8 +63,9 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
     const e = gunEtiketi(gun);
     return `${e.gun} ${e.tarih}`;
   };
+  // Büyük yazıda uzun adlar satıra sarılsın (taşmasın).
   const sekme = (aktif: boolean) =>
-    cn(buttonVariants({ variant: aktif ? "default" : "outline", size: "sm" }));
+    cn(buttonVariants({ variant: aktif ? "default" : "outline", size: "sm" }), "h-auto min-h-8 max-w-full shrink whitespace-normal");
 
   return (
     <>
@@ -251,7 +253,7 @@ function YeniRandevu({
     return <p className="mt-3 text-sm text-muted-foreground">{metin.panel.saatler.berberYok}</p>;
   }
   return (
-    <PanelForm action={randevuEkle} sifirla className="mt-3 grid gap-3 sm:grid-cols-2">
+    <PanelForm action={randevuEkle} sifirla className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
       <label className="flex flex-col gap-1 text-sm">
         {metin.akis.hizmet}
         <select name="hizmet" required className={girdiSinifi}>

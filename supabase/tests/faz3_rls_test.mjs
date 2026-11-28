@@ -139,5 +139,17 @@ r = await ekle(A, { p_time: "21:00" });
 kontrol("iptal sonrası aynı saat yeniden alınır", !r.error, JSON.stringify(r.error));
 if (r.data?.[0]) await A.rpc("panel_cancel_appointment", { p_appointment_id: r.data[0].appointment_id });
 
+// Haftalık düzen RPC'si (migration 4)
+r = await B.rpc("panel_set_working_hours", { p_barber_id: berber, p_ranges: [] });
+kontrol("B demo berberin haftalık düzenini değiştiremez", r.error?.message === "NOT_OWNER", JSON.stringify(r.error));
+r = await anon.rpc("panel_set_working_hours", { p_barber_id: berber, p_ranges: [] });
+kontrol("anon haftalık düzen RPC'sini çağıramaz", !!r.error && r.error.message !== "NOT_OWNER", JSON.stringify(r.error));
+r = await A.rpc("panel_set_working_hours", {
+  p_barber_id: berber, p_ranges: [{ weekday: 1, start: "08:15", end: "09:00" }],
+});
+kontrol("yarım saate oturmayan saat reddedilir", r.error?.message === "INVALID_INPUT", JSON.stringify(r.error));
+const { data: onceki } = await A.from("working_hours").select("id").eq("barber_id", berber);
+kontrol("hatalı kayıt eski düzeni silmez", (onceki?.length ?? 0) > 0);
+
 console.log(basarisiz === 0 ? "\nHEPSİ GEÇTİ" : `\n${basarisiz} TEST KALDI`);
 process.exit(basarisiz ? 1 : 0);

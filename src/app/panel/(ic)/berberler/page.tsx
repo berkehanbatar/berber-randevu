@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
 import { berberleriGetir } from "@/lib/panel";
 import { berberAktiflik, berberKaydet } from "../../actions";
-import { PanelForm, girdiSinifi } from "../../panel-form";
+import { PanelForm } from "../../panel-form";
+import { girdiSinifi } from "@/lib/stiller";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,7 @@ async function Liste() {
       <ul className="divide-y rounded-xl border">
         {berberler.map((b) => (
           <li key={b.id} className={cn("flex flex-wrap items-start gap-2 p-3", !b.active && "bg-muted/50")}>
-            <PanelForm action={berberKaydet} className="flex flex-1 flex-wrap items-center gap-2">
+            <PanelForm action={berberKaydet} className="flex min-w-0 basis-full flex-wrap items-center gap-2 sm:flex-1 sm:basis-auto">
               <input type="hidden" name="id" value={b.id} />
               <input
                 name="ad"
@@ -23,7 +24,7 @@ async function Liste() {
                 minLength={2}
                 maxLength={60}
                 aria-label={m.berber.ad}
-                className={cn(girdiSinifi, "min-w-40 flex-1")}
+                className={cn(girdiSinifi, "basis-full sm:min-w-40 sm:flex-1 sm:basis-auto")}
               />
               <input type="hidden" name="sira" value={b.sort_order} />
               <Button type="submit" variant="outline" size="sm">
@@ -42,7 +43,7 @@ async function Liste() {
         ))}
       </ul>
       <PanelForm action={berberKaydet} sifirla className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex w-full flex-col gap-1 text-sm sm:w-auto">
           {m.berber.yeni}
           <input name="ad" required minLength={2} maxLength={60} className={girdiSinifi} />
         </label>

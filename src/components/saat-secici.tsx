@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { bosSaatler } from "@/app/actions";
 import { metin, hataMetni } from "@/lib/metinler";
 import { gunEtiketi, gunListesi, saatEtiketi } from "@/lib/zaman";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export function SaatSecici({
   hizmetId,
@@ -15,6 +16,7 @@ export function SaatSecici({
   secili,
   onSec,
   yenile = 0,
+  onOnay,
 }: {
   hizmetId: string;
   berberId: string | null;
@@ -24,7 +26,22 @@ export function SaatSecici({
   secili: string | null;
   onSec: (an: string | null) => void;
   yenile?: number; // değişince saatler yeniden yüklenir (ör. SLOT_TAKEN sonrası)
+  // Verilirse saate dokununca "onaylıyor musun?" penceresi açılır; onaylanınca çağrılır.
+  onOnay?: (an: string) => void;
 }) {
+  const pencere = useRef<HTMLDialogElement>(null);
+  const [aday, setAday] = useState<string | null>(null);
+  const sec = (s: string) => {
+    if (!onOnay) return onSec(s);
+    setAday(s);
+    pencere.current?.showModal();
+  };
+  const onayla = () => {
+    pencere.current?.close();
+    if (!aday) return;
+    onSec(aday);
+    onOnay?.(aday);
+  };
   const gunler = useMemo(() => gunListesi(new Date(simdi), tz, ufukGun), [simdi, tz, ufukGun]);
   const [gun, setGun] = useState(gunler[0]);
   // Sonuç, hangi istek için geldiğiyle birlikte tutulur; anahtar değişince "yükleniyor" türetilir.
@@ -89,9 +106,9 @@ export function SaatSecici({
               key={s}
               type="button"
               aria-pressed={s === secili}
-              onClick={() => onSec(s)}
+              onClick={() => sec(s)}
               className={cn(
-                "rounded-lg border py-2 text-sm tabular-nums transition-colors",
+                "min-h-11 rounded-full border text-sm tabular-nums transition-colors",
                 s === secili ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
               )}
             >
@@ -100,6 +117,33 @@ export function SaatSecici({
           ))}
         </div>
       )}
+
+      <dialog
+        ref={pencere}
+        onClose={() => setAday(null)}
+        aria-labelledby="saat-onay-baslik"
+        className="m-auto w-[min(22rem,calc(100%-2rem))] rounded-xl border bg-background p-5 text-foreground shadow-lg backdrop:bg-black/40"
+      >
+        <h3 id="saat-onay-baslik" className="font-medium">
+          {metin.akis.saatOnayBaslik}
+        </h3>
+        {aday && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            {(() => {
+              const e = gunEtiketi(gun);
+              return `${e.tarih} ${e.gun}, ${saatEtiketi(aday, tz)}`;
+            })()}
+          </p>
+        )}
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="outline" onClick={() => pencere.current?.close()}>
+            {metin.akis.hayir}
+          </Button>
+          <Button onClick={onayla} autoFocus>
+            {metin.akis.onayliyorum}
+          </Button>
+        </div>
+      </dialog>
     </div>
   );
 }

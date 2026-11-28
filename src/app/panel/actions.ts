@@ -7,6 +7,7 @@ import { oturumIstemcisi } from "@/lib/supabase/oturum";
 import { bildirimGonder } from "@/lib/bildirim";
 import { metin, hataMetni, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU } from "@/lib/metinler";
 import { gecerliGun, gunBaslangici, gunEkle } from "@/lib/zaman";
+import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler";
 
 // Her action oturumu ve sahipliği kendisi doğrular (doğrudan POST ile çağrılabilir).
 // Yetkiyi asıl RLS ve panel_* RPC'leri uygular; buradaki kontroller girdi temizliği içindir.
@@ -89,13 +90,12 @@ export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
 export async function hizmetKaydet(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon } = await panelSalonu();
   const ad = yazi(fd, "ad");
-  const sure = Number(yazi(fd, "sure"));
   const fiyat = Number(yazi(fd, "fiyat").replace(",", "."));
   if (ad.length < 2 || ad.length > 80) return hata("INVALID_INPUT");
-  if (!Number.isInteger(sure) || sure < 5 || sure > 480) return hata("INVALID_INPUT");
   if (!Number.isFinite(fiyat) || fiyat < 0 || fiyat > 1_000_000) return hata("INVALID_INPUT");
   const id = kimlik(fd, "id");
-  const alanlar = { name: ad, duration_minutes: sure, price: Math.round(fiyat * 100) / 100 };
+  // Bütün hizmetler tek baloncuk (30 dk) sürer.
+  const alanlar = { name: ad, duration_minutes: BALONCUK_DK, price: Math.round(fiyat * 100) / 100 };
   const q = id
     ? db.from("services").update(alanlar).eq("id", id).select("id")
     : db.from("services").insert({ salon_id: salon.id, ...alanlar }).select("id");
@@ -120,29 +120,62 @@ export async function hizmetAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
 }
 
 // ------------------------------------------------------------------ çalışma saatleri / izin
-export async function saatEkle(_o: Durum, fd: FormData): Promise<Durum> {
+// Haftalık düzen: gün -> seçili yarım saat baloncukları (0 = 00:00 ... 47 = 23:30).
+// Panel istemcisi doğrudan çağırır; tüm düzen tek RPC ile tek işlemde değişir.
+export async function haftalikKaydet(
+  berberId: string,
+  secim: { gun: number; baloncuklar: number[] }[],
+): Promise<Durum> {
   const { db } = await panelSalonu();
-  const berber = kimlik(fd, "berber");
-  const gun = Number(yazi(fd, "gun"));
-  const bas = yazi(fd, "bas");
-  const son = yazi(fd, "son");
-  if (!berber || !Number.isInteger(gun) || gun < 1 || gun > 7) return hata("INVALID_INPUT");
-  if (!SAAT.test(bas) || !SAAT.test(son) || son <= bas) return hata("INVALID_INPUT");
-  const { data, error } = await db
-    .from("working_hours")
-    .insert({ barber_id: berber, weekday: gun, start_time: bas, end_time: son })
-    .select("id");
-  if (error) return error.code === "42501" ? hata("NOT_OWNER") : dbHatasi(error);
-  if (!data?.length) return hata("NOT_OWNER");
+  if (typeof berberId !== "string" || !UUID.test(berberId) || !Array.isArray(secim) || secim.length > 7) {
+    return hata("INVALID_INPUT");
+  }
+  const araliklar: { weekday: number; start: string; end: string }[] = [];
+  const gorulen = new Set<number>();
+  for (const g of secim) {
+    if (!g || !Number.isInteger(g.gun) || g.gun < 1 || g.gun > 7 || gorulen.has(g.gun)) {
+      return hata("INVALID_INPUT");
+    }
+    if (!Array.isArray(g.baloncuklar) || g.baloncuklar.length > BALONCUK_SAYISI) return hata("INVALID_INPUT");
+    gorulen.add(g.gun);
+    for (const r of baloncuklariAraliga(g.baloncuklar)) araliklar.push({ weekday: g.gun, ...r });
+  }
+  const { error } = await db.rpc("panel_set_working_hours", { p_barber_id: berberId, p_ranges: araliklar });
+  if (error) return dbHatasi(error);
   return tamam();
 }
 
-export async function saatSil(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db } = await panelSalonu();
-  const id = kimlik(fd, "id");
-  if (!id) return hata("GENEL");
-  const { data, error } = await db.from("working_hours").delete().eq("id", id).select("id");
-  if (error) return dbHatasi(error);
+// Güne özel: tek bir yarım saati o gün için kapatır (30 dakikalık izin kaydı).
+// Açmak için izinSil kullanılır.
+export async function baloncukKapat(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db, salon } = await panelSalonu();
+  const berber = kimlik(fd, "berber");
+  const gun = yazi(fd, "gun");
+  const i = Number(yazi(fd, "i"));
+  if (!berber || !gecerliGun(gun) || !Number.isInteger(i) || i < 0 || i >= BALONCUK_SAYISI) {
+    return hata("INVALID_INPUT");
+  }
+  // Yaz saati uygulayan dilimlerde geçiş günü kayabilir; Türkiye'de yaz saati yok.
+  const bas = Date.parse(gunBaslangici(gun, salon.timezone)) + i * BALONCUK_DK * 60_000;
+  const son = bas + BALONCUK_DK * 60_000;
+  if (bas <= Date.now()) return hata("PAST_TIME");
+  const basIso = new Date(bas).toISOString();
+  const sonIso = new Date(son).toISOString();
+  const dolu = await db
+    .from("appointments")
+    .select("id")
+    .eq("barber_id", berber)
+    .neq("status", "cancelled")
+    .lt("starts_at", sonIso)
+    .gt("ends_at", basIso)
+    .limit(1);
+  if (dolu.error) return dbHatasi(dolu.error);
+  if (dolu.data.length) return hata("SLOT_BUSY");
+  const { data, error } = await db
+    .from("time_off")
+    .insert({ barber_id: berber, period: `[${basIso},${sonIso})` })
+    .select("id");
+  if (error) return error.code === "42501" ? hata("NOT_OWNER") : dbHatasi(error);
   if (!data?.length) return hata("NOT_OWNER");
   return tamam();
 }

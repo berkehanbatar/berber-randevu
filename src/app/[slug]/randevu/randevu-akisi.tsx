@@ -192,11 +192,12 @@ export function RandevuAkisi({
             secili={an}
             onSec={setAn}
             yenile={saatYenile}
+            onOnay={() => {
+              setHata(null);
+              setAdim(4);
+            }}
           />
           {hata && <p className="text-destructive">{hata}</p>}
-          <Button size="lg" disabled={!an} onClick={() => { setHata(null); setAdim(4); }}>
-            {metin.genel.devam}
-          </Button>
         </>
       )}
 

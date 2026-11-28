@@ -80,4 +80,32 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Büyük yazıda uzun kelimeler (e-posta adresi gibi) dar ekranı taşırmasın. */
+  p,
+  li,
+  label,
+  a {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Telefonun yazı boyutu ayarı: tüm ölçüler rem olduğu için kök boyut büyüyünce sayfa da büyür.
+   Android Chrome sistem yazı ölçeğini ve "kalın yazı"yı kendisi uygular. iOS Safari'de
+   sistem ayarına (Dynamic Type) bağlanmak için kök yazı -apple-system-body olur; iOS'un
+   "Kalın Metin" ayarı yalnız sistem yazı tipinde çalıştığı için iOS'ta sistem yazı tipi kullanılır. */
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  html {
+    font: -apple-system-body;
+  }
+  body {
+    font-family: -apple-system, system-ui, sans-serif;
+  }
+}
+
+/* Yana kaydırılan şeritlerde kaydırma çubuğu gizlenir (dokunarak/kaydırarak kullanılır). */
+@utility kaydirma-gizli {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
