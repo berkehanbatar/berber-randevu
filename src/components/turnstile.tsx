@@ -1,0 +1,69 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+type TurnstileApi = {
+  render: (el: HTMLElement, o: Record<string, unknown>) => string;
+  remove: (id: string) => void;
+};
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
+const BETIK = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+
+function betikYukle(): Promise<TurnstileApi> {
+  return new Promise((coz, reddet) => {
+    if (window.turnstile) return coz(window.turnstile);
+    let s = document.querySelector<HTMLScriptElement>(`script[src="${BETIK}"]`);
+    if (!s) {
+      s = document.createElement("script");
+      s.src = BETIK;
+      s.async = true;
+      document.head.appendChild(s);
+    }
+    s.addEventListener("load", () => coz(window.turnstile!));
+    s.addEventListener("error", reddet);
+  });
+}
+
+// Cloudflare Turnstile doğrulaması. Jeton tek kullanımlıktır; her gönderimden sonra
+// `anahtar` değiştirilerek widget yeniden oluşturulur.
+export function Turnstile({
+  siteKey,
+  onJeton,
+}: {
+  siteKey: string;
+  onJeton: (jeton: string | null) => void;
+}) {
+  const kutu = useRef<HTMLDivElement>(null);
+  const geriCagir = useRef(onJeton);
+  useEffect(() => {
+    geriCagir.current = onJeton;
+  });
+
+  useEffect(() => {
+    let id: string | undefined;
+    let iptal = false;
+    betikYukle()
+      .then((ts) => {
+        if (iptal || !kutu.current) return;
+        id = ts.render(kutu.current, {
+          sitekey: siteKey,
+          language: "tr",
+          callback: (j: string) => geriCagir.current(j),
+          "expired-callback": () => geriCagir.current(null),
+          "error-callback": () => geriCagir.current(null),
+        });
+      })
+      .catch(() => geriCagir.current(null));
+    return () => {
+      iptal = true;
+      if (id) window.turnstile?.remove(id);
+    };
+  }, [siteKey]);
+
+  return <div ref={kutu} className="min-h-[65px]" />;
+}
