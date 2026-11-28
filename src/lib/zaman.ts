@@ -69,6 +69,58 @@ export function telefonuNormalle(girdi: string): string | null {
   return /^[2-5][0-9]{9}$/.test(d) ? "+90" + d : null;
 }
 
+// Bir anda saat diliminin UTC'ye farkı (ms): İstanbul için +3 saat.
+function dilimFarki(anMs: number, tz: string): number {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(new Date(anMs))
+      .map((x) => [x.type, x.value]),
+  );
+  const yerel = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  return yerel - Math.floor(anMs / 1000) * 1000;
+}
+
+// Salonun yerel gününün başladığı an (ISO, UTC): "2026-11-30" -> "2026-11-29T21:00:00.000Z"
+export function gunBaslangici(gun: string, tz: string): string {
+  const [y, a, g] = gun.split("-").map(Number);
+  const tahmin = Date.UTC(y, a - 1, g);
+  let an = tahmin - dilimFarki(tahmin, tz);
+  an = tahmin - dilimFarki(an, tz); // yaz saati geçişinde düzelt
+  return new Date(an).toISOString();
+}
+
+// ISO haftanın pazartesisi: "2026-12-03" (Perşembe) -> "2026-11-30"
+export function haftaBasi(gun: string): string {
+  const [y, a, g] = gun.split("-").map(Number);
+  const isoGun = new Date(Date.UTC(y, a - 1, g)).getUTCDay() || 7;
+  return gunEkle(gun, 1 - isoGun);
+}
+
+export function gecerliGun(s: unknown): s is string {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, a, g] = s.split("-").map(Number);
+  const d = new Date(Date.UTC(y, a - 1, g));
+  return d.getUTCFullYear() === y && d.getUTCMonth() === a - 1 && d.getUTCDate() === g;
+}
+
+// Postgres tstzrange metni -> [başlangıç ms, bitiş ms). Örn. ["2026-11-30 21:00:00+00","2026-12-02 21:00:00+00")
+export function araligiCoz(metin: string): [number, number] | null {
+  const m = /^[[(]"?([^",]+)"?,"?([^",]+)"?[\])]$/.exec(metin.trim());
+  if (!m) return null;
+  const an = (s: string) => Date.parse(s.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00"));
+  const [a, b] = [an(m[1]), an(m[2])];
+  return Number.isNaN(a) || Number.isNaN(b) ? null : [a, b];
+}
+
 // Sunucu bileşenlerinde "şimdi" (render saf kalsın diye ayrı fonksiyon).
 export function simdiMs(): number {
   return Date.now();

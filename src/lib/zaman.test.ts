@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { gunAnahtari, gunEkle, gunListesi, saatEtiketi, telefonuNormalle } from "./zaman";
+import {
+  araligiCoz,
+  gecerliGun,
+  gunAnahtari,
+  gunBaslangici,
+  gunEkle,
+  gunListesi,
+  haftaBasi,
+  saatEtiketi,
+  telefonuNormalle,
+} from "./zaman";
 
 const TZ = "Europe/Istanbul";
 
@@ -31,4 +41,39 @@ describe("telefonuNormalle", () => {
   it.each(["", "123", "0632 123 45 67", "05321234567 8"])("geçersiz: %s", (g) =>
     expect(telefonuNormalle(g)).toBeNull(),
   );
+});
+
+describe("panel takvim yardımcıları", () => {
+  it("yerel gün başlangıcını UTC'ye çevirir", () => {
+    expect(gunBaslangici("2026-11-30", TZ)).toBe("2026-11-29T21:00:00.000Z");
+    expect(gunBaslangici("2026-11-30", "UTC")).toBe("2026-11-30T00:00:00.000Z");
+  });
+  it("yaz saati geçişinde doğru farkı kullanır", () => {
+    // Berlin 29 Mart 2026'da 02:00'de ileri alınır; gün başlangıcı hâlâ +1 saat
+    expect(gunBaslangici("2026-03-29", "Europe/Berlin")).toBe("2026-03-28T23:00:00.000Z");
+    expect(gunBaslangici("2026-03-30", "Europe/Berlin")).toBe("2026-03-29T22:00:00.000Z");
+  });
+  it("haftanın pazartesisini bulur", () => {
+    expect(haftaBasi("2026-12-03")).toBe("2026-11-30");
+    expect(haftaBasi("2026-11-30")).toBe("2026-11-30");
+    expect(haftaBasi("2026-12-06")).toBe("2026-11-30");
+  });
+  it("geçersiz günü reddeder", () => {
+    expect(gecerliGun("2026-02-30")).toBe(false);
+    expect(gecerliGun("2026-12-01")).toBe(true);
+    expect(gecerliGun("abc")).toBe(false);
+  });
+});
+
+describe("araligiCoz", () => {
+  it("Postgres tstzrange metnini çözer", () => {
+    expect(araligiCoz('["2026-11-30 21:00:00+00","2026-12-02 21:00:00+00")')).toEqual([
+      Date.parse("2026-11-30T21:00:00Z"),
+      Date.parse("2026-12-02T21:00:00Z"),
+    ]);
+    expect(araligiCoz('["2026-11-30 21:00:00+03","2026-12-02 21:00:00.5+03")')?.[0]).toBe(
+      Date.parse("2026-11-30T18:00:00Z"),
+    );
+    expect(araligiCoz("bozuk")).toBeNull();
+  });
 });

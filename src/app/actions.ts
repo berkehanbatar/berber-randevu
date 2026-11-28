@@ -2,10 +2,9 @@
 
 import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { turnstileDogrula } from "@/lib/turnstile";
-import { epostaGonder } from "@/lib/eposta";
-import { metin, ONAY_SURUMU, AYDINLATMA_SURUMU } from "@/lib/metinler";
-import { tamTarih } from "@/lib/zaman";
-import { randevuDetayGetir as detayGetir, type RandevuDetay } from "@/lib/veri";
+import { ONAY_SURUMU, AYDINLATMA_SURUMU } from "@/lib/metinler";
+import { randevuDetayGetir as detayGetir } from "@/lib/veri";
+import { bildirimGonder } from "@/lib/bildirim";
 
 // Bu fonksiyonlar doğrudan POST ile de çağrılabilir: her girdi burada doğrulanır.
 
@@ -27,10 +26,6 @@ function hataKodu(e: { message?: string } | null): string {
   return /^[A-Z_]+$/.test(m) ? m : "GENEL";
 }
 
-function siteAdresi() {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-}
-
 export async function bosSaatler(
   hizmetId: string,
   gun: string,
@@ -49,37 +44,6 @@ export async function bosSaatler(
   const saatler = [...new Set((data as { starts_at: string }[]).map((r) => r.starts_at))];
   saatler.sort((a, b) => Date.parse(a) - Date.parse(b));
   return { ok: true, saatler };
-}
-
-async function bildirimGonder(
-  tur: "onay" | "degisiklik" | "iptal",
-  d: RandevuDetay,
-  jeton: string | null,
-) {
-  if (!d.customer_email) return;
-  const e = metin.eposta;
-  const konu = { onay: e.onayKonu, degisiklik: e.degisiklikKonu, iptal: e.iptalKonu }[tur](
-    d.salon_name,
-  );
-  const giris = { onay: e.onayGovde, degisiklik: e.degisiklikGovde, iptal: e.iptalGovde }[tur];
-  const satirlar = [
-    e.selam(d.customer_name ?? ""),
-    "",
-    giris,
-    `${metin.akis.hizmet}: ${d.service_name}`,
-    `${metin.akis.berber}: ${d.barber_name}`,
-    `${metin.akis.zaman}: ${tamTarih(d.starts_at, d.salon_timezone)}`,
-    `${d.salon_name}${d.salon_address ? " – " + d.salon_address : ""}`,
-    d.salon_phone ? `${metin.yonet.telefon}: ${d.salon_phone}` : "",
-  ];
-  if (jeton) satirlar.push("", e.yonetLink, `${siteAdresi()}/randevu/${jeton}`);
-  satirlar.push("", e.imza);
-  try {
-    await epostaGonder({ kime: d.customer_email, konu, govde: satirlar.join("\n") });
-  } catch (err) {
-    // E-posta hatası randevuyu geri almaz; kişisel veriyi loglama.
-    console.error("[eposta] gönderilemedi", (err as Error).name); // mesaj adres içerebilir
-  }
 }
 
 export type RandevuGirdisi = {

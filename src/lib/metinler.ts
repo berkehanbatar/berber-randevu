@@ -4,7 +4,9 @@
 // Randevu verisi sözleşmenin ifası (KVKK m.5/2-c) ile işlenir, açık rıza istenmez;
 // müşterinin aydınlatma metnini okuduğunu onayladığı kutu kayıt altına alınır.
 export const ONAY_SURUMU = "aydinlatma-okundu-2026-11-29";
-export const AYDINLATMA_SURUMU = "aydinlatma-2026-11-29b";
+export const AYDINLATMA_SURUMU = "aydinlatma-2026-11-29c";
+// Telefon randevusunda salonun müşteriyi sözlü bilgilendirdiğini onayladığı metnin sürümü
+export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-11-29b";
 export const ILETISIM_EPOSTA = "berkehanbtr@gmail.com";
 
 export const metin = {
@@ -82,7 +84,76 @@ export const metin = {
     durumEtiket: "Durum",
     telefon: "Telefon",
   },
+  panel: {
+    baslik: "Salon paneli",
+    giris: {
+      baslik: "Salon paneli girişi",
+      aciklama: "Hesabın yönetici tarafından açılır. Şifreni unuttuysan yöneticiye yaz.",
+      eposta: "E-posta",
+      sifre: "Şifre",
+      gonder: "Giriş yap",
+      hatali: "E-posta ya da şifre hatalı.",
+    },
+    cikis: "Çıkış",
+    salonYok: "Hesabına bağlı bir salon yok. Yöneticiyle iletişime geç.",
+    menu: { takvim: "Takvim", berberler: "Berberler", hizmetler: "Hizmetler", saatler: "Çalışma saatleri" },
+    kaydet: "Kaydet",
+    ekle: "Ekle",
+    sil: "Sil",
+    kaydedildi: "Kaydedildi.",
+    aktif: "Aktif",
+    pasif: "Pasif",
+    pasifeAl: "Pasife al",
+    aktifEt: "Aktif et",
+    hepsi: "Tüm berberler",
+    takvim: {
+      gun: "Gün",
+      hafta: "Hafta",
+      bugun: "Bugün",
+      onceki: "← Önceki",
+      sonraki: "Sonraki →",
+      bos: "Randevu yok.",
+      iptalEt: "İptal et",
+      iptalOnay: "Randevu iptal edilsin mi? Müşteriye e-posta gider.",
+      degistir: "Saati değiştir",
+      kaynakTelefon: "Telefon",
+      kaynakOnline: "Online",
+      yeniBaslik: "Telefonla gelen randevuyu ekle",
+      tarih: "Tarih",
+      saat: "Saat",
+      eposta: "E-posta (isteğe bağlı)",
+      // Sahip bu metni telefonda müşteriye okur; metin değişirse SOZLU_ONAY_SURUMU artırılır.
+      sozluMetinBaslik: "Müşteriye okuyacağın kısa bilgilendirme:",
+      sozluMetin:
+        "Adın, telefonun ve varsa e-postan yalnız bu randevu için Berber Randevu platformunda kaydedilir; salonumuz bu bilgileri randevu panelinde görür. Veriler Supabase (AB) ve e-posta için Resend (ABD) üzerinden işlenir, randevudan 2 yıl sonra anonimleştirilir. Ayrıntılı aydınlatma metni sitemizde, başvurular için " + ILETISIM_EPOSTA + ".",
+      sozluOnay: "Yukarıdaki bilgilendirmeyi müşteriye okudum.",
+      eklendi: "Randevu eklendi.",
+      iptalEdildi: "Randevu iptal edildi.",
+      degisti: "Randevu güncellendi.",
+    },
+    berber: { ad: "Berber adı", yeni: "Yeni berber" },
+    hizmet: { ad: "Hizmet adı", sure: "Süre (dk)", fiyat: "Fiyat (₺)", yeni: "Yeni hizmet" },
+    saatler: {
+      haftalik: "Haftalık çalışma saatleri",
+      aciklama: "Öğle arası için aynı güne iki aralık gir (ör. 09:00–12:00 ve 13:00–19:00).",
+      baslangic: "Başlangıç",
+      bitis: "Bitiş",
+      izinler: "İzinler",
+      izinAciklama: "İzin günlerinde müşteriler bu berberden randevu alamaz.",
+      izinBas: "İlk gün",
+      izinSon: "Son gün",
+      izinYok: "Planlı izin yok.",
+      kapali: "Kapalı",
+      berberYok: "Önce bir berber ekle.",
+    },
+    gunler: ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"],
+  },
   hata: {
+    NOT_OWNER: "Bu işlem için yetkin yok.",
+    BARBER_NOT_FOUND: "Berber bulunamadı ya da pasif.",
+    PAST_TIME: "Geçmiş bir saate randevu yazılamaz.",
+    INVALID_INPUT: "Girdiğin bilgileri kontrol et.",
+    OVERLAP: "Bu aralık aynı gündeki başka bir aralıkla çakışıyor.",
     INVALID_NAME: "Ad soyad 2-100 karakter olmalı.",
     INVALID_PHONE: "Geçerli bir Türkiye telefon numarası gir.",
     INVALID_EMAIL: "Geçerli bir e-posta adresi gir.",
@@ -104,6 +175,7 @@ export const metin = {
     degisiklikGovde: "Randevun güncellendi. Yeni bilgiler:",
     iptalGovde: "Randevun iptal edildi:",
     yonetLink: "Randevunu görmek, iptal etmek ya da değiştirmek için:",
+    aydinlatma: "KVKK aydınlatma metni:",
     imza: "Berber Randevu",
   },
   aydinlatma: {
@@ -115,9 +187,10 @@ export const metin = {
       "İşlenen veriler: ad soyad, cep telefonu ve e-posta adresi ile randevu bilgileri (salon, hizmet, berber, tarih-saat). Başka kişisel veri toplanmaz; IP adresi, konum veya tarayıcı bilgisi veritabanımıza kaydedilmez.",
       "Amaç: randevunun oluşturulması, salona iletilmesi, onay/hatırlatma/iptal bildirimlerinin e-postayla gönderilmesi ve aynı numarayla aşırı randevu alınmasının önlenmesi.",
       "Hukuki sebep: talep ettiğin randevu hizmetinin kurulması ve ifası (KVKK m.5/2-c); kötüye kullanımın önlenmesi için meşru menfaat (KVKK m.5/2-f).",
+      "Salonun erişimi: randevu aldığın salonun yetkilisi, randevuyu yönetebilmek için ad, telefon ve e-posta bilgini salon panelinde görür. Telefonla randevu verirsen bu bilgileri salon yetkilisi senin adına sisteme girer ve seni bu metin hakkında sözlü bilgilendirir.",
       "Aktarım: veriler yalnız randevu aldığın salonla paylaşılır. Barındırma (Supabase, Frankfurt/AB), e-posta gönderimi (Resend, ABD) ve güvenlik doğrulaması (Cloudflare Turnstile, ABD) için hizmet sağlayıcılar kullanılır; bu sağlayıcılar verileri yurt dışında işleyebilir. Yurt dışı aktarım KVKK m.9'daki şartlar çerçevesinde yapılır. Turnstile, otomatik saldırıları ayırt etmek için IP adresini ve tarayıcı bilgisini Cloudflare'e iletir.",
       "Saklama süresi: randevu bilgileri randevu tarihinden itibaren en çok 2 yıl saklanır, sonra kişisel veriler anonimleştirilir.",
-      "Çerezler: site analitik veya reklam çerezi kullanmaz. Kötüye kullanımı önlemek için Cloudflare Turnstile güvenlik doğrulaması kullanılır.",
+      "Çerezler: site analitik veya reklam çerezi kullanmaz. Kötüye kullanımı önlemek için Cloudflare Turnstile güvenlik doğrulaması kullanılır. Salon panelinde yalnız giriş için zorunlu oturum çerezi kullanılır.",
       `Hakların (KVKK m.11): verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltme, silme ve itiraz dahil haklarını kullanmak için ${ILETISIM_EPOSTA} adresine yazabilirsin. Başvurun en geç 30 gün içinde sonuçlandırılır. Randevunu dilediğin zaman e-postadaki bağlantıdan iptal edebilirsin.`,
     ],
   },
