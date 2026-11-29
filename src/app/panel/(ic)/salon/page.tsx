@@ -1,0 +1,55 @@
+import { Suspense } from "react";
+import { metin } from "@/lib/metinler";
+import { salonBilgisiGetir } from "@/lib/panel";
+import { salonBilgiKaydet } from "../../actions";
+import { PanelForm } from "../../panel-form";
+import { girdiSinifi } from "@/lib/stiller";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+async function Form() {
+  const bilgi = await salonBilgisiGetir();
+  const m = metin.panel.salonBilgi;
+  return (
+    <PanelForm action={salonBilgiKaydet} className="flex max-w-xl flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        {m.aciklama} {m.kisisel}
+      </p>
+      <label className="flex flex-col gap-1 text-sm">
+        {m.not}
+        <input
+          name="not"
+          defaultValue={bilgi.notice ?? ""}
+          maxLength={200}
+          placeholder={m.notIpucu}
+          className={girdiSinifi}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        {m.hakkinda}
+        <textarea
+          name="hakkinda"
+          defaultValue={bilgi.about ?? ""}
+          maxLength={1000}
+          rows={5}
+          placeholder={m.hakkindaIpucu}
+          className={cn(girdiSinifi, "h-auto py-2")}
+        />
+      </label>
+      <Button type="submit" className="self-start">
+        {metin.panel.kaydet}
+      </Button>
+    </PanelForm>
+  );
+}
+
+export default function SalonBilgiSayfasi() {
+  return (
+    <>
+      <h1 className="text-xl font-semibold">{metin.panel.sayfa.salon}</h1>
+      <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
+        <Form />
+      </Suspense>
+    </>
+  );
+}

@@ -4,9 +4,9 @@
 // Randevu verisi sözleşmenin ifası (KVKK m.5/2-c) ile işlenir, açık rıza istenmez;
 // müşterinin aydınlatma metnini okuduğunu onayladığı kutu kayıt altına alınır.
 export const ONAY_SURUMU = "aydinlatma-okundu-2026-11-29";
-export const AYDINLATMA_SURUMU = "aydinlatma-2026-11-29c";
+export const AYDINLATMA_SURUMU = "aydinlatma-2026-11-30";
 // Telefon randevusunda salonun müşteriyi sözlü bilgilendirdiğini onayladığı metnin sürümü
-export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-11-29c";
+export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-11-30";
 export const ILETISIM_EPOSTA = "berkehanbtr@gmail.com";
 // Berber fotoğrafı onay kutusu + berber aydınlatma metni sürümü (barbers.photo_consent_version)
 export const FOTO_ONAY_SURUMU = "berber-foto-2026-11-29";
@@ -35,6 +35,19 @@ export const metin = {
     sureNotu: "Her randevu 30 dakikadır. Fiyatlar berbere göre değişebilir.",
     randevuAl: "Randevu al",
     bulunamadi: "Salon bulunamadı.",
+    salondanNot: "Salondan not",
+    hakkinda: "Hakkında",
+    calismaSaatleri: "Çalışma saatleri",
+    acik: "Şu an açık",
+    kapali: "Şu an kapalı",
+    bugun: "Bugün",
+    kapaliGun: "Kapalı",
+    gunler: ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"],
+    saatNotu: "Berberlerin izin günleri bu listede görünmez; boş saatler randevu adımında gösterilir.",
+    yolTarifi: "Yol tarifi al",
+    paylas: "Paylaş",
+    kopyalandi: "Bağlantı kopyalandı",
+    guven: ["Ücretsiz iptal", "Ödeme salonda, hizmetten sonra"],
   },
   akis: {
     baslik: "Randevu al",
@@ -43,10 +56,11 @@ export const metin = {
     farkEtmez: "Fark etmez",
     farkEtmezAciklama: "Uygun olan herhangi bir berber",
     hizmetSecIpucu: "Bir ya da birden çok hizmet seç.",
-    secilenSayi: (n: number) => `${n} hizmet seçildi`,
     toplam: "Toplam",
     birlikteOlmaz: (ad: string) => `${ad} ile birlikte seçilemez`,
-    enCokHizmet: "en çok 5",
+    kaldir: (ad: string) => `${ad} seçimini kaldır`,
+    sure: (dk: number) => `${dk} dk`,
+    enCokHizmet: "En çok 5 hizmet seçilebilir.",
     uygunBerberYok: "Bu hizmetlerin hepsini yapan tek bir berber yok. Seçimini değiştir.",
     fiyat: "Fiyat",
     fiyatNotu: "kesin fiyat atanan berbere göre onay e-postasında yazar",
@@ -101,7 +115,8 @@ export const metin = {
     baslik: "Salon paneli",
     giris: {
       baslik: "Salon paneli girişi",
-      aciklama: "Hesabın yönetici tarafından açılır. Şifreni unuttuysan yöneticiye yaz.",
+      aciklama:
+        "Salon sahiplerinin hesabını yönetici, berberlerin hesabını salon sahibi açar. Şifreni unuttuysan hesabını açan kişiye yaz.",
       eposta: "E-posta",
       sifre: "Şifre",
       gonder: "Giriş yap",
@@ -109,7 +124,54 @@ export const metin = {
     },
     cikis: "Çıkış",
     salonYok: "Hesabına bağlı bir salon yok. Yöneticiyle iletişime geç.",
-    menu: { takvim: "Takvim", berberler: "Berberler", hizmetler: "Hizmetler", saatler: "Çalışma saatleri" },
+    menu: { takvim: "Takvim", berberler: "Berberler", hizmetler: "Hizmetler", saatler: "Saatler", salon: "Salon" },
+    // Sayfa başlıkları (menüde kısa ad görünür)
+    sayfa: { saatler: "Çalışma saatleri", salon: "Salon bilgileri" },
+    hesap: {
+      menu: "Hesabım",
+      baslik: "Hesabım",
+      sifreBaslik: "Şifre değiştir",
+      yeniSifre: "Yeni şifre",
+      tekrar: "Yeni şifre (tekrar)",
+      sifreIpucu: "En az 8 karakter.",
+      degistir: "Şifreyi değiştir",
+      sifreDegisti: "Şifren değişti.",
+      geciciUyari: "Geçici şifreyle girdin. Lütfen şifreni değiştir.",
+      geciciBaglanti: "Şifreni değiştir",
+      // Sahip, Berberler > Düzenle içinde
+      bolum: "Panel hesabı",
+      aciklama:
+        "Berber bu hesapla panele girer ve yalnız kendi randevularını, çalışma saatlerini ve izinlerini görür. Diğer berberleri, hizmetleri ve salon ayarlarını göremez.",
+      eposta: "Berberin e-postası",
+      geciciSifre: "Geçici şifre",
+      geciciIpucu: "En az 8 karakter. Berbere sen ilet; ilk girişte değiştirmesi istenir.",
+      ac: "Hesap aç",
+      acildi: "Hesap açıldı. E-posta ve geçici şifreyi berbere ilet.",
+      var: (eposta: string) => `Giriş e-postası: ${eposta}`,
+      kapat: "Hesabı kapat",
+      kapatOnay: "Berberin panel hesabı silinsin mi? Bir daha giremez; randevuları silinmez.",
+      kapatildi: "Hesap kapatıldı.",
+      pasifNot: "Berber pasife alınırsa hesabı da silinir.",
+      berbereGoster: "Berber ilk girişte kendisi için hazırlanan aydınlatma metnini Hesabım sayfasında görür.",
+      aydinlatma:
+        "Berberin e-posta adresi yalnız panele giriş için Supabase (Frankfurt/AB) üzerinde saklanır; hesap kapatılınca ya da berber pasife alınınca silinir. Hesabı açmadan önce berberi bu konuda bilgilendir.",
+      // Berberin kendi Hesabım sayfasında görünür (kendi verisi için aydınlatma).
+      berberAydinlatmaBaslik: "Berber hesabı aydınlatma metni",
+      berberAydinlatma: [
+        `Veri sorumlusu: Berber Randevu platformu. İletişim: ${ILETISIM_EPOSTA}`,
+        "İşlenen veri: adın, e-posta adresin ve giriş kayıtların. Amaç: panele güvenli giriş ve kendi randevularını yönetmen. Hukuki sebep: hizmetin ifası ve meşru menfaat (KVKK m.5/2-c ve m.5/2-f).",
+        "Barındırma Supabase (Frankfurt/AB) üzerindedir. Saklama: salon sahibi hesabını kapatınca ya da seni pasife alınca e-posta adresin silinir.",
+        "KVKK m.11 kapsamındaki hakların için yukarıdaki adrese yazabilirsin (en geç 30 gün içinde yanıtlanır).",
+      ],
+    },
+    salonBilgi: {
+      aciklama: "Bu bilgiler salon sayfanda herkese görünür. Boş bırakılan alan gösterilmez.",
+      not: "Salondan not",
+      notIpucu: "Örn. Lütfen randevunuza 10 dakika erken gelin.",
+      hakkinda: "Hakkında",
+      hakkindaIpucu: "Salonunu birkaç cümleyle anlat.",
+      kisisel: "Müşterilerin ya da çalışanların kişisel bilgilerini buraya yazma.",
+    },
     kaydet: "Kaydet",
     ekle: "Ekle",
     sil: "Sil",
@@ -123,9 +185,21 @@ export const metin = {
       gun: "Gün",
       hafta: "Hafta",
       bugun: "Bugün",
-      onceki: "← Önceki",
-      sonraki: "Sonraki →",
+      onceki: "Önceki gün",
+      sonraki: "Sonraki gün",
+      oncekiHafta: "Önceki hafta",
+      sonrakiHafta: "Sonraki hafta",
+      tarihSec: "Tarih seç",
+      berberSec: "Berber",
       bos: "Randevu yok.",
+      randevular: "Randevular",
+      renkBos: "Boş",
+      renkDolu: "Dolu",
+      bosHucre: "Boş",
+      doluHucre: "Dolu",
+      izgaraIpucu: "Boş saate dokun, randevu ekle.",
+      calisanYok: "Bu gün çalışan berber yok.",
+      haftaBerberSec: "Haftanın saat tablosunu görmek için bir berber seç.",
       iptalEt: "İptal et",
       iptalOnay: "Randevu iptal edilsin mi? Müşteriye e-posta gider.",
       degistir: "Saati değiştir",
@@ -138,7 +212,7 @@ export const metin = {
       // Sahip bu metni telefonda müşteriye okur; metin değişirse SOZLU_ONAY_SURUMU artırılır.
       sozluMetinBaslik: "Müşteriye okuyacağın kısa bilgilendirme:",
       sozluMetin:
-        "Randevun için yalnız adın Berber Randevu platformuna kaydedilir; salonumuz bunu randevu panelinde görür. Veri Supabase (AB) üzerinde saklanır ve randevudan 2 yıl sonra anonimleştirilir. Ayrıntılar ve haklarına ilişkin başvuru yolu sitemizdeki aydınlatma metnindedir.",
+        "Randevun için yalnız adın Berber Randevu platformuna kaydedilir; salonumuz ve randevunu alacak berber bunu randevu panelinde görür. Veri Supabase (AB) üzerinde saklanır ve randevudan 2 yıl sonra anonimleştirilir. Ayrıntılar ve haklarına ilişkin başvuru yolu sitemizdeki aydınlatma metnindedir.",
       sozluOnay: "Yukarıdaki bilgilendirmeyi müşteriye okudum.",
       eklendi: "Randevu eklendi.",
       iptalEdildi: "Randevu iptal edildi.",
@@ -146,7 +220,11 @@ export const metin = {
     },
     berber: {
       ad: "Berber adı",
+      unvan: "Unvan (isteğe bağlı)",
+      unvanIpucu: "Örn. Usta, Kalfa",
       yeni: "Yeni berber",
+      duzenle: "Düzenle",
+      kapat: "Kapat",
       fiyatlar: "Hizmetler ve fiyatlar",
       fiyatAciklama: "Berberin yaptığı hizmetlere fiyat gir. Boş bırakılan hizmeti bu berber yapmaz. Kutudan çıkınca kaydedilir.",
       yapmiyor: "Yapmıyor",
@@ -245,6 +323,12 @@ export const metin = {
     SERVICE_NOT_FOUND: "Hizmet bulunamadı.",
     PHOTO_INVALID: "Fotoğraf okunamadı. JPG, PNG ya da WEBP bir resim seç.",
     PHOTO_CONSENT: "Fotoğrafı yüklemek için berberin onayını aldığını işaretle.",
+    WEAK_PASSWORD: "Şifre en az 8 karakter olmalı.",
+    PASSWORD_MISMATCH: "Şifreler aynı değil.",
+    SAME_PASSWORD: "Yeni şifre eskisiyle aynı olamaz.",
+    ACCOUNT_EXISTS: "Bu berberin zaten bir hesabı var.",
+    ACCOUNT_DELETE_FAILED: "Hesap silinemedi. Biraz sonra Hesabı kapat ile yeniden dene.",
+    EMAIL_TAKEN: "Bu e-posta adresiyle açılmış bir hesap var. Başka bir adres dene.",
     SERVICE_CONFLICT: "Seçilen hizmetlerden bazıları birlikte alınamaz (ör. Saç kesimi ile Saç + sakal).",
     TOO_MANY_APPOINTMENTS: "Bu numarayla bu salonda en çok 3 ileri tarihli randevu alınabilir.",
     SLOT_TAKEN: "Bu saat az önce doldu. Lütfen başka bir saat seç.",
@@ -274,7 +358,7 @@ export const metin = {
       "İşlenen veriler: ad soyad, cep telefonu ve e-posta adresi ile randevu bilgileri (salon, hizmet, berber, tarih-saat). Başka kişisel veri toplanmaz; IP adresi, konum veya tarayıcı bilgisi veritabanımıza kaydedilmez.",
       "Amaç: randevunun oluşturulması, salona iletilmesi, onay/hatırlatma/iptal bildirimlerinin e-postayla gönderilmesi ve aynı numarayla aşırı randevu alınmasının önlenmesi.",
       "Hukuki sebep: talep ettiğin randevu hizmetinin kurulması ve ifası (KVKK m.5/2-c); kötüye kullanımın önlenmesi için meşru menfaat (KVKK m.5/2-f).",
-      "Salonun erişimi: randevu aldığın salonun yetkilisi, randevuyu yönetebilmek için ad, telefon ve e-posta bilgini salon panelinde görür. Telefonla randevu verirsen bu bilgileri salon yetkilisi senin adına sisteme girer ve seni bu metin hakkında sözlü bilgilendirir.",
+      "Salonun erişimi: randevu aldığın salonun yetkilisi ve randevunun atandığı berber, randevuyu yönetebilmek için ad ve telefon bilgini salon panelinde görür; e-posta adresin panelde gösterilmez, yalnız randevu bildirimleri için kullanılır. Salondaki diğer berberler yalnız kendi randevularını görür. Telefonla randevu verirsen bu bilgileri salon yetkilisi senin adına sisteme girer ve seni bu metin hakkında sözlü bilgilendirir.",
       "Aktarım: veriler yalnız randevu aldığın salonla paylaşılır. Barındırma (Supabase, Frankfurt/AB), e-posta gönderimi (Resend, ABD) ve güvenlik doğrulaması (Cloudflare Turnstile, ABD) için hizmet sağlayıcılar kullanılır; bu sağlayıcılar verileri yurt dışında işleyebilir. Yurt dışı aktarım KVKK m.9'daki şartlar çerçevesinde yapılır. Turnstile, otomatik saldırıları ayırt etmek için IP adresini ve tarayıcı bilgisini Cloudflare'e iletir.",
       "Saklama süresi: randevu bilgileri randevu tarihinden itibaren en çok 2 yıl saklanır, sonra kişisel veriler anonimleştirilir.",
       "Çerezler: site analitik veya reklam çerezi kullanmaz. Kötüye kullanımı önlemek için Cloudflare Turnstile güvenlik doğrulaması kullanılır. Salon panelinde yalnız giriş için zorunlu oturum çerezi kullanılır.",

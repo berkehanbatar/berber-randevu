@@ -6,6 +6,8 @@ import { useState, useTransition } from "react";
 import { randevuAl } from "@/app/actions";
 import { metin, hataMetni } from "@/lib/metinler";
 import { BerberAvatar } from "@/components/berber-avatar";
+import { GuvenSatiri } from "@/components/guven-satiri";
+import { BALONCUK_DK } from "@/lib/saatler";
 import type { Berber, Hizmet, Kategori, Salon } from "@/lib/veri";
 import { EN_COK_HIZMET, aralik, uygunBerberler, type Fiyat } from "@/lib/fiyat";
 import { fiyatEtiketi, tamTarih, telefonuNormalle } from "@/lib/zaman";
@@ -212,25 +214,47 @@ export function RandevuAkisi({
               </section>
             );
           })}
-          <div className="sticky bottom-0 -mx-1 flex items-center justify-between gap-3 border-t bg-background px-1 py-3">
-            <span className="flex flex-col text-sm text-muted-foreground">
-              {secilen.length > 0 && fiyatOzet && (
-                <span className="text-base font-semibold text-foreground">
-                  {metin.akis.toplam}: {fiyatOzet}
-                </span>
-              )}
-              {secilen.length > 0 && !fiyatOzet ? (
-                <span className="text-destructive">{metin.akis.uygunBerberYok}</span>
-              ) : (
-                <span>
-                  {secilen.length ? metin.akis.secilenSayi(secilen.length) : metin.akis.hizmetSecIpucu}
-                  {secilen.length >= EN_COK_HIZMET && ` · ${metin.akis.enCokHizmet}`}
-                </span>
-              )}
-            </span>
-            <Button size="lg" disabled={!secilen.length || !fiyatOzet} onClick={() => setAdim(3)}>
-              {metin.genel.devam}
-            </Button>
+          <div className="sticky bottom-0 -mx-1 flex flex-col gap-2 border-t bg-background px-1 py-3">
+            {secilen.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5" aria-label={metin.akis.ozet}>
+                {hizmetler
+                  .filter((h) => secilen.includes(h.id))
+                  .map((h) => (
+                    <li key={h.id}>
+                      <button
+                        type="button"
+                        onClick={() => sec(h.id)}
+                        aria-label={metin.akis.kaldir(h.name)}
+                        className="inline-flex items-center gap-1 rounded-full border bg-muted/60 py-1 pl-3 pr-2 text-sm hover:bg-muted"
+                      >
+                        {h.name}
+                        <span aria-hidden className="text-muted-foreground">
+                          ✕
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex flex-col text-sm text-muted-foreground">
+                {secilen.length > 0 && fiyatOzet && (
+                  <span className="text-base font-semibold text-foreground">
+                    {metin.akis.toplam} · {metin.akis.sure(BALONCUK_DK)}: {fiyatOzet}
+                  </span>
+                )}
+                {secilen.length > 0 && !fiyatOzet ? (
+                  <span className="text-destructive">{metin.akis.uygunBerberYok}</span>
+                ) : (
+                  (!secilen.length || secilen.length >= EN_COK_HIZMET) && (
+                    <span>{secilen.length ? metin.akis.enCokHizmet : metin.akis.hizmetSecIpucu}</span>
+                  )
+                )}
+              </span>
+              <Button size="lg" disabled={!secilen.length || !fiyatOzet} onClick={() => setAdim(3)}>
+                {metin.genel.devam}
+              </Button>
+            </div>
           </div>
         </div>
       )}
@@ -247,10 +271,14 @@ export function RandevuAkisi({
             <Secenek key={b.id} secili={berberSecim === b.id} onClick={() => berberSec(b.id)}>
               <span className="flex items-center gap-3">
                 <BerberAvatar ad={b.name} yol={b.photo_path} boyut={44} />
-                <span className="font-medium">{b.name}</span>
+                <span>
+                  <span className="font-medium">{b.name}</span>
+                  {b.title && <span className="block text-sm text-muted-foreground">{b.title}</span>}
+                </span>
               </span>
             </Secenek>
           ))}
+          <GuvenSatiri className="mt-2" />
         </div>
       )}
 

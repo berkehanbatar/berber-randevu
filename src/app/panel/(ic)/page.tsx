@@ -7,6 +7,7 @@ import {
   hizmetleriGetir,
   panelSalonu,
   randevulariGetir,
+  saatleriGetir,
   type PanelBerber,
   type PanelHizmet,
   type PanelRandevu,
@@ -22,30 +23,28 @@ import {
   saatEtiketi,
   simdiMs,
 } from "@/lib/zaman";
+import { gunHucreleri, takvimAdresi } from "@/lib/takvim";
 import { cn } from "@/lib/utils";
 import { randevuDegistir, randevuEkle, randevuIptal } from "../actions";
 import { PanelForm } from "../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { SaatIzgarasi, type Sutun } from "./saat-izgarasi";
+import { TakvimSecici } from "./takvim-secici";
 
-type Arama = { g?: string; v?: string; b?: string };
-
-function adres(a: { g: string; v: string; b: string | null }) {
-  const p = new URLSearchParams({ g: a.g, v: a.v });
-  if (a.b) p.set("b", a.b);
-  return `/panel?${p}`;
-}
+type Arama = { g?: string; v?: string; b?: string; yb?: string; yg?: string; ys?: string };
 
 async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
   await connection(); // "bugün" ve "şimdi" istek anına göre hesaplanır
   const sp = await searchParams;
-  const { salon } = await panelSalonu();
+  const { salon, rol, berberId } = await panelSalonu();
   const tz = salon.timezone;
   const bugun = gunAnahtari(new Date(simdiMs()), tz);
   const v = sp.v === "hafta" ? "hafta" : "gun";
   const g = gecerliGun(sp.g) ? sp.g : bugun;
   const [berberler, hizmetler] = await Promise.all([berberleriGetir(), hizmetleriGetir()]);
-  const b = berberler.some((x) => x.id === sp.b) ? sp.b! : null;
+  // Berber yalnız kendi takvimini görür (berberleriGetir de yalnız onu döndürür).
+  const b = berberId ?? (berberler.some((x) => x.id === sp.b) ? sp.b! : null);
 
   const bas = v === "hafta" ? haftaBasi(g) : g;
   const gunSayisi = v === "hafta" ? 7 : 1;
@@ -59,67 +58,115 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
   const m = metin.panel.takvim;
   const aktifBerberler = berberler.filter((x) => x.active);
 
+  // Izgara: gün görünümünde sütunlar berberler, tek berberin haftasında sütunlar günler.
+  // Tüm berberlerin haftası ızgaraya sığmaz; o zaman yalnız liste gösterilir.
+  const izgaraBerberleri = b ? berberler.filter((x) => x.id === b) : v === "gun" ? aktifBerberler : [];
+  const { saatler, izinler } = await saatleriGetir(izgaraBerberleri.map((x) => x.id));
+  const hucreler = (berberId: string, gun: string) =>
+    gunHucreleri({
+      gun,
+      tz,
+      simdi,
+      saatler: saatler.filter((s) => s.barber_id === berberId),
+      izinler: izinler.filter((i) => i.barber_id === berberId),
+      randevular: randevular.filter((r) => r.barber_id === berberId),
+    });
+  const yeniAdres = (berber: string, gun: string) => (saat: string) =>
+    `${takvimAdresi({ g, v, b, yeni: { berber, gun, saat } })}#yeni`;
   const etiket = (gun: string) => {
     const e = gunEtiketi(gun);
     return `${e.gun} ${e.tarih}`;
   };
-  // Büyük yazıda uzun adlar satıra sarılsın (taşmasın).
-  const sekme = (aktif: boolean) =>
-    cn(buttonVariants({ variant: aktif ? "default" : "outline", size: "sm" }), "h-auto min-h-8 max-w-full shrink whitespace-normal");
+  const sutunlar: Sutun[] =
+    v === "gun"
+      ? izgaraBerberleri.map((x) => ({
+          anahtar: x.id,
+          baslik: x.name,
+          hucreler: hucreler(x.id, g),
+          yeniAdres: yeniAdres(x.id, g),
+        }))
+      : izgaraBerberleri.flatMap((x) =>
+          gunler.map((gun) => ({
+            anahtar: gun,
+            baslik: etiket(gun),
+            vurgu: gun === bugun,
+            hucreler: hucreler(x.id, gun),
+            yeniAdres: yeniAdres(x.id, gun),
+          })),
+        );
+
+  // Boş hücreden gelindiyse yeni randevu formu açık ve dolu gelir.
+  const yeni =
+    aktifBerberler.some((x) => x.id === sp.yb) && gecerliGun(sp.yg) && /^\d{2}:\d{2}$/.test(sp.ys ?? "")
+      ? { berber: sp.yb!, gun: sp.yg!, saat: sp.ys! }
+      : null;
+
+  const sekme = (aktif: boolean) => buttonVariants({ variant: aktif ? "default" : "outline", size: "sm" });
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={adres({ g: gunEkle(bas, -gunSayisi), v, b })} className={sekme(false)}>
-          {m.onceki}
+        <Link
+          href={takvimAdresi({ g: gunEkle(bas, -gunSayisi), v, b })}
+          aria-label={v === "hafta" ? m.oncekiHafta : m.onceki}
+          className={sekme(false)}
+        >
+          ‹
         </Link>
-        <Link href={adres({ g: bugun, v, b })} className={sekme(false)}>
+        <Link href={takvimAdresi({ g: bugun, v, b })} className={sekme(false)}>
           {m.bugun}
         </Link>
-        <Link href={adres({ g: gunEkle(bas, gunSayisi), v, b })} className={sekme(false)}>
-          {m.sonraki}
+        <Link
+          href={takvimAdresi({ g: gunEkle(bas, gunSayisi), v, b })}
+          aria-label={v === "hafta" ? m.sonrakiHafta : m.sonraki}
+          className={sekme(false)}
+        >
+          ›
         </Link>
-        <span className="mx-2 font-medium">
+        <span className="mx-1 font-medium">
           {v === "hafta" ? `${etiket(gunler[0])} – ${etiket(gunler[6])}` : etiket(g)}
         </span>
         <div className="ml-auto flex gap-1">
-          <Link href={adres({ g, v: "gun", b })} className={sekme(v === "gun")}>
+          <Link href={takvimAdresi({ g, v: "gun", b })} className={sekme(v === "gun")}>
             {m.gun}
           </Link>
-          <Link href={adres({ g, v: "hafta", b })} className={sekme(v === "hafta")}>
+          <Link href={takvimAdresi({ g, v: "hafta", b })} className={sekme(v === "hafta")}>
             {m.hafta}
           </Link>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1 text-sm">
-        <Link href={adres({ g, v, b: null })} className={sekme(b === null)}>
-          {metin.panel.hepsi}
-        </Link>
-        {berberler.map((x) => (
-          <Link key={x.id} href={adres({ g, v, b: x.id })} className={sekme(b === x.id)}>
-            {x.name}
-            {!x.active && ` (${metin.panel.pasif})`}
-          </Link>
-        ))}
-      </div>
+      <TakvimSecici g={g} v={v} b={b} berberler={berberler} berberSecimi={rol === "sahip"} />
 
-      <details className="rounded-xl border p-4">
+      {izgaraBerberleri.length > 0 ? (
+        <SaatIzgarasi sutunlar={sutunlar} />
+      ) : (
+        <p className="text-sm text-muted-foreground">{m.haftaBerberSec}</p>
+      )}
+
+      <details
+        key={yeni ? `${yeni.berber}${yeni.gun}${yeni.saat}` : "kapali"}
+        id="yeni"
+        open={!!yeni}
+        className="scroll-mt-4 rounded-xl border p-4"
+      >
         <summary className="cursor-pointer font-medium">{m.yeniBaslik}</summary>
         <YeniRandevu
           hizmetler={hizmetler.filter((h) => h.active)}
           berberler={aktifBerberler}
-          gun={g < bugun ? bugun : g}
-          seciliBerber={b}
+          gun={yeni?.gun ?? (g < bugun ? bugun : g)}
+          saat={yeni?.saat}
+          seciliBerber={yeni?.berber ?? b}
         />
       </details>
 
+      <h2 className="text-lg font-medium">{m.randevular}</h2>
       {gunler.map((gun) => {
         const liste = randevular.filter((r) => gunAnahtari(new Date(r.starts_at), tz) === gun);
         return (
           <section key={gun} className="flex flex-col gap-2">
             {v === "hafta" && (
-              <h2 className={cn("font-medium", gun === bugun && "text-primary")}>{etiket(gun)}</h2>
+              <h3 className={cn("font-medium", gun === bugun && "text-primary")}>{etiket(gun)}</h3>
             )}
             {liste.length === 0 ? (
               <p className="text-sm text-muted-foreground">{m.bos}</p>
@@ -157,7 +204,7 @@ function RandevuSatiri({
   const m = metin.panel.takvim;
   const iptal = r.status === "cancelled";
   return (
-    <li className={cn("flex flex-col gap-2 p-3", iptal && "opacity-60")}>
+    <li id={`r-${r.id}`} className={cn("flex scroll-mt-4 flex-col gap-2 p-3 target:bg-red-50", iptal && "opacity-60")}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className={cn("font-medium tabular-nums", iptal && "line-through")}>
           {saatEtiketi(r.starts_at, tz)}–{saatEtiketi(r.ends_at, tz)}
@@ -241,11 +288,13 @@ function YeniRandevu({
   hizmetler,
   berberler,
   gun,
+  saat,
   seciliBerber,
 }: {
   hizmetler: PanelHizmet[];
   berberler: PanelBerber[];
   gun: string;
+  saat?: string;
   seciliBerber: string | null;
 }) {
   const m = metin.panel.takvim;
@@ -282,7 +331,7 @@ function YeniRandevu({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {m.saat}
-        <input type="time" name="saat" required step={300} className={girdiSinifi} />
+        <input type="time" name="saat" required step={300} defaultValue={saat} className={girdiSinifi} />
       </label>
       <label className="flex flex-col gap-1 text-sm sm:col-span-2">
         {metin.akis.ad}

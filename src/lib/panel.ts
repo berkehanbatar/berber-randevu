@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
+import { yetkiliIstemci } from "@/lib/supabase/sunucu";
 import type { Fiyat } from "@/lib/fiyat";
 import type { Cakisma } from "@/lib/cakisma";
 
@@ -10,39 +11,91 @@ import type { Cakisma } from "@/lib/cakisma";
 // sorgular sahibin oturumuyla çalışır, yani RLS başka salonun verisini zaten döndürmez.
 
 export type PanelSalon = { id: string; slug: string; name: string; timezone: string; active: boolean };
+// sahip: salonun tamamını yönetir. berber: yalnız kendi takvimi, randevuları, saatleri ve izinleri.
+export type PanelRol = "sahip" | "berber";
 
 export const panelOturumu = cache(async () => {
   await connection(); // oturum her istekte yeniden okunur (Supabase içeride saat kullanır)
   const db = await oturumIstemcisi();
   const { data } = await db.auth.getUser();
   if (!data.user) redirect("/panel/giris");
-  const { data: salonlar, error } = await db.rpc("panel_my_salons");
-  if (error) throw new Error("panel_my_salons: " + error.message);
-  const salon = ((salonlar ?? []) as PanelSalon[])[0] ?? null;
-  return { db, kullaniciId: data.user.id, eposta: data.user.email ?? "", salon };
+  const { data: satirlar, error } = await db.rpc("panel_me");
+  if (error) throw new Error("panel_me: " + error.message);
+  type Satir = PanelSalon & { role: "owner" | "barber"; barber_id: string | null };
+  const s = ((satirlar ?? []) as Satir[])[0];
+  return {
+    db,
+    kullaniciId: data.user.id,
+    eposta: data.user.email ?? "",
+    // Sahibin açtığı geçici şifreyle giren berber, şifresini değiştirene kadar yalnız Hesabım
+    // sayfasını kullanabilir. Bayrak app_metadata'da: kullanıcı kendisi değiştiremez.
+    sifreDegismeli: data.user.app_metadata?.sifre_degismeli === true,
+    salon: s ? { id: s.id, slug: s.slug, name: s.name, timezone: s.timezone, active: s.active } : null,
+    rol: (s?.role === "barber" ? "berber" : "sahip") as PanelRol,
+    berberId: s?.role === "barber" ? s.barber_id : null,
+  };
 });
 
 // Salonu olmayan hesap paneli kullanamaz.
 export async function panelSalonu() {
   const o = await panelOturumu();
   if (!o.salon) redirect("/panel/giris?salon=yok");
-  return { db: o.db, salon: o.salon };
+  if (o.sifreDegismeli) redirect("/panel/hesap");
+  return { db: o.db, salon: o.salon, rol: o.rol, berberId: o.berberId };
 }
 
-export type PanelBerber = { id: string; name: string; active: boolean; sort_order: number; photo_path: string | null };
+// Yalnız salon sahibinin sayfaları ve işlemleri (berberler, hizmetler, fiyatlar, salon bilgileri).
+// Yetkiyi asıl RLS uygular; bu yönlendirme berberin bu sayfaları hiç görmemesi için.
+export async function sahipSalonu() {
+  const o = await panelSalonu();
+  if (o.rol !== "sahip") redirect("/panel");
+  return o;
+}
+
+export type PanelBerber = { id: string; name: string; active: boolean; sort_order: number; photo_path: string | null; title: string | null };
+// Salon sayfasında görünen serbest metinler
+export async function salonBilgisiGetir(): Promise<{ notice: string | null; about: string | null }> {
+  const { db, salon } = await sahipSalonu();
+  const { data, error } = await db.from("salons").select("notice, about").eq("id", salon.id).single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 export type PanelHizmet = { id: string; name: string; category_id: number; active: boolean; sort_order: number };
 export type Kategori = { id: number; name: string };
 
 export async function berberleriGetir(): Promise<PanelBerber[]> {
-  const { db, salon } = await panelSalonu();
-  const { data, error } = await db
+  const { db, salon, berberId } = await panelSalonu();
+  let q = db
     .from("barbers")
-    .select("id, name, active, sort_order, photo_path")
-    .eq("salon_id", salon.id)
-    .order("sort_order")
-    .order("name");
+    .select("id, name, active, sort_order, photo_path, title")
+    .eq("salon_id", salon.id);
+  // Berber yalnız kendini görür (diğer berberlerin takvimi ona gösterilmez).
+  if (berberId) q = q.eq("id", berberId);
+  const { data, error } = await q.order("sort_order").order("name");
   if (error) throw new Error(error.message);
   return data;
+}
+
+// Berberlerin panel hesapları (yalnız sahip): berber id -> e-posta. user_id oturumlara kapalı
+// olduğundan service role ile, sahibin salonuyla sınırlı okunur.
+export async function berberHesaplariGetir(): Promise<Record<string, string>> {
+  const { salon } = await sahipSalonu();
+  const admin = yetkiliIstemci();
+  const { data, error } = await admin
+    .from("barbers")
+    .select("id, user_id")
+    .eq("salon_id", salon.id)
+    .not("user_id", "is", null);
+  if (error) throw new Error(error.message);
+  const sonuc: Record<string, string> = {};
+  await Promise.all(
+    data.map(async (b) => {
+      const { data: k } = await admin.auth.admin.getUserById(b.user_id as string);
+      if (k.user?.email) sonuc[b.id] = k.user.email;
+    }),
+  );
+  return sonuc;
 }
 
 export async function hizmetleriGetir(): Promise<PanelHizmet[]> {
@@ -58,7 +111,7 @@ export async function hizmetleriGetir(): Promise<PanelHizmet[]> {
 }
 
 export async function kategorileriGetir(): Promise<Kategori[]> {
-  const { db } = await panelSalonu();
+  const { db } = await sahipSalonu();
   const { data, error } = await db.from("service_categories").select("id, name").order("sort");
   if (error) throw new Error(error.message);
   return data;
@@ -66,7 +119,7 @@ export async function kategorileriGetir(): Promise<Kategori[]> {
 
 // Salonun berber fiyatları (fiyatı olmayan hizmeti o berber yapmaz).
 export async function fiyatlariGetir(): Promise<Fiyat[]> {
-  const { db, salon } = await panelSalonu();
+  const { db, salon } = await sahipSalonu();
   const { data, error } = await db
     .from("barber_services")
     .select("barber_id, service_id, price")
@@ -77,7 +130,7 @@ export async function fiyatlariGetir(): Promise<Fiyat[]> {
 
 // Salonun birlikte seçilemeyen hizmet çiftleri.
 export async function cakismalariGetir(): Promise<Cakisma[]> {
-  const { db, salon } = await panelSalonu();
+  const { db, salon } = await sahipSalonu();
   const { data, error } = await db.from("service_conflicts").select("service_a, service_b").eq("salon_id", salon.id);
   if (error) throw new Error(error.message);
   return data;

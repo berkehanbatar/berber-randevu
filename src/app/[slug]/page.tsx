@@ -7,12 +7,19 @@ import { fiyatEtiketi } from "@/lib/zaman";
 import { aralik } from "@/lib/fiyat";
 import { buttonVariants } from "@/components/ui/button";
 import { BerberAvatar } from "@/components/berber-avatar";
+import { GuvenSatiri } from "@/components/guven-satiri";
+import { PaylasDugmesi } from "./paylas-dugmesi";
+import { SalonSaatleri } from "./salon-saatleri";
 
 async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const veri = await salonGetir(slug);
   if (!veri) notFound();
-  const { salon, kategoriler, hizmetler, berberler, fiyatlar } = veri;
+  const { salon, kategoriler, hizmetler, berberler, fiyatlar, saatler } = veri;
+  // Yalnız bağlantı: harita gömülmez (ziyaretçi IP'si üçüncü tarafa gitmesin), tıklayan kendisi açar.
+  const yolTarifi = salon.address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${salon.name}, ${salon.address}, ${salon.city}`)}`
+    : null;
   const fiyatMetni = (id: string) => {
     const a = aralik(fiyatlar.filter((f) => f.service_id === id).map((f) => f.price));
     if (!a) return "";
@@ -29,9 +36,31 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
           </a>
         )}
       </header>
-      <Link href={`/${salon.slug}/randevu`} className={buttonVariants({ size: "lg" }) + " self-start"}>
-        {metin.salon.randevuAl}
-      </Link>
+      {salon.notice && (
+        <aside className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
+          <p className="text-xs font-medium uppercase tracking-wide text-amber-800">{metin.salon.salondanNot}</p>
+          <p className="mt-0.5">{salon.notice}</p>
+        </aside>
+      )}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/${salon.slug}/randevu`} className={buttonVariants({ size: "lg" })}>
+            {metin.salon.randevuAl}
+          </Link>
+          <PaylasDugmesi baslik={salon.name} />
+          {yolTarifi && (
+            <a
+              href={yolTarifi}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ variant: "outline", size: "lg" })}
+            >
+              {metin.salon.yolTarifi}
+            </a>
+          )}
+        </div>
+        <GuvenSatiri />
+      </div>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-medium">{metin.salon.hizmetler}</h2>
         {kategoriler.map((k) => {
@@ -60,10 +89,20 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
             <li key={b.id} className="flex flex-col items-center gap-2 rounded-xl border p-4 text-center">
               <BerberAvatar ad={b.name} yol={b.photo_path} boyut={80} />
               <span className="font-medium">{b.name}</span>
+              {b.title && (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{b.title}</span>
+              )}
             </li>
           ))}
         </ul>
       </section>
+      {salon.about && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-medium">{metin.salon.hakkinda}</h2>
+          <p className="whitespace-pre-line text-muted-foreground">{salon.about}</p>
+        </section>
+      )}
+      {saatler.length > 0 && <SalonSaatleri saatler={saatler} tz={salon.timezone} />}
     </>
   );
 }

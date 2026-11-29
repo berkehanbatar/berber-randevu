@@ -72,7 +72,7 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
 
   return (
     <>
-      <nav className="flex flex-wrap gap-1" aria-label={metin.panel.menu.berberler}>
+      <nav className={cn("flex flex-wrap gap-1", berberler.length < 2 && "hidden")} aria-label={metin.panel.menu.berberler}>
         {berberler.map((b) => (
           <Link
             key={b.id}
@@ -244,7 +244,7 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
 export default function SaatlerSayfasi({ searchParams }: PageProps<"/panel/saatler">) {
   return (
     <>
-      <h1 className="text-xl font-semibold">{metin.panel.menu.saatler}</h1>
+      <h1 className="text-xl font-semibold">{metin.panel.sayfa.saatler}</h1>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <Icerik searchParams={searchParams as Promise<Arama>} />
       </Suspense>

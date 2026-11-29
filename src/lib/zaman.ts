@@ -100,9 +100,13 @@ export function gunBaslangici(gun: string, tz: string): string {
 
 // ISO haftanın pazartesisi: "2026-12-03" (Perşembe) -> "2026-11-30"
 export function haftaBasi(gun: string): string {
+  return gunEkle(gun, 1 - isoGun(gun));
+}
+
+// ISO haftanın günü: Pazartesi 1 ... Pazar 7 (working_hours.weekday ile aynı)
+export function isoGun(gun: string): number {
   const [y, a, g] = gun.split("-").map(Number);
-  const isoGun = new Date(Date.UTC(y, a - 1, g)).getUTCDay() || 7;
-  return gunEkle(gun, 1 - isoGun);
+  return new Date(Date.UTC(y, a - 1, g)).getUTCDay() || 7;
 }
 
 export function gecerliGun(s: unknown): s is string {

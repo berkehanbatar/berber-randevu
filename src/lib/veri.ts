@@ -12,12 +12,16 @@ export type Salon = {
   city: string;
   timezone: string;
   booking_horizon_days: number;
+  notice: string | null;
+  about: string | null;
 };
 export type Hizmet = { id: string; name: string; category_id: number };
 export type Kategori = { id: number; name: string };
-export type Berber = { id: string; name: string; photo_path: string | null };
+export type Berber = { id: string; name: string; photo_path: string | null; title: string | null };
+// Salonun haftalık açık saatleri (weekday: 1 = Pazartesi ... 7 = Pazar; "HH:MM:SS")
+export type SalonSaati = { weekday: number; opens: string; closes: string };
 
-const SALON_ALANLARI = "id, slug, name, address, phone, city, timezone, booking_horizon_days";
+const SALON_ALANLARI = "id, slug, name, address, phone, city, timezone, booking_horizon_days, notice, about";
 
 export async function salonlariGetir(): Promise<Salon[]> {
   const { data, error } = await anonIstemci()
@@ -38,6 +42,7 @@ export async function salonGetir(
   berberler: Berber[];
   fiyatlar: Fiyat[];
   cakismalar: Cakisma[];
+  saatler: SalonSaati[];
 } | null> {
   const db = anonIstemci();
   const { data: salon, error } = await db
@@ -49,7 +54,7 @@ export async function salonGetir(
   if (error) throw error;
   if (!salon) return null;
 
-  const [h, b, k, c] = await Promise.all([
+  const [h, b, k, c, s] = await Promise.all([
     db
       .from("services")
       .select("id, name, category_id")
@@ -59,14 +64,16 @@ export async function salonGetir(
       .order("name"),
     db
       .from("barbers")
-      .select("id, name, photo_path")
+      .select("id, name, photo_path, title")
       .eq("salon_id", salon.id)
       .eq("active", true)
       .order("sort_order")
       .order("name"),
     db.from("service_categories").select("id, name").order("sort"),
     db.from("service_conflicts").select("service_a, service_b").eq("salon_id", salon.id),
+    db.rpc("salon_hours", { p_salon_id: salon.id }),
   ]);
+  if (s.error) throw s.error;
   if (h.error) throw h.error;
   if (c.error) throw c.error;
   if (b.error) throw b.error;
@@ -89,6 +96,7 @@ export async function salonGetir(
     berberler: b.data,
     fiyatlar,
     cakismalar: c.data,
+    saatler: (s.data ?? []) as SalonSaati[],
   };
 }
 

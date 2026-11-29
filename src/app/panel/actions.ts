@@ -2,8 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { panelOturumu, panelSalonu } from "@/lib/panel";
+import { panelOturumu, panelSalonu, sahipSalonu } from "@/lib/panel";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
+import { yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { bildirimGonder } from "@/lib/bildirim";
 import { metin, hataMetni, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU, FOTO_ONAY_SURUMU } from "@/lib/metinler";
 import { gecerliGun, gunBaslangici, gunEkle } from "@/lib/zaman";
@@ -60,14 +61,17 @@ export async function cikisYap() {
 
 // ------------------------------------------------------------------ berberler
 export async function berberKaydet(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db, salon } = await panelSalonu();
+  const { db, salon } = await sahipSalonu();
   const ad = yazi(fd, "ad");
   if (ad.length < 2 || ad.length > 60) return hata("INVALID_NAME");
   const id = kimlik(fd, "id");
   const sira = Number(yazi(fd, "sira") || 0);
   const s = Number.isInteger(sira) && Math.abs(sira) < 1000 ? sira : 0;
+  // Unvan yalnız düzenleme formunda gelir; boş bırakılırsa kaldırılır.
+  const unvan = fd.has("unvan") ? yazi(fd, "unvan").replace(/\s+/g, " ") || null : undefined;
+  if (unvan && unvan.length > 40) return hata("INVALID_INPUT");
   const q = id
-    ? db.from("barbers").update({ name: ad, sort_order: s }).eq("id", id).select("id")
+    ? db.from("barbers").update({ name: ad, sort_order: s, ...(unvan !== undefined && { title: unvan }) }).eq("id", id).select("id")
     : db.from("barbers").insert({ salon_id: salon.id, name: ad, sort_order: s }).select("id");
   const { data, error } = await q;
   if (error) return dbHatasi(error);
@@ -76,7 +80,7 @@ export async function berberKaydet(_o: Durum, fd: FormData): Promise<Durum> {
 }
 
 export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db } = await panelSalonu();
+  const { db, salon } = await sahipSalonu();
   const id = kimlik(fd, "id");
   if (!id) return hata("GENEL");
   const aktif = yazi(fd, "aktif") === "1";
@@ -87,11 +91,115 @@ export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
     .select("id, photo_path");
   if (error) return dbHatasi(error);
   if (!data?.length) return hata("NOT_OWNER");
-  // Pasife alınan berberin fotoğrafı silinir; yeniden aktif edilirse onayla yeniden yüklenir.
+  // Pasife alınan berberin fotoğrafı ve panel hesabı silinir (erişimi zaten pasif olunca kesilir).
   if (!aktif) {
     const e = await fotoyuKaldir(db, data[0] as { id: string; photo_path: string | null });
     if (e) return dbHatasi(e);
+    // Başarısız olursa pasif berberin satırında "Hesabı kapat" kalır; oradan yeniden denenir.
+    if (!(await hesabiSil(salon.id, id))) return hata("ACCOUNT_DELETE_FAILED");
   }
+  return tamam();
+}
+
+// ------------------------------------------------------------------ berber hesapları
+// Sahip, berbere e-posta + geçici şifreyle panel hesabı açar. Berber girince yalnız kendi takvimini,
+// saatlerini ve izinlerini görür. barbers.user_id oturumlara kapalıdır; service role ile yazılır,
+// her sorgu sahibin salonuyla sınırlanır.
+const EPOSTA = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+async function hesabiSil(salonId: string, berberId: string): Promise<boolean> {
+  const admin = yetkiliIstemci();
+  const { data, error } = await admin
+    .from("barbers")
+    .select("user_id")
+    .eq("id", berberId)
+    .eq("salon_id", salonId)
+    .maybeSingle();
+  if (error) return false;
+  if (!data?.user_id) return true;
+  // auth kullanıcısı silinince barbers.user_id kendiliğinden NULL olur (on delete set null).
+  const { error: e } = await admin.auth.admin.deleteUser(data.user_id);
+  if (e) console.error("berber hesabı silinemedi", e.message);
+  return !e;
+}
+
+export async function berberHesapAc(_o: Durum, fd: FormData): Promise<Durum> {
+  const { salon } = await sahipSalonu();
+  const id = kimlik(fd, "id");
+  const eposta = yazi(fd, "eposta").toLowerCase();
+  const sifre = typeof fd.get("sifre") === "string" ? (fd.get("sifre") as string) : "";
+  if (!id) return hata("GENEL");
+  if (eposta.length > 254 || !EPOSTA.test(eposta)) return hata("INVALID_EMAIL");
+  if (sifre.length < 8 || sifre.length > 72) return hata("WEAK_PASSWORD");
+  const admin = yetkiliIstemci();
+  const { data: b } = await admin
+    .from("barbers")
+    .select("id, user_id")
+    .eq("id", id)
+    .eq("salon_id", salon.id)
+    .eq("active", true)
+    .maybeSingle();
+  if (!b) return hata("NOT_OWNER");
+  if (b.user_id) return hata("ACCOUNT_EXISTS");
+  const { data: k, error } = await admin.auth.admin.createUser({
+    email: eposta,
+    password: sifre,
+    email_confirm: true,
+    app_metadata: { sifre_degismeli: true },
+  });
+  if (error || !k.user) {
+    return error?.code === "email_exists" ? hata("EMAIL_TAKEN") : error?.code === "weak_password" ? hata("WEAK_PASSWORD") : hata("GENEL");
+  }
+  const { data: g, error: ge } = await admin
+    .from("barbers")
+    .update({ user_id: k.user.id })
+    .eq("id", id)
+    .eq("salon_id", salon.id)
+    .is("user_id", null)
+    .select("id");
+  if (ge || !g?.length) {
+    await admin.auth.admin.deleteUser(k.user.id);
+    return hata("GENEL");
+  }
+  return tamam(metin.panel.hesap.acildi);
+}
+
+export async function berberHesapKapat(_o: Durum, fd: FormData): Promise<Durum> {
+  const { salon } = await sahipSalonu();
+  const id = kimlik(fd, "id");
+  if (!id) return hata("GENEL");
+  if (!(await hesabiSil(salon.id, id))) return hata("ACCOUNT_DELETE_FAILED");
+  return tamam(metin.panel.hesap.kapatildi);
+}
+
+// Oturumdaki kullanıcı kendi şifresini değiştirir (geçici şifre uyarısı da kalkar).
+export async function sifreDegistir(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db, kullaniciId } = await panelOturumu();
+  const sifre = typeof fd.get("sifre") === "string" ? (fd.get("sifre") as string) : "";
+  const tekrar = typeof fd.get("tekrar") === "string" ? (fd.get("tekrar") as string) : "";
+  if (sifre.length < 8 || sifre.length > 72) return hata("WEAK_PASSWORD");
+  if (sifre !== tekrar) return hata("PASSWORD_MISMATCH");
+  const { error } = await db.auth.updateUser({ password: sifre });
+  if (error) return error.code === "same_password" ? hata("SAME_PASSWORD") : error.code === "weak_password" ? hata("WEAK_PASSWORD") : hata("GENEL");
+  const { error: e } = await yetkiliIstemci().auth.admin.updateUserById(kullaniciId, { app_metadata: { sifre_degismeli: false } });
+  if (e) return hata("GENEL");
+  return tamam(metin.panel.hesap.sifreDegisti);
+}
+
+// ------------------------------------------------------------------ salon bilgileri
+// Salondan not ve hakkında yazısı (salon sayfasında herkese görünür). Boş = gösterilmez.
+export async function salonBilgiKaydet(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db, salon } = await sahipSalonu();
+  const not = yazi(fd, "not").replace(/\s+/g, " ") || null;
+  const hakkinda = yazi(fd, "hakkinda").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n") || null;
+  if ((not && not.length > 200) || (hakkinda && hakkinda.length > 1000)) return hata("INVALID_INPUT");
+  const { data, error } = await db
+    .from("salons")
+    .update({ notice: not, about: hakkinda })
+    .eq("id", salon.id)
+    .select("id");
+  if (error) return dbHatasi(error);
+  if (!data?.length) return hata("NOT_OWNER");
   return tamam();
 }
 
@@ -106,7 +214,7 @@ function fotoTuru(b: Uint8Array): "webp" | "jpg" | null {
 }
 
 async function fotoBerberi(fd: FormData) {
-  const { db, salon } = await panelSalonu();
+  const { db, salon } = await sahipSalonu();
   const id = kimlik(fd, "berber");
   if (!id) return { db, salon, berber: null };
   const { data } = await db
@@ -182,7 +290,7 @@ export async function berberFotoSil(_o: Durum, fd: FormData): Promise<Durum> {
 
 // ------------------------------------------------------------------ hizmetler
 export async function hizmetKaydet(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db, salon } = await panelSalonu();
+  const { db, salon } = await sahipSalonu();
   const ad = yazi(fd, "ad").replace(/\s+/g, " ");
   const kategori = Number(yazi(fd, "kategori"));
   if (ad.length < 2 || ad.length > 80) return hata("INVALID_INPUT");
@@ -213,7 +321,7 @@ export async function hizmetKaydet(_o: Durum, fd: FormData): Promise<Durum> {
 
 // Bir hizmetin birlikte seçilemeyeceği hizmetleri toptan kaydeder.
 export async function hizmetCakismaKaydet(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db } = await panelSalonu();
+  const { db } = await sahipSalonu();
   const id = kimlik(fd, "id");
   if (!id) return hata("INVALID_INPUT");
   const digerleri = fd.getAll("cakisan").filter((v): v is string => typeof v === "string" && UUID.test(v));
@@ -229,7 +337,7 @@ export async function berberFiyatKaydet(
   hizmetId: string,
   fiyat: number | null,
 ): Promise<Durum> {
-  const { db, salon } = await panelSalonu();
+  const { db, salon } = await sahipSalonu();
   if (typeof berberId !== "string" || !UUID.test(berberId) || typeof hizmetId !== "string" || !UUID.test(hizmetId)) {
     return hata("INVALID_INPUT");
   }
@@ -251,7 +359,7 @@ export async function berberFiyatKaydet(
 }
 
 export async function hizmetAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db } = await panelSalonu();
+  const { db } = await sahipSalonu();
   const id = kimlik(fd, "id");
   if (!id) return hata("GENEL");
   const { data, error } = await db
@@ -355,18 +463,20 @@ export async function izinSil(_o: Durum, fd: FormData): Promise<Durum> {
 // ------------------------------------------------------------------ randevular
 type Db = Awaited<ReturnType<typeof panelSalonu>>["db"];
 
-// E-posta için randevu ayrıntısı (sahibin oturumuyla, RLS altında).
+// E-posta için randevu ayrıntısı. Erişim panel oturumuyla (RLS altında) denetlenir; müşteri
+// e-postası panel oturumlarına kapalı olduğundan yalnız erişim doğrulandıktan sonra service role ile okunur.
 async function bildirimDetayi(db: Db, salonId: string, randevuId: string) {
   const [a, s] = await Promise.all([
     db
       .from("appointments")
-      .select("starts_at, price, customer_name, customer_email, appointment_services(name), barbers(name)")
+      .select("starts_at, price, customer_name, appointment_services(name), barbers(name)")
       .eq("id", randevuId)
       .maybeSingle(),
     db.from("salons").select("name, address, phone, timezone").eq("id", salonId).maybeSingle(),
   ]);
   if (!a.data || !s.data) return null;
-  const data = { ...a.data, salons: s.data };
+  const e = await yetkiliIstemci().from("appointments").select("customer_email").eq("id", randevuId).maybeSingle();
+  const data = { ...a.data, customer_email: e.data?.customer_email ?? null, salons: s.data };
   const r = data as unknown as {
     starts_at: string;
     price: number | null;
