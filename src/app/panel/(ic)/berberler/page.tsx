@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
 import { berberleriGetir, fiyatlariGetir, hizmetleriGetir, kategorileriGetir } from "@/lib/panel";
 import { BerberFiyatlari } from "./berber-fiyatlari";
+import { BerberFoto } from "./berber-foto";
+import { BerberAvatar } from "@/components/berber-avatar";
 import { berberAktiflik, berberKaydet } from "../../actions";
 import { PanelForm } from "../../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
@@ -29,7 +31,8 @@ async function Liste() {
       <ul className="divide-y rounded-xl border">
         {berberler.map((b) => (
           <li key={b.id} className={cn("flex flex-wrap items-start gap-2 p-3", !b.active && "bg-muted/50")}>
-            <PanelForm action={berberKaydet} className="flex min-w-0 basis-full flex-wrap items-center gap-2 sm:flex-1 sm:basis-auto">
+            <BerberAvatar ad={b.name} yol={b.photo_path} boyut={36} />
+            <PanelForm action={berberKaydet} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <input type="hidden" name="id" value={b.id} />
               <input
                 name="ad"
@@ -53,6 +56,14 @@ async function Liste() {
                 {b.active ? m.pasifeAl : m.aktifEt}
               </Button>
             </PanelForm>
+            {b.active && (
+              <details className="basis-full">
+                <summary className="cursor-pointer text-sm text-muted-foreground">{m.berber.foto}</summary>
+                <div className="mt-3">
+                  <BerberFoto berberId={b.id} ad={b.name} yol={b.photo_path} />
+                </div>
+              </details>
+            )}
             {b.active && (
               <details className="basis-full">
                 <summary className="cursor-pointer text-sm text-muted-foreground">

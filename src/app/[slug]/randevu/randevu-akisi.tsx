@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { randevuAl } from "@/app/actions";
 import { metin, hataMetni } from "@/lib/metinler";
+import { BerberAvatar } from "@/components/berber-avatar";
 import type { Berber, Hizmet, Kategori, Salon } from "@/lib/veri";
 import { EN_COK_HIZMET, aralik, uygunBerberler, type Fiyat } from "@/lib/fiyat";
 import { fiyatEtiketi, tamTarih, telefonuNormalle } from "@/lib/zaman";
@@ -244,7 +245,10 @@ export function RandevuAkisi({
           </Secenek>
           {hizmetVerenler.map((b) => (
             <Secenek key={b.id} secili={berberSecim === b.id} onClick={() => berberSec(b.id)}>
-              <span className="font-medium">{b.name}</span>
+              <span className="flex items-center gap-3">
+                <BerberAvatar ad={b.name} yol={b.photo_path} boyut={44} />
+                <span className="font-medium">{b.name}</span>
+              </span>
             </Secenek>
           ))}
         </div>

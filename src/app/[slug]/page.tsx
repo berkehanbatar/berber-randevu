@@ -6,6 +6,7 @@ import { salonGetir } from "@/lib/veri";
 import { fiyatEtiketi } from "@/lib/zaman";
 import { aralik } from "@/lib/fiyat";
 import { buttonVariants } from "@/components/ui/button";
+import { BerberAvatar } from "@/components/berber-avatar";
 
 async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -54,7 +55,14 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
       </section>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-medium">{metin.salon.berberler}</h2>
-        <p>{berberler.map((b) => b.name).join(", ")}</p>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {berberler.map((b) => (
+            <li key={b.id} className="flex flex-col items-center gap-2 rounded-xl border p-4 text-center">
+              <BerberAvatar ad={b.name} yol={b.photo_path} boyut={80} />
+              <span className="font-medium">{b.name}</span>
+            </li>
+          ))}
+        </ul>
       </section>
     </>
   );

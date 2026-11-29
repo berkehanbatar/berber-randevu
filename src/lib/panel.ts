@@ -29,7 +29,7 @@ export async function panelSalonu() {
   return { db: o.db, salon: o.salon };
 }
 
-export type PanelBerber = { id: string; name: string; active: boolean; sort_order: number };
+export type PanelBerber = { id: string; name: string; active: boolean; sort_order: number; photo_path: string | null };
 export type PanelHizmet = { id: string; name: string; category_id: number; active: boolean; sort_order: number };
 export type Kategori = { id: number; name: string };
 
@@ -37,7 +37,7 @@ export async function berberleriGetir(): Promise<PanelBerber[]> {
   const { db, salon } = await panelSalonu();
   const { data, error } = await db
     .from("barbers")
-    .select("id, name, active, sort_order")
+    .select("id, name, active, sort_order, photo_path")
     .eq("salon_id", salon.id)
     .order("sort_order")
     .order("name");

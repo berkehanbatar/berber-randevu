@@ -2,14 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { panelSalonu } from "@/lib/panel";
+import { panelOturumu, panelSalonu } from "@/lib/panel";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
 import { bildirimGonder } from "@/lib/bildirim";
-import { metin, hataMetni, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU } from "@/lib/metinler";
+import { metin, hataMetni, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU, FOTO_ONAY_SURUMU } from "@/lib/metinler";
 import { gecerliGun, gunBaslangici, gunEkle } from "@/lib/zaman";
 import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler";
 import { EN_COK_HIZMET } from "@/lib/fiyat";
 import { varsayilanCakisanlar } from "@/lib/cakisma";
+import { FOTO_EN_COK_BAYT, FOTO_KOVA } from "@/lib/foto";
 
 // Her action oturumu ve sahipliği kendisi doğrular (doğrudan POST ile çağrılabilir).
 // Yetkiyi asıl RLS ve panel_* RPC'leri uygular; buradaki kontroller girdi temizliği içindir.
@@ -78,14 +79,105 @@ export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
   const { db } = await panelSalonu();
   const id = kimlik(fd, "id");
   if (!id) return hata("GENEL");
+  const aktif = yazi(fd, "aktif") === "1";
   const { data, error } = await db
     .from("barbers")
-    .update({ active: yazi(fd, "aktif") === "1" })
+    .update({ active: aktif })
     .eq("id", id)
-    .select("id");
+    .select("id, photo_path");
   if (error) return dbHatasi(error);
   if (!data?.length) return hata("NOT_OWNER");
+  // Pasife alınan berberin fotoğrafı silinir; yeniden aktif edilirse onayla yeniden yüklenir.
+  if (!aktif) {
+    const e = await fotoyuKaldir(db, data[0] as { id: string; photo_path: string | null });
+    if (e) return dbHatasi(e);
+  }
   return tamam();
+}
+
+// ------------------------------------------------------------------ berber fotoğrafı
+// Dosya tarayıcıda kare kırpılıp yeniden çizilir (EXIF gider). Burada yalnız boyut ve
+// dosya imzası denetlenir. Sıra: yeni dosyayı yükle → photo_path → eskisini sil.
+function fotoTuru(b: Uint8Array): "webp" | "jpg" | null {
+  const ascii = (i: number, n: number) => String.fromCharCode(...b.subarray(i, i + n));
+  if (b.length > 12 && ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP") return "webp";
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
+  return null;
+}
+
+async function fotoBerberi(fd: FormData) {
+  const { db, salon } = await panelSalonu();
+  const id = kimlik(fd, "berber");
+  if (!id) return { db, salon, berber: null };
+  const { data } = await db
+    .from("barbers")
+    .select("id, photo_path")
+    .eq("id", id)
+    .eq("salon_id", salon.id)
+    .maybeSingle();
+  return { db, salon, berber: data as { id: string; photo_path: string | null } | null };
+}
+
+export async function berberFotoKaydet(_o: Durum, fd: FormData): Promise<Durum> {
+  if (yazi(fd, "onay") !== "1") return hata("PHOTO_CONSENT");
+  const dosya = fd.get("foto");
+  if (!(dosya instanceof Blob) || dosya.size === 0 || dosya.size > FOTO_EN_COK_BAYT) return hata("PHOTO_INVALID");
+  const baytlar = new Uint8Array(await dosya.arrayBuffer());
+  const tur = fotoTuru(baytlar);
+  if (!tur) return hata("PHOTO_INVALID");
+
+  const { db, salon, berber } = await fotoBerberi(fd);
+  if (!berber) return hata("NOT_OWNER");
+  const yol = `${salon.id}/${berber.id}/${crypto.randomUUID().replaceAll("-", "")}.${tur}`;
+  const kova = db.storage.from(FOTO_KOVA);
+  const yukle = await kova.upload(yol, baytlar, {
+    contentType: tur === "webp" ? "image/webp" : "image/jpeg",
+    cacheControl: "86400", // kaldırılan fotoğraf önbellekte en çok 1 gün kalsın
+    upsert: false,
+  });
+  if (yukle.error) return hata("GENEL");
+  const { kullaniciId } = await panelOturumu();
+  const { data, error } = await db
+    .from("barbers")
+    .update({
+      photo_path: yol,
+      photo_consent_at: new Date().toISOString(),
+      photo_consent_version: FOTO_ONAY_SURUMU,
+      photo_consent_by: kullaniciId,
+    })
+    .eq("id", berber.id)
+    .select("id");
+  if (error || !data?.length) {
+    await kova.remove([yol]); // yetim dosya kalmasın
+    return error ? dbHatasi(error) : hata("NOT_OWNER");
+  }
+  if (berber.photo_path && (await kova.remove([berber.photo_path])).error) {
+    console.error("eski berber fotoğrafı silinemedi (yetim dosya):", berber.id);
+  }
+  return tamam();
+}
+
+// Fotoğrafı ve onay kaydını kaldırır; berber pasife alınırken de çağrılır (KVKK: saklama).
+async function fotoyuKaldir(
+  db: Awaited<ReturnType<typeof panelSalonu>>["db"],
+  berber: { id: string; photo_path: string | null },
+) {
+  if (!berber.photo_path) return null;
+  const { error } = await db
+    .from("barbers")
+    .update({ photo_path: null, photo_consent_at: null, photo_consent_version: null, photo_consent_by: null })
+    .eq("id", berber.id);
+  if (error) return error;
+  const r = await db.storage.from(FOTO_KOVA).remove([berber.photo_path]);
+  if (r.error) console.error("berber fotoğrafı silinemedi (yetim dosya):", berber.id);
+  return null;
+}
+
+export async function berberFotoSil(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db, berber } = await fotoBerberi(fd);
+  if (!berber) return hata("NOT_OWNER");
+  const error = await fotoyuKaldir(db, berber);
+  return error ? dbHatasi(error) : tamam();
 }
 
 // ------------------------------------------------------------------ hizmetler

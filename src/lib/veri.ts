@@ -15,7 +15,7 @@ export type Salon = {
 };
 export type Hizmet = { id: string; name: string; category_id: number };
 export type Kategori = { id: number; name: string };
-export type Berber = { id: string; name: string };
+export type Berber = { id: string; name: string; photo_path: string | null };
 
 const SALON_ALANLARI = "id, slug, name, address, phone, city, timezone, booking_horizon_days";
 
@@ -59,7 +59,7 @@ export async function salonGetir(
       .order("name"),
     db
       .from("barbers")
-      .select("id, name")
+      .select("id, name, photo_path")
       .eq("salon_id", salon.id)
       .eq("active", true)
       .order("sort_order")

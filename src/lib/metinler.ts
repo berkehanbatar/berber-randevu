@@ -8,6 +8,8 @@ export const AYDINLATMA_SURUMU = "aydinlatma-2026-11-29c";
 // Telefon randevusunda salonun müşteriyi sözlü bilgilendirdiğini onayladığı metnin sürümü
 export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-11-29c";
 export const ILETISIM_EPOSTA = "berkehanbtr@gmail.com";
+// Berber fotoğrafı onay kutusu + berber aydınlatma metni sürümü (barbers.photo_consent_version)
+export const FOTO_ONAY_SURUMU = "berber-foto-2026-11-29";
 
 export const metin = {
   site: {
@@ -149,6 +151,25 @@ export const metin = {
       fiyatAciklama: "Berberin yaptığı hizmetlere fiyat gir. Boş bırakılan hizmeti bu berber yapmaz. Kutudan çıkınca kaydedilir.",
       yapmiyor: "Yapmıyor",
       hizmetYok: "Önce Hizmetler sayfasından hizmet ekle.",
+      foto: "Fotoğraf",
+      fotoSec: "Fotoğraf seç",
+      fotoDegistir: "Değiştir",
+      fotoYukle: "Yükle",
+      fotoVazgec: "Vazgeç",
+      fotoKaldir: "Fotoğrafı kaldır",
+      fotoKaldirOnay: "Fotoğraf kaldırılsın mı?",
+      fotoOnay:
+        "Berberi yukarıdaki metinle bilgilendirdim; fotoğrafının salon sayfasında herkese açık yayınlanmasına onay verdi. Onayını geri alırsa fotoğrafı kaldıracağım.",
+      fotoAydinlatmaBaslik: "Berber için aydınlatma metni",
+      fotoAydinlatma: [
+        `Veri sorumlusu: Berber Randevu platformu. İletişim: ${ILETISIM_EPOSTA}`,
+        "İşlenen veri: berberin adı ve fotoğrafı. Amaç: salon sayfasında ve randevu ekranında berberi müşterilere tanıtmak. Hukuki sebep: açık rıza (KVKK m.5/1).",
+        "Fotoğraf internette herkese açık yayınlanır. Barındırma Supabase (Frankfurt/AB) üzerindedir. Fotoğraf küçültülür; konum gibi ek bilgiler silinir.",
+        "Saklama: fotoğraf kaldırılınca ya da berber pasife alınınca silinir. Onay her zaman geri alınabilir; salon sahibi panelden hemen kaldırabilir ya da yukarıdaki adrese yazılabilir (en geç 30 gün).",
+      ],
+      fotoAciklama:
+        "İsteğe bağlı. Fotoğraf salon sayfasında herkese görünür. Kare kırpılır, küçültülür; konum gibi ek bilgiler silinir. Berberin onayının yazılı bir kopyasını saklaman önerilir.",
+      fotoHazirlaniyor: "Fotoğraf hazırlanıyor...",
     },
     hizmet: {
       ad: "Hizmet adı",
@@ -222,6 +243,8 @@ export const metin = {
     INVALID_EMAIL: "Geçerli bir e-posta adresi gir.",
     CONSENT_REQUIRED: "Devam etmek için aydınlatma metnini okuduğunu onayla.",
     SERVICE_NOT_FOUND: "Hizmet bulunamadı.",
+    PHOTO_INVALID: "Fotoğraf okunamadı. JPG, PNG ya da WEBP bir resim seç.",
+    PHOTO_CONSENT: "Fotoğrafı yüklemek için berberin onayını aldığını işaretle.",
     SERVICE_CONFLICT: "Seçilen hizmetlerden bazıları birlikte alınamaz (ör. Saç kesimi ile Saç + sakal).",
     TOO_MANY_APPOINTMENTS: "Bu numarayla bu salonda en çok 3 ileri tarihli randevu alınabilir.",
     SLOT_TAKEN: "Bu saat az önce doldu. Lütfen başka bir saat seç.",
