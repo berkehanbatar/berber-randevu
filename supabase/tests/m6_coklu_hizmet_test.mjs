@@ -26,7 +26,7 @@ const sac = hz.find((x) => x.name === "Saç kesimi").id;
 const sakal = hz.find((x) => x.name === "Sakal tıraşı").id;
 const ahmet = br.find((x) => x.name === "Ahmet").id;
 const mehmet = br.find((x) => x.name === "Mehmet").id;
-k("anon kategori okur", (await anon.from("service_categories").select("id")).data?.length === 5);
+k("anon kategori okur", (await anon.from("service_categories").select("id")).data?.length === 6); // 5 + Paket (migration 9)
 k("anon hizmet kategorisini okur", hz.every((x) => x.category_id));
 const f = await anon.from("barber_services").select("barber_id, service_id, price");
 k("anon berber fiyatlarını okur", f.data?.length >= 6, JSON.stringify(f.error));
