@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
-import { berberleriGetir } from "@/lib/panel";
+import { berberleriGetir, fiyatlariGetir, hizmetleriGetir, kategorileriGetir } from "@/lib/panel";
+import { BerberFiyatlari } from "./berber-fiyatlari";
 import { berberAktiflik, berberKaydet } from "../../actions";
 import { PanelForm } from "../../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
@@ -8,8 +9,21 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 async function Liste() {
-  const berberler = await berberleriGetir();
+  const [berberler, hizmetler, kategoriler, fiyatlar] = await Promise.all([
+    berberleriGetir(),
+    hizmetleriGetir(),
+    kategorileriGetir(),
+    fiyatlariGetir(),
+  ]);
   const m = metin.panel;
+  const gruplar = kategoriler
+    .map((k) => ({
+      kategori: k.name,
+      hizmetler: hizmetler.filter((h) => h.active && h.category_id === k.id).map(({ id, name }) => ({ id, name })),
+    }))
+    .filter((g) => g.hizmetler.length > 0);
+  const berberFiyati = (id: string) =>
+    Object.fromEntries(fiyatlar.filter((f) => f.barber_id === id).map((f) => [f.service_id, f.price]));
   return (
     <>
       <ul className="divide-y rounded-xl border">
@@ -39,6 +53,20 @@ async function Liste() {
                 {b.active ? m.pasifeAl : m.aktifEt}
               </Button>
             </PanelForm>
+            {b.active && (
+              <details className="basis-full">
+                <summary className="cursor-pointer text-sm text-muted-foreground">
+                  {m.berber.fiyatlar} ({Object.keys(berberFiyati(b.id)).length})
+                </summary>
+                <div className="mt-3">
+                  {gruplar.length ? (
+                    <BerberFiyatlari berberId={b.id} gruplar={gruplar} fiyatlar={berberFiyati(b.id)} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">{m.berber.hizmetYok}</p>
+                  )}
+                </div>
+              </details>
+            )}
           </li>
         ))}
       </ul>

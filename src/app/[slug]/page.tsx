@@ -4,13 +4,19 @@ import { notFound } from "next/navigation";
 import { metin } from "@/lib/metinler";
 import { salonGetir } from "@/lib/veri";
 import { fiyatEtiketi } from "@/lib/zaman";
+import { aralik } from "@/lib/fiyat";
 import { buttonVariants } from "@/components/ui/button";
 
 async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const veri = await salonGetir(slug);
   if (!veri) notFound();
-  const { salon, hizmetler, berberler } = veri;
+  const { salon, kategoriler, hizmetler, berberler, fiyatlar } = veri;
+  const fiyatMetni = (id: string) => {
+    const a = aralik(fiyatlar.filter((f) => f.service_id === id).map((f) => f.price));
+    if (!a) return "";
+    return a.en === a.enCok ? fiyatEtiketi(a.en) : `${fiyatEtiketi(a.en)}–${fiyatEtiketi(a.enCok)}`;
+  };
   return (
     <>
       <header className="flex flex-col gap-1">
@@ -27,19 +33,24 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
       </Link>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-medium">{metin.salon.hizmetler}</h2>
-        <ul className="divide-y rounded-xl border">
-          {hizmetler.map((h) => (
-            <li key={h.id} className="flex items-center justify-between gap-3 p-3">
-              <span>
-                {h.name}{" "}
-                <span className="text-sm text-muted-foreground">
-                  · {metin.salon.dakika(h.duration_minutes)}
-                </span>
-              </span>
-              <span className="font-medium">{fiyatEtiketi(h.price)}</span>
-            </li>
-          ))}
-        </ul>
+        {kategoriler.map((k) => {
+          const liste = hizmetler.filter((h) => h.category_id === k.id);
+          if (!liste.length) return null;
+          return (
+            <div key={k.id} className="flex flex-col gap-1">
+              <h3 className="text-sm font-medium text-muted-foreground">{k.name}</h3>
+              <ul className="divide-y rounded-xl border">
+                {liste.map((h) => (
+                  <li key={h.id} className="flex items-center justify-between gap-3 p-3">
+                    <span>{h.name}</span>
+                    <span className="shrink-0 font-medium">{fiyatMetni(h.id)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+        <p className="text-sm text-muted-foreground">{metin.salon.sureNotu}</p>
       </section>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-medium">{metin.salon.berberler}</h2>

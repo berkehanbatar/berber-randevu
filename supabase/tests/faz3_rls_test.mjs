@@ -48,7 +48,7 @@ kontrol("anon panel_my_salons çağıramaz", !!r.error, JSON.stringify(r));
 const gun = new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10);
 const ekle = (c, ek = {}) =>
   c.rpc("panel_add_appointment", {
-    p_service_id: hizmet,
+    p_service_ids: [hizmet],
     p_barber_id: berber,
     p_date: gun,
     p_time: "22:00",

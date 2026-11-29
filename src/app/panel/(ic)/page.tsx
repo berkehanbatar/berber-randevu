@@ -254,16 +254,18 @@ function YeniRandevu({
   }
   return (
     <PanelForm action={randevuEkle} sifirla className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-      <label className="flex flex-col gap-1 text-sm">
-        {metin.akis.hizmet}
-        <select name="hizmet" required className={girdiSinifi}>
+      <fieldset className="flex flex-col gap-1 text-sm sm:col-span-2">
+        <legend className="mb-1">{metin.akis.hizmet}</legend>
+        <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
           {hizmetler.map((h) => (
-            <option key={h.id} value={h.id}>
-              {h.name} · {metin.salon.dakika(h.duration_minutes)}
-            </option>
+            <label key={h.id} className="flex items-center gap-2 rounded-md border px-3 py-2">
+              <input type="checkbox" name="hizmet" value={h.id} />
+              <span>{h.name}</span>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+        <span className="text-xs text-muted-foreground">{m.hizmetIpucu}</span>
+      </fieldset>
       <label className="flex flex-col gap-1 text-sm">
         {metin.akis.berber}
         <select name="berber" required defaultValue={seciliBerber ?? undefined} className={girdiSinifi}>

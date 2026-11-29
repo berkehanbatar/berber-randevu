@@ -8,6 +8,7 @@ import { bildirimGonder } from "@/lib/bildirim";
 import { metin, hataMetni, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU } from "@/lib/metinler";
 import { gecerliGun, gunBaslangici, gunEkle } from "@/lib/zaman";
 import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler";
+import { EN_COK_HIZMET } from "@/lib/fiyat";
 
 // Her action oturumu ve sahipliği kendisi doğrular (doğrudan POST ile çağrılabilir).
 // Yetkiyi asıl RLS ve panel_* RPC'leri uygular; buradaki kontroller girdi temizliği içindir.
@@ -89,18 +90,48 @@ export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
 // ------------------------------------------------------------------ hizmetler
 export async function hizmetKaydet(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon } = await panelSalonu();
-  const ad = yazi(fd, "ad");
-  const fiyat = Number(yazi(fd, "fiyat").replace(",", "."));
+  const ad = yazi(fd, "ad").replace(/s+/g, " ");
+  const kategori = Number(yazi(fd, "kategori"));
   if (ad.length < 2 || ad.length > 80) return hata("INVALID_INPUT");
-  if (!Number.isFinite(fiyat) || fiyat < 0 || fiyat > 1_000_000) return hata("INVALID_INPUT");
+  if (!Number.isInteger(kategori) || kategori < 1 || kategori > 99) return hata("INVALID_INPUT");
   const id = kimlik(fd, "id");
-  // Bütün hizmetler tek baloncuk (30 dk) sürer.
-  const alanlar = { name: ad, duration_minutes: BALONCUK_DK, price: Math.round(fiyat * 100) / 100 };
+  // Aynı adla ikinci hizmet açılmasın (öneriden tekrar eklemeye karşı).
+  const ayni = await db.from("services").select("id").eq("salon_id", salon.id).ilike("name", ad);
+  if (ayni.data?.some((x) => x.id !== id)) return hata("SERVICE_EXISTS");
+  // Bütün hizmetler tek baloncuk (30 dk) sürer; fiyat berber başına girilir.
+  const alanlar = { name: ad, category_id: kategori, duration_minutes: BALONCUK_DK };
   const q = id
     ? db.from("services").update(alanlar).eq("id", id).select("id")
     : db.from("services").insert({ salon_id: salon.id, ...alanlar }).select("id");
   const { data, error } = await q;
   if (error) return dbHatasi(error);
+  if (!data?.length) return hata("NOT_OWNER");
+  return tamam();
+}
+
+// Berberin bir hizmetteki fiyatı; null = berber bu hizmeti yapmaz. Panel istemcisi doğrudan çağırır.
+export async function berberFiyatKaydet(
+  berberId: string,
+  hizmetId: string,
+  fiyat: number | null,
+): Promise<Durum> {
+  const { db, salon } = await panelSalonu();
+  if (typeof berberId !== "string" || !UUID.test(berberId) || typeof hizmetId !== "string" || !UUID.test(hizmetId)) {
+    return hata("INVALID_INPUT");
+  }
+  if (fiyat === null) {
+    const { error } = await db.from("barber_services").delete().eq("barber_id", berberId).eq("service_id", hizmetId);
+    if (error) return dbHatasi(error);
+    return tamam();
+  }
+  if (typeof fiyat !== "number" || !Number.isFinite(fiyat) || fiyat < 0 || fiyat > 1_000_000) {
+    return hata("INVALID_INPUT");
+  }
+  const { data, error } = await db
+    .from("barber_services")
+    .upsert({ barber_id: berberId, service_id: hizmetId, salon_id: salon.id, price: Math.round(fiyat * 100) / 100 })
+    .select("price");
+  if (error) return error.code === "42501" || error.code === "23503" ? hata("NOT_OWNER") : dbHatasi(error);
   if (!data?.length) return hata("NOT_OWNER");
   return tamam();
 }
@@ -215,7 +246,7 @@ async function bildirimDetayi(db: Db, salonId: string, randevuId: string) {
   const [a, s] = await Promise.all([
     db
       .from("appointments")
-      .select("starts_at, customer_name, customer_email, services(name), barbers(name)")
+      .select("starts_at, price, customer_name, customer_email, appointment_services(name), barbers(name)")
       .eq("id", randevuId)
       .maybeSingle(),
     db.from("salons").select("name, address, phone, timezone").eq("id", salonId).maybeSingle(),
@@ -224,9 +255,10 @@ async function bildirimDetayi(db: Db, salonId: string, randevuId: string) {
   const data = { ...a.data, salons: s.data };
   const r = data as unknown as {
     starts_at: string;
+    price: number | null;
     customer_name: string | null;
     customer_email: string | null;
-    services: { name: string } | null;
+    appointment_services: { name: string }[] | null;
     barbers: { name: string } | null;
     salons: { name: string; address: string | null; phone: string | null; timezone: string } | null;
   };
@@ -236,9 +268,10 @@ async function bildirimDetayi(db: Db, salonId: string, randevuId: string) {
     salon_address: r.salons.address,
     salon_phone: r.salons.phone,
     salon_timezone: r.salons.timezone,
-    service_name: r.services?.name ?? "",
+    service_name: (r.appointment_services ?? []).map((x) => x.name).sort().join(", "),
     barber_name: r.barbers?.name ?? "",
     starts_at: r.starts_at,
+    price: r.price === null ? null : Number(r.price),
     customer_name: r.customer_name,
     customer_email: r.customer_email,
   };
@@ -246,14 +279,16 @@ async function bildirimDetayi(db: Db, salonId: string, randevuId: string) {
 
 export async function randevuEkle(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon } = await panelSalonu();
-  const hizmet = kimlik(fd, "hizmet");
+  const hizmetler = [...new Set(fd.getAll("hizmet").map(String))];
   const berber = kimlik(fd, "berber");
   const tarih = yazi(fd, "tarih");
   const saat = yazi(fd, "saat");
-  if (!hizmet || !berber || !gecerliGun(tarih) || !SAAT.test(saat)) return hata("INVALID_INPUT");
+  if (!hizmetler.length) return hata("SERVICE_REQUIRED");
+  if (hizmetler.length > EN_COK_HIZMET || !hizmetler.every((x) => UUID.test(x))) return hata("INVALID_INPUT");
+  if (!berber || !gecerliGun(tarih) || !SAAT.test(saat)) return hata("INVALID_INPUT");
   if (fd.get("onay") !== "on") return hata("CONSENT_REQUIRED");
   const { data, error } = await db.rpc("panel_add_appointment", {
-    p_service_id: hizmet,
+    p_service_ids: hizmetler,
     p_barber_id: berber,
     p_date: tarih,
     p_time: saat,

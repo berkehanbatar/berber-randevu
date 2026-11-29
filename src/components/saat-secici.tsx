@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 export function SaatSecici({
-  hizmetId,
+  hizmetIdleri,
   berberId,
   tz,
   ufukGun,
@@ -18,7 +18,7 @@ export function SaatSecici({
   yenile = 0,
   onOnay,
 }: {
-  hizmetId: string;
+  hizmetIdleri: string[];
   berberId: string | null;
   tz: string;
   ufukGun: number;
@@ -45,7 +45,8 @@ export function SaatSecici({
   const gunler = useMemo(() => gunListesi(new Date(simdi), tz, ufukGun), [simdi, tz, ufukGun]);
   const [gun, setGun] = useState(gunler[0]);
   // Sonuç, hangi istek için geldiğiyle birlikte tutulur; anahtar değişince "yükleniyor" türetilir.
-  const anahtar = `${hizmetId}|${gun}|${berberId}|${yenile}`;
+  const hizmetAnahtari = hizmetIdleri.join(",");
+  const anahtar = `${hizmetAnahtari}|${gun}|${berberId}|${yenile}`;
   const [sonuc, setSonuc] = useState<{
     anahtar: string;
     deger: { tur: "hazir"; saatler: string[] } | { tur: "hata"; mesaj: string };
@@ -54,7 +55,7 @@ export function SaatSecici({
 
   useEffect(() => {
     let iptal = false;
-    bosSaatler(hizmetId, gun, berberId).then((s) => {
+    bosSaatler(hizmetAnahtari.split(","), gun, berberId).then((s) => {
       if (iptal) return;
       setSonuc({
         anahtar,
@@ -64,7 +65,7 @@ export function SaatSecici({
     return () => {
       iptal = true;
     };
-  }, [anahtar, hizmetId, gun, berberId]);
+  }, [anahtar, hizmetAnahtari, gun, berberId]);
 
   return (
     <div className="flex flex-col gap-4">

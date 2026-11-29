@@ -18,7 +18,9 @@ async function AkisIcerik({ params }: { params: Promise<{ slug: string }> }) {
       <h1 className="text-2xl font-semibold">{metin.akis.baslik}</h1>
       <RandevuAkisi
         salon={veri.salon}
+        kategoriler={veri.kategoriler}
         hizmetler={veri.hizmetler}
+        fiyatlar={veri.fiyatlar}
         berberler={veri.berberler}
         simdi={simdiMs()}
         turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "1x00000000000000000000AA"}

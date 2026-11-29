@@ -1,5 +1,6 @@
 import "server-only";
 import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
+import type { Fiyat } from "@/lib/fiyat";
 
 export type Salon = {
   id: string;
@@ -11,7 +12,8 @@ export type Salon = {
   timezone: string;
   booking_horizon_days: number;
 };
-export type Hizmet = { id: string; name: string; duration_minutes: number; price: number };
+export type Hizmet = { id: string; name: string; category_id: number };
+export type Kategori = { id: number; name: string };
 export type Berber = { id: string; name: string };
 
 const SALON_ALANLARI = "id, slug, name, address, phone, city, timezone, booking_horizon_days";
@@ -28,7 +30,13 @@ export async function salonlariGetir(): Promise<Salon[]> {
 
 export async function salonGetir(
   slug: string,
-): Promise<{ salon: Salon; hizmetler: Hizmet[]; berberler: Berber[] } | null> {
+): Promise<{
+  salon: Salon;
+  kategoriler: Kategori[];
+  hizmetler: Hizmet[];
+  berberler: Berber[];
+  fiyatlar: Fiyat[];
+} | null> {
   const db = anonIstemci();
   const { data: salon, error } = await db
     .from("salons")
@@ -39,10 +47,10 @@ export async function salonGetir(
   if (error) throw error;
   if (!salon) return null;
 
-  const [h, b] = await Promise.all([
+  const [h, b, k] = await Promise.all([
     db
       .from("services")
-      .select("id, name, duration_minutes, price")
+      .select("id, name, category_id")
       .eq("salon_id", salon.id)
       .eq("active", true)
       .order("sort_order")
@@ -54,13 +62,28 @@ export async function salonGetir(
       .eq("active", true)
       .order("sort_order")
       .order("name"),
+    db.from("service_categories").select("id, name").order("sort"),
   ]);
   if (h.error) throw h.error;
   if (b.error) throw b.error;
+  if (k.error) throw k.error;
+  // RLS: yalnız aktif berber + aktif hizmet fiyatları görünür
+  const f = h.data.length
+    ? await db
+        .from("barber_services")
+        .select("barber_id, service_id, price")
+        .in("service_id", h.data.map((x) => x.id))
+    : { data: [], error: null };
+  if (f.error) throw f.error;
+  const fiyatlar = f.data.map((x) => ({ ...x, price: Number(x.price) }));
+  // Hiçbir berberin yapmadığı hizmet listelenmez.
+  const yapilan = new Set(fiyatlar.map((x) => x.service_id));
   return {
     salon,
-    hizmetler: h.data.map((x) => ({ ...x, price: Number(x.price) })),
+    kategoriler: k.data,
+    hizmetler: h.data.filter((x) => yapilan.has(x.id)),
     berberler: b.data,
+    fiyatlar,
   };
 }
 
@@ -72,8 +95,11 @@ export type RandevuDetay = {
   salon_phone: string | null;
   salon_timezone: string;
   service_id: string;
-  service_name: string;
+  service_ids: string[];
+  service_name: string; // randevudaki hizmetler, virgülle
+  barber_id: string;
   barber_name: string;
+  price: number | null;
   starts_at: string;
   ends_at: string;
   status: "confirmed" | "cancelled" | "completed" | "no_show";

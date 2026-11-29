@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
+import type { Fiyat } from "@/lib/fiyat";
 
 // Panel veri erişim katmanı. Her okuma/yazma önce panelOturumu() ile oturumu doğrular;
 // sorgular sahibin oturumuyla çalışır, yani RLS başka salonun verisini zaten döndürmez.
@@ -28,14 +29,8 @@ export async function panelSalonu() {
 }
 
 export type PanelBerber = { id: string; name: string; active: boolean; sort_order: number };
-export type PanelHizmet = {
-  id: string;
-  name: string;
-  duration_minutes: number;
-  price: number;
-  active: boolean;
-  sort_order: number;
-};
+export type PanelHizmet = { id: string; name: string; category_id: number; active: boolean; sort_order: number };
+export type Kategori = { id: number; name: string };
 
 export async function berberleriGetir(): Promise<PanelBerber[]> {
   const { db, salon } = await panelSalonu();
@@ -53,12 +48,30 @@ export async function hizmetleriGetir(): Promise<PanelHizmet[]> {
   const { db, salon } = await panelSalonu();
   const { data, error } = await db
     .from("services")
-    .select("id, name, duration_minutes, price, active, sort_order")
+    .select("id, name, category_id, active, sort_order")
     .eq("salon_id", salon.id)
     .order("sort_order")
     .order("name");
   if (error) throw new Error(error.message);
-  return data.map((h) => ({ ...h, price: Number(h.price) }));
+  return data;
+}
+
+export async function kategorileriGetir(): Promise<Kategori[]> {
+  const { db } = await panelSalonu();
+  const { data, error } = await db.from("service_categories").select("id, name").order("sort");
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// Salonun berber fiyatları (fiyatı olmayan hizmeti o berber yapmaz).
+export async function fiyatlariGetir(): Promise<Fiyat[]> {
+  const { db, salon } = await panelSalonu();
+  const { data, error } = await db
+    .from("barber_services")
+    .select("barber_id, service_id, price")
+    .eq("salon_id", salon.id);
+  if (error) throw new Error(error.message);
+  return data.map((f) => ({ ...f, price: Number(f.price) }));
 }
 
 export type CalismaSaati = { id: string; barber_id: string; weekday: number; start_time: string; end_time: string };
@@ -107,7 +120,7 @@ export async function randevulariGetir(basIso: string, sonIso: string, berberId:
   let q = db
     .from("appointments")
     .select(
-      "id, barber_id, service_id, starts_at, ends_at, status, source, price, customer_name, customer_phone, services(name), barbers(name)",
+      "id, barber_id, service_id, starts_at, ends_at, status, source, price, customer_name, customer_phone, appointment_services(name), barbers(name)",
     )
     .eq("salon_id", salon.id)
     .gte("starts_at", basIso)
@@ -117,13 +130,13 @@ export async function randevulariGetir(basIso: string, sonIso: string, berberId:
   const { data, error } = await q;
   if (error) throw new Error(error.message);
   type Satir = Omit<PanelRandevu, "hizmet" | "berber"> & {
-    services: { name: string } | null;
+    appointment_services: { name: string }[] | null;
     barbers: { name: string } | null;
   };
-  return (data as unknown as Satir[]).map(({ services, barbers, ...r }) => ({
+  return (data as unknown as Satir[]).map(({ appointment_services, barbers, ...r }) => ({
     ...r,
     price: r.price === null ? null : Number(r.price),
-    hizmet: services?.name ?? "",
+    hizmet: (appointment_services ?? []).map((x) => x.name).sort().join(", "),
     berber: barbers?.name ?? "",
   })) satisfies PanelRandevu[];
 }

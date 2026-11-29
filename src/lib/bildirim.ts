@@ -1,7 +1,7 @@
 import "server-only";
 import { epostaGonder } from "@/lib/eposta";
 import { metin } from "@/lib/metinler";
-import { tamTarih } from "@/lib/zaman";
+import { fiyatEtiketi, tamTarih } from "@/lib/zaman";
 import type { RandevuDetay } from "@/lib/veri";
 
 export type BildirimDetayi = Pick<
@@ -15,6 +15,7 @@ export type BildirimDetayi = Pick<
   | "starts_at"
   | "customer_name"
   | "customer_email"
+  | "price"
 >;
 
 function siteAdresi() {
@@ -39,6 +40,7 @@ export async function bildirimGonder(
     giris,
     `${metin.akis.hizmet}: ${d.service_name}`,
     `${metin.akis.berber}: ${d.barber_name}`,
+    d.price !== null ? `${metin.akis.fiyat}: ${fiyatEtiketi(Number(d.price))}` : "",
     `${metin.akis.zaman}: ${tamTarih(d.starts_at, d.salon_timezone)}`,
     `${d.salon_name}${d.salon_address ? " – " + d.salon_address : ""}`,
     d.salon_phone ? `${metin.yonet.telefon}: ${d.salon_phone}` : "",

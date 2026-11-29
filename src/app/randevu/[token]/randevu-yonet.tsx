@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { randevuDegistir, randevuIptal } from "@/app/actions";
 import { metin, hataMetni } from "@/lib/metinler";
 import type { RandevuDetay } from "@/lib/veri";
-import { tamTarih } from "@/lib/zaman";
+import { tamTarih, fiyatEtiketi } from "@/lib/zaman";
 import { Button } from "@/components/ui/button";
 import { SaatSecici } from "@/components/saat-secici";
 
@@ -71,6 +71,12 @@ export function RandevuYonet({
         <dd>{d.service_name}</dd>
         <dt className="text-muted-foreground">{metin.akis.berber}</dt>
         <dd>{d.barber_name}</dd>
+        {d.price !== null && (
+          <>
+            <dt className="text-muted-foreground">{metin.akis.fiyat}</dt>
+            <dd>{fiyatEtiketi(Number(d.price))}</dd>
+          </>
+        )}
         <dt className="text-muted-foreground">{metin.yonet.salon}</dt>
         <dd>{d.salon_name}</dd>
         {d.salon_address && (
@@ -127,8 +133,8 @@ export function RandevuYonet({
       {d.changeable && mod === "degistir" && (
         <div className="flex flex-col gap-4">
           <SaatSecici
-            hizmetId={d.service_id}
-            berberId={null}
+            hizmetIdleri={d.service_ids}
+            berberId={d.barber_id}
             tz={d.salon_timezone}
             ufukGun={30}
             simdi={simdi}

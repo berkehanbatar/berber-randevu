@@ -5,6 +5,7 @@ import { turnstileDogrula } from "@/lib/turnstile";
 import { ONAY_SURUMU, AYDINLATMA_SURUMU } from "@/lib/metinler";
 import { randevuDetayGetir as detayGetir } from "@/lib/veri";
 import { bildirimGonder } from "@/lib/bildirim";
+import { EN_COK_HIZMET } from "@/lib/fiyat";
 
 // Bu fonksiyonlar doğrudan POST ile de çağrılabilir: her girdi burada doğrulanır.
 
@@ -26,16 +27,23 @@ function hataKodu(e: { message?: string } | null): string {
   return /^[A-Z_]+$/.test(m) ? m : "GENEL";
 }
 
+// 1-5 hizmet id; geçersizse null.
+function hizmetListesi(x: unknown): string[] | null {
+  if (!Array.isArray(x) || x.length < 1 || x.length > EN_COK_HIZMET) return null;
+  return x.every((i) => typeof i === "string" && UUID.test(i)) ? [...new Set(x as string[])] : null;
+}
+
 export async function bosSaatler(
-  hizmetId: string,
+  hizmetIdleri: string[],
   gun: string,
   berberId: string | null,
 ): Promise<Sonuc<{ saatler: string[] }>> {
-  if (!UUID.test(hizmetId) || !GUN.test(gun) || (berberId !== null && !UUID.test(berberId))) {
+  const idler = hizmetListesi(hizmetIdleri);
+  if (!idler || !GUN.test(gun) || (berberId !== null && !UUID.test(berberId))) {
     return { ok: false, hata: "GENEL" };
   }
   const { data, error } = await anonIstemci().rpc("available_slots", {
-    p_service_id: hizmetId,
+    p_service_ids: idler,
     p_date: gun,
     p_barber_id: berberId,
   });
@@ -47,7 +55,7 @@ export async function bosSaatler(
 }
 
 export type RandevuGirdisi = {
-  hizmetId: string;
+  hizmetIdleri: string[];
   berberId: string | null;
   baslangic: string;
   ad: string;
@@ -60,7 +68,7 @@ export type RandevuGirdisi = {
 export async function randevuAl(g: RandevuGirdisi): Promise<Sonuc<{ jeton: string }>> {
   if (
     !g ||
-    !UUID.test(g.hizmetId) ||
+    !hizmetListesi(g.hizmetIdleri) ||
     (g.berberId !== null && !UUID.test(g.berberId)) ||
     !gecerliAn(g.baslangic) ||
     typeof g.ad !== "string" ||
@@ -74,7 +82,7 @@ export async function randevuAl(g: RandevuGirdisi): Promise<Sonuc<{ jeton: strin
   if (!(await turnstileDogrula(g.turnstile))) return { ok: false, hata: "DOGRULAMA" };
 
   const { data, error } = await yetkiliIstemci().rpc("book_appointment", {
-    p_service_id: g.hizmetId,
+    p_service_ids: hizmetListesi(g.hizmetIdleri),
     p_barber_id: g.berberId,
     p_starts_at: g.baslangic,
     p_customer_name: g.ad.slice(0, 200),
