@@ -90,7 +90,7 @@ export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
 // ------------------------------------------------------------------ hizmetler
 export async function hizmetKaydet(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon } = await panelSalonu();
-  const ad = yazi(fd, "ad").replace(/s+/g, " ");
+  const ad = yazi(fd, "ad").replace(/\s+/g, " ");
   const kategori = Number(yazi(fd, "kategori"));
   if (ad.length < 2 || ad.length > 80) return hata("INVALID_INPUT");
   if (!Number.isInteger(kategori) || kategori < 1 || kategori > 99) return hata("INVALID_INPUT");
