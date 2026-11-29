@@ -1,7 +1,15 @@
 import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
-import { fiyatlariGetir, hizmetleriGetir, kategorileriGetir, type Kategori, type PanelHizmet } from "@/lib/panel";
-import { hizmetAktiflik, hizmetKaydet } from "../../actions";
+import {
+  cakismalariGetir,
+  fiyatlariGetir,
+  hizmetleriGetir,
+  kategorileriGetir,
+  type Kategori,
+  type PanelHizmet,
+} from "@/lib/panel";
+import { cakismaHaritasi } from "@/lib/cakisma";
+import { hizmetAktiflik, hizmetCakismaKaydet, hizmetKaydet } from "../../actions";
 import { PanelForm } from "../../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
 import { Button } from "@/components/ui/button";
@@ -22,7 +30,46 @@ function KategoriSecimi({ kategoriler, secili }: { kategoriler: Kategori[]; seci
   );
 }
 
-function Satir({ h, kategoriler, fiyatsiz }: { h: PanelHizmet; kategoriler: Kategori[]; fiyatsiz: boolean }) {
+function Cakismalar({ h, digerleri, cakisanlar }: { h: PanelHizmet; digerleri: PanelHizmet[]; cakisanlar: Set<string> }) {
+  const m = metin.panel.hizmet;
+  const adlar = digerleri.filter((d) => cakisanlar.has(d.id)).map((d) => d.name);
+  return (
+    <details className="basis-full text-sm">
+      <summary className="cursor-pointer text-muted-foreground">
+        {m.cakisma}: {adlar.length ? adlar.join(", ") : m.cakismaYok}
+      </summary>
+      <PanelForm action={hizmetCakismaKaydet} className="mt-2 flex flex-col gap-2">
+        <input type="hidden" name="id" value={h.id} />
+        <p className="text-xs text-muted-foreground">{m.cakismaAciklama}</p>
+        <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+          {digerleri.map((d) => (
+            <label key={d.id} className="flex items-center gap-2 rounded-md border px-3 py-2">
+              <input type="checkbox" name="cakisan" value={d.id} defaultChecked={cakisanlar.has(d.id)} />
+              <span className={cn(!d.active && "text-muted-foreground")}>{d.name}</span>
+            </label>
+          ))}
+        </div>
+        <Button type="submit" variant="outline" size="sm" className="self-start">
+          {metin.panel.kaydet}
+        </Button>
+      </PanelForm>
+    </details>
+  );
+}
+
+function Satir({
+  h,
+  kategoriler,
+  fiyatsiz,
+  digerleri,
+  cakisanlar,
+}: {
+  h: PanelHizmet;
+  kategoriler: Kategori[];
+  fiyatsiz: boolean;
+  digerleri: PanelHizmet[];
+  cakisanlar: Set<string>;
+}) {
   const m = metin.panel;
   return (
     <li className={cn("flex flex-wrap items-end gap-2 p-3", !h.active && "bg-muted/50")}>
@@ -46,17 +93,21 @@ function Satir({ h, kategoriler, fiyatsiz }: { h: PanelHizmet; kategoriler: Kate
         </Button>
       </PanelForm>
       {fiyatsiz && h.active && <p className="basis-full text-xs text-amber-700">{m.hizmet.fiyatsiz}</p>}
+      {digerleri.length > 0 && <Cakismalar h={h} digerleri={digerleri} cakisanlar={cakisanlar} />}
     </li>
   );
 }
 
 async function Liste() {
-  const [hizmetler, kategoriler, fiyatlar] = await Promise.all([
+  const [hizmetler, kategoriler, fiyatlar, cakismalar] = await Promise.all([
     hizmetleriGetir(),
     kategorileriGetir(),
     fiyatlariGetir(),
+    cakismalariGetir(),
   ]);
   const m = metin.panel;
+  const harita = cakismaHaritasi(cakismalar);
+  const bos = new Set<string>();
   const fiyatli = new Set(fiyatlar.map((f) => f.service_id));
   const mevcut = new Set(hizmetler.map((h) => h.name.toLocaleLowerCase("tr")));
 
@@ -72,7 +123,14 @@ async function Liste() {
             {liste.length > 0 && (
               <ul className="divide-y rounded-xl border">
                 {liste.map((h) => (
-                  <Satir key={h.id} h={h} kategoriler={kategoriler} fiyatsiz={!fiyatli.has(h.id)} />
+                  <Satir
+                    key={h.id}
+                    h={h}
+                    kategoriler={kategoriler}
+                    fiyatsiz={!fiyatli.has(h.id)}
+                    digerleri={hizmetler.filter((d) => d.id !== h.id)}
+                    cakisanlar={harita.get(h.id) ?? bos}
+                  />
                 ))}
               </ul>
             )}

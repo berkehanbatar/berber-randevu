@@ -8,6 +8,7 @@ import { metin, hataMetni } from "@/lib/metinler";
 import type { Berber, Hizmet, Kategori, Salon } from "@/lib/veri";
 import { EN_COK_HIZMET, aralik, uygunBerberler, type Fiyat } from "@/lib/fiyat";
 import { fiyatEtiketi, tamTarih, telefonuNormalle } from "@/lib/zaman";
+import { cakismaHaritasi, type Cakisma } from "@/lib/cakisma";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,10 +22,12 @@ const FARK_ETMEZ = "fark-etmez";
 
 function Secenek({
   secili,
+  kilitli = false,
   onClick,
   children,
 }: {
   secili: boolean;
+  kilitli?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -32,10 +35,11 @@ function Secenek({
     <button
       type="button"
       aria-pressed={secili}
+      disabled={kilitli}
       onClick={onClick}
       className={cn(
         "flex w-full items-center justify-between gap-3 rounded-xl border p-4 text-left transition-colors",
-        secili ? "border-primary ring-2 ring-primary/30" : "hover:bg-muted",
+        secili ? "border-primary ring-2 ring-primary/30" : kilitli ? "cursor-not-allowed opacity-50" : "hover:bg-muted",
       )}
     >
       {children}
@@ -54,6 +58,7 @@ export function RandevuAkisi({
   hizmetler,
   berberler,
   fiyatlar,
+  cakismalar,
   simdi,
   turnstileSiteKey,
 }: {
@@ -62,6 +67,7 @@ export function RandevuAkisi({
   hizmetler: Hizmet[];
   berberler: Berber[];
   fiyatlar: Fiyat[];
+  cakismalar: Cakisma[];
   simdi: number;
   turnstileSiteKey: string;
 }) {
@@ -87,11 +93,33 @@ export function RandevuAkisi({
   const fiyatOzet =
     berberSecim === FARK_ETMEZ ? fiyatMetni(aralik(uygun.map((b) => b.toplam))) : fiyatMetni(secilenBerber ? aralik([secilenBerber.toplam]) : null);
   const hizmetAdlari = hizmetler.filter((h) => secilen.includes(h.id)).map((h) => h.name).join(", ");
+  // Berber seçiliyse yalnız onun fiyatları; "fark etmez" ise tüm berberlerin aralığı.
+  // Boş dönerse hizmet listede gösterilmez (berber o hizmeti yapmıyor).
   const hizmetFiyati = (id: string) =>
-    fiyatMetni(aralik(fiyatlar.filter((f) => f.service_id === id).map((f) => f.price)));
+    fiyatMetni(
+      aralik(
+        fiyatlar
+          .filter((f) => f.service_id === id && (berberSecim === FARK_ETMEZ || f.barber_id === berberSecim))
+          .map((f) => f.price),
+      ),
+    );
+  // En az bir hizmete fiyat girmiş berberler
+  const hizmetVerenler = berberler.filter((b) => fiyatlar.some((f) => f.barber_id === b.id));
+  const berberSec = (id: string) => {
+    if (id !== berberSecim) setSecilen([]);
+    setBerberSecim(id);
+    setAn(null);
+    setAdim(2);
+  };
+  // Seçili bir hizmetle çakışan hizmet kilitlenir; neden kilitli olduğu adıyla gösterilir.
+  const harita = cakismaHaritasi(cakismalar);
+  const kilitleyen = (id: string) => {
+    const k = secilen.find((s) => harita.get(id)?.has(s));
+    return k ? hizmetler.find((h) => h.id === k)?.name : undefined;
+  };
   const sec = (id: string) => {
+    if (!secilen.includes(id) && kilitleyen(id)) return;
     setSecilen((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= EN_COK_HIZMET ? s : [...s, id]));
-    setBerberSecim(null);
     setAn(null);
   };
 
@@ -129,7 +157,7 @@ export function RandevuAkisi({
     });
   }
 
-  const adimlar = [metin.akis.adimHizmet, metin.akis.adimBerber, metin.akis.adimSaat, metin.akis.adimBilgi];
+  const adimlar = [metin.akis.adimBerber, metin.akis.adimHizmet, metin.akis.adimSaat, metin.akis.adimBilgi];
 
   return (
     <div className="flex flex-col gap-5">
@@ -146,18 +174,19 @@ export function RandevuAkisi({
       </ol>
       <h2 className="text-lg font-medium">{adimlar[adim - 1]}</h2>
 
-      {adim === 1 && (
+      {adim === 2 && (
         <div className="flex flex-col gap-5">
           {kategoriler.map((k) => {
-            const liste = hizmetler.filter((h) => h.category_id === k.id);
+            const liste = hizmetler.filter((h) => h.category_id === k.id && hizmetFiyati(h.id));
             if (!liste.length) return null;
             return (
               <section key={k.id} className="flex flex-col gap-2">
                 <h3 className="text-sm font-medium text-muted-foreground">{k.name}</h3>
                 {liste.map((h) => {
                   const secili = secilen.includes(h.id);
+                  const engel = secili ? undefined : kilitleyen(h.id);
                   return (
-                    <Secenek key={h.id} secili={secili} onClick={() => sec(h.id)}>
+                    <Secenek key={h.id} secili={secili} kilitli={!!engel} onClick={() => sec(h.id)}>
                       <span className="flex items-center gap-3">
                         <span
                           aria-hidden
@@ -168,7 +197,12 @@ export function RandevuAkisi({
                         >
                           {secili && "✓"}
                         </span>
-                        <span className="font-medium">{h.name}</span>
+                        <span>
+                          <span className="font-medium">{h.name}</span>
+                          {engel && (
+                            <span className="block text-xs text-muted-foreground">{metin.akis.birlikteOlmaz(engel)}</span>
+                          )}
+                        </span>
                       </span>
                       <span className="shrink-0 text-sm font-medium">{hizmetFiyati(h.id)}</span>
                     </Secenek>
@@ -178,53 +212,41 @@ export function RandevuAkisi({
             );
           })}
           <div className="sticky bottom-0 -mx-1 flex items-center justify-between gap-3 border-t bg-background px-1 py-3">
-            <span className="text-sm text-muted-foreground">
-              {secilen.length ? metin.akis.secilenSayi(secilen.length) : metin.akis.hizmetSecIpucu}
-              {secilen.length >= EN_COK_HIZMET && ` · ${metin.akis.enCokHizmet}`}
+            <span className="flex flex-col text-sm text-muted-foreground">
+              {secilen.length > 0 && fiyatOzet && (
+                <span className="text-base font-semibold text-foreground">
+                  {metin.akis.toplam}: {fiyatOzet}
+                </span>
+              )}
+              {secilen.length > 0 && !fiyatOzet ? (
+                <span className="text-destructive">{metin.akis.uygunBerberYok}</span>
+              ) : (
+                <span>
+                  {secilen.length ? metin.akis.secilenSayi(secilen.length) : metin.akis.hizmetSecIpucu}
+                  {secilen.length >= EN_COK_HIZMET && ` · ${metin.akis.enCokHizmet}`}
+                </span>
+              )}
             </span>
-            <Button size="lg" disabled={!secilen.length} onClick={() => setAdim(2)}>
+            <Button size="lg" disabled={!secilen.length || !fiyatOzet} onClick={() => setAdim(3)}>
               {metin.genel.devam}
             </Button>
           </div>
         </div>
       )}
 
-      {adim === 2 && (
+      {adim === 1 && (
         <div className="flex flex-col gap-2">
-          {uygun.length === 0 ? (
-            <p className="text-muted-foreground">{metin.akis.uygunBerberYok}</p>
-          ) : (
-            <>
-              <Secenek
-                secili={berberSecim === FARK_ETMEZ}
-                onClick={() => {
-                  setBerberSecim(FARK_ETMEZ);
-                  setAn(null);
-                  setAdim(3);
-                }}
-              >
-                <span>
-                  <span className="font-medium">{metin.akis.farkEtmez}</span>
-                  <span className="block text-sm text-muted-foreground">{metin.akis.farkEtmezAciklama}</span>
-                </span>
-                <span className="shrink-0 text-sm font-medium">{fiyatMetni(aralik(uygun.map((b) => b.toplam)))}</span>
-              </Secenek>
-              {uygun.map((b) => (
-                <Secenek
-                  key={b.id}
-                  secili={berberSecim === b.id}
-                  onClick={() => {
-                    setBerberSecim(b.id);
-                    setAn(null);
-                    setAdim(3);
-                  }}
-                >
-                  <span className="font-medium">{b.name}</span>
-                  <span className="shrink-0 font-medium">{fiyatEtiketi(b.toplam)}</span>
-                </Secenek>
-              ))}
-            </>
-          )}
+          <Secenek secili={berberSecim === FARK_ETMEZ} onClick={() => berberSec(FARK_ETMEZ)}>
+            <span>
+              <span className="font-medium">{metin.akis.farkEtmez}</span>
+              <span className="block text-sm text-muted-foreground">{metin.akis.farkEtmezAciklama}</span>
+            </span>
+          </Secenek>
+          {hizmetVerenler.map((b) => (
+            <Secenek key={b.id} secili={berberSecim === b.id} onClick={() => berberSec(b.id)}>
+              <span className="font-medium">{b.name}</span>
+            </Secenek>
+          ))}
         </div>
       )}
 

@@ -42,8 +42,10 @@ export const metin = {
     farkEtmezAciklama: "Uygun olan herhangi bir berber",
     hizmetSecIpucu: "Bir ya da birden çok hizmet seç.",
     secilenSayi: (n: number) => `${n} hizmet seçildi`,
+    toplam: "Toplam",
+    birlikteOlmaz: (ad: string) => `${ad} ile birlikte seçilemez`,
     enCokHizmet: "en çok 5",
-    uygunBerberYok: "Seçtiğin hizmetlerin hepsini yapan berber yok. Geri dönüp seçimini değiştir.",
+    uygunBerberYok: "Bu hizmetlerin hepsini yapan tek bir berber yok. Seçimini değiştir.",
     fiyat: "Fiyat",
     fiyatNotu: "kesin fiyat atanan berbere göre onay e-postasında yazar",
     adimSaat: "Gün ve saat seç",
@@ -155,8 +157,13 @@ export const metin = {
       sureNotu: "Her randevu 30 dakikadır. Fiyatları her berber kendisi girer (Berberler sayfası).",
       oneriBaslik: "Hazır önerilerden ekle",
       fiyatsiz: "Hiçbir berber fiyat girmedi; müşteriye görünmez.",
+      cakisma: "Birlikte seçilemez",
+      cakismaYok: "yok",
+      cakismaAciklama:
+        "Müşteri bu hizmeti seçince işaretlediklerin kilitlenir (ör. Saç + sakal seçen ayrıca Saç kesimi seçemez). Kural iki yönlüdür.",
       // Kategori id -> önerilen hizmetler
       oneriler: {
+        6: ["Saç + sakal", "Saç + yıkama", "Saç + sakal + yıkama"],
         1: ["Saç kesimi", "Çocuk saç kesimi", "Saç yıkama", "Fön", "Saç boyama", "Perma", "Keratin bakımı"],
         2: ["Sakal tıraşı", "Sakal şekillendirme", "Ustura tıraş", "Sakal boyama"],
         3: ["Buhar bakımı", "Cilt bakımı", "Yüz maskesi", "Siyah nokta bakımı", "Kaş alımı"],
@@ -215,6 +222,7 @@ export const metin = {
     INVALID_EMAIL: "Geçerli bir e-posta adresi gir.",
     CONSENT_REQUIRED: "Devam etmek için aydınlatma metnini okuduğunu onayla.",
     SERVICE_NOT_FOUND: "Hizmet bulunamadı.",
+    SERVICE_CONFLICT: "Seçilen hizmetlerden bazıları birlikte alınamaz (ör. Saç kesimi ile Saç + sakal).",
     TOO_MANY_APPOINTMENTS: "Bu numarayla bu salonda en çok 3 ileri tarihli randevu alınabilir.",
     SLOT_TAKEN: "Bu saat az önce doldu. Lütfen başka bir saat seç.",
     NOT_FOUND: "Randevu bulunamadı.",

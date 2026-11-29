@@ -22,6 +22,7 @@ async function AkisIcerik({ params }: { params: Promise<{ slug: string }> }) {
         hizmetler={veri.hizmetler}
         fiyatlar={veri.fiyatlar}
         berberler={veri.berberler}
+        cakismalar={veri.cakismalar}
         simdi={simdiMs()}
         turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "1x00000000000000000000AA"}
       />

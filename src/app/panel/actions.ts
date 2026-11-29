@@ -9,6 +9,7 @@ import { metin, hataMetni, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU } from "@/lib/me
 import { gecerliGun, gunBaslangici, gunEkle } from "@/lib/zaman";
 import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler";
 import { EN_COK_HIZMET } from "@/lib/fiyat";
+import { varsayilanCakisanlar } from "@/lib/cakisma";
 
 // Her action oturumu ve sahipliği kendisi doğrular (doğrudan POST ile çağrılabilir).
 // Yetkiyi asıl RLS ve panel_* RPC'leri uygular; buradaki kontroller girdi temizliği içindir.
@@ -34,7 +35,7 @@ const tamam = (mesaj: string = metin.panel.kaydedildi): Durum => {
 // Postgres hata kodları: 23P01 çakışma (EXCLUDE), 23514 CHECK ihlali; P0001 bizim kodlarımız
 function dbHatasi(e: { code?: string; message?: string }): Durum {
   if (e.code === "23P01") return hata("OVERLAP");
-  if (e.code === "23514" || e.code === "22007" || e.code === "22P02") return hata("INVALID_INPUT");
+  if (e.code === "23514" || e.code === "22007" || e.code === "22P02" || e.code === "23503") return hata("INVALID_INPUT");
   if (e.code === "P0001" && /^[A-Z_]+$/.test(e.message ?? "")) return hata(e.message!);
   return hata("GENEL");
 }
@@ -106,6 +107,27 @@ export async function hizmetKaydet(_o: Durum, fd: FormData): Promise<Durum> {
   const { data, error } = await q;
   if (error) return dbHatasi(error);
   if (!data?.length) return hata("NOT_OWNER");
+  // Yeni hizmette bilinen çakışmaları kendiliğinden kur (ör. "Saç + sakal" ↔ "Saç kesimi").
+  if (!id) {
+    const mevcut = await db.from("services").select("id, name").eq("salon_id", salon.id).neq("id", data[0].id);
+    const cakisan = varsayilanCakisanlar(ad, mevcut.data ?? []);
+    if (cakisan.length) {
+      const c = await db.rpc("panel_set_service_conflicts", { p_service_id: data[0].id, p_other_ids: cakisan });
+      if (c.error) return dbHatasi(c.error);
+    }
+  }
+  return tamam();
+}
+
+// Bir hizmetin birlikte seçilemeyeceği hizmetleri toptan kaydeder.
+export async function hizmetCakismaKaydet(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db } = await panelSalonu();
+  const id = kimlik(fd, "id");
+  if (!id) return hata("INVALID_INPUT");
+  const digerleri = fd.getAll("cakisan").filter((v): v is string => typeof v === "string" && UUID.test(v));
+  if (digerleri.length > 100) return hata("INVALID_INPUT");
+  const { error } = await db.rpc("panel_set_service_conflicts", { p_service_id: id, p_other_ids: digerleri });
+  if (error) return dbHatasi(error);
   return tamam();
 }
 

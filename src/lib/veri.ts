@@ -1,6 +1,7 @@
 import "server-only";
 import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import type { Fiyat } from "@/lib/fiyat";
+import type { Cakisma } from "@/lib/cakisma";
 
 export type Salon = {
   id: string;
@@ -36,6 +37,7 @@ export async function salonGetir(
   hizmetler: Hizmet[];
   berberler: Berber[];
   fiyatlar: Fiyat[];
+  cakismalar: Cakisma[];
 } | null> {
   const db = anonIstemci();
   const { data: salon, error } = await db
@@ -47,7 +49,7 @@ export async function salonGetir(
   if (error) throw error;
   if (!salon) return null;
 
-  const [h, b, k] = await Promise.all([
+  const [h, b, k, c] = await Promise.all([
     db
       .from("services")
       .select("id, name, category_id")
@@ -63,8 +65,10 @@ export async function salonGetir(
       .order("sort_order")
       .order("name"),
     db.from("service_categories").select("id, name").order("sort"),
+    db.from("service_conflicts").select("service_a, service_b").eq("salon_id", salon.id),
   ]);
   if (h.error) throw h.error;
+  if (c.error) throw c.error;
   if (b.error) throw b.error;
   if (k.error) throw k.error;
   // RLS: yalnız aktif berber + aktif hizmet fiyatları görünür
@@ -84,6 +88,7 @@ export async function salonGetir(
     hizmetler: h.data.filter((x) => yapilan.has(x.id)),
     berberler: b.data,
     fiyatlar,
+    cakismalar: c.data,
   };
 }
 

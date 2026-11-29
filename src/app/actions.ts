@@ -47,7 +47,7 @@ export async function bosSaatler(
     p_date: gun,
     p_barber_id: berberId,
   });
-  if (error) return { ok: false, hata: "GENEL" };
+  if (error) return { ok: false, hata: error.message === "SERVICE_CONFLICT" ? "SERVICE_CONFLICT" : "GENEL" };
   // "Fark etmez"de aynı saat birden çok berberde olabilir: tekilleştir.
   const saatler = [...new Set((data as { starts_at: string }[]).map((r) => r.starts_at))];
   saatler.sort((a, b) => Date.parse(a) - Date.parse(b));

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
 import type { Fiyat } from "@/lib/fiyat";
+import type { Cakisma } from "@/lib/cakisma";
 
 // Panel veri erişim katmanı. Her okuma/yazma önce panelOturumu() ile oturumu doğrular;
 // sorgular sahibin oturumuyla çalışır, yani RLS başka salonun verisini zaten döndürmez.
@@ -72,6 +73,14 @@ export async function fiyatlariGetir(): Promise<Fiyat[]> {
     .eq("salon_id", salon.id);
   if (error) throw new Error(error.message);
   return data.map((f) => ({ ...f, price: Number(f.price) }));
+}
+
+// Salonun birlikte seçilemeyen hizmet çiftleri.
+export async function cakismalariGetir(): Promise<Cakisma[]> {
+  const { db, salon } = await panelSalonu();
+  const { data, error } = await db.from("service_conflicts").select("service_a, service_b").eq("salon_id", salon.id);
+  if (error) throw new Error(error.message);
+  return data;
 }
 
 export type CalismaSaati = { id: string; barber_id: string; weekday: number; start_time: string; end_time: string };
