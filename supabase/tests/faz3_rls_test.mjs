@@ -33,7 +33,7 @@ const anon = yeni();
 const { data: sA } = await A.rpc("panel_my_salons");
 kontrol("A kendi salonunu görür", sA?.length === 1 && sA[0].slug === "demo-berber");
 const salonId = sA[0].id;
-const { data: berberler } = await A.from("barbers").select("id").eq("salon_id", salonId);
+const { data: berberler } = await A.from("barbers").select("id").eq("salon_id", salonId).eq("active", true).order("name");
 const { data: hizmetler } = await A.from("services").select("id").eq("salon_id", salonId).eq("active", true);
 const berber = berberler[0].id;
 const hizmet = hizmetler[0].id;
