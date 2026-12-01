@@ -1,10 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { panelOturumu, panelSalonu, sahipSalonu } from "@/lib/panel";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
 import { yetkiliIstemci } from "@/lib/supabase/sunucu";
+import { SALON_ETIKETI } from "@/lib/veri";
 import { metin, hataMetni, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU, FOTO_ONAY_SURUMU } from "@/lib/metinler";
 import { gecerliGun, gunBaslangici, gunEkle } from "@/lib/zaman";
 import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler";
@@ -31,6 +32,7 @@ const kimlik = (fd: FormData, ad: string) => {
 };
 const hata = (kod: string): Durum => ({ ok: false, mesaj: hataMetni(kod) });
 const tamam = (mesaj: string = metin.panel.kaydedildi): Durum => {
+  updateTag(SALON_ETIKETI); // salon vitrini önbelleği (lib/veri.ts)
   refresh();
   return { ok: true, mesaj };
 };

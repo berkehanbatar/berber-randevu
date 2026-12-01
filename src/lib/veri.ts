@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
 import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import type { Fiyat } from "@/lib/fiyat";
 import type { Cakisma } from "@/lib/cakisma";
@@ -21,9 +22,17 @@ export type Berber = { id: string; name: string; photo_path: string | null; titl
 // Salonun haftalık açık saatleri (weekday: 1 = Pazartesi ... 7 = Pazar; "HH:MM:SS")
 export type SalonSaati = { weekday: number; opens: string; closes: string };
 
+// Salon vitrini (salon, berber, hizmet, fiyat, saatler) önbellekten gelir: Supabase'e her
+// ziyarette gidilmez. Panelde her kayıt bu etiketi temizler (panel/actions.ts tamam());
+// Supabase'de elle yapılan değişiklik en geç birkaç dakikada görünür. Boş saatler önbelleğe girmez.
+export const SALON_ETIKETI = "salon-verisi";
+
 const SALON_ALANLARI = "id, slug, name, address, phone, city, timezone, booking_horizon_days, notice, about";
 
 export async function salonlariGetir(): Promise<Salon[]> {
+  "use cache";
+  cacheTag(SALON_ETIKETI);
+  cacheLife("minutes");
   const { data, error } = await anonIstemci()
     .from("salons")
     .select(SALON_ALANLARI)
@@ -44,6 +53,9 @@ export async function salonGetir(
   cakismalar: Cakisma[];
   saatler: SalonSaati[];
 } | null> {
+  "use cache";
+  cacheTag(SALON_ETIKETI);
+  cacheLife("minutes");
   const db = anonIstemci();
   const { data: salon, error } = await db
     .from("salons")
