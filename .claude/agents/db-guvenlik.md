@@ -1,6 +1,6 @@
 ---
 name: db-guvenlik
-description: Supabase/Postgres şemasını, migration'ları, RLS politikalarını, GRANT'leri ve çift rezervasyon engelini denetler. Migration veya veritabanına erişen kod eklendiğinde ve her faz sonunda proaktif kullan.
+description: Supabase/Postgres şemasını, migration'ları, RLS politikalarını, GRANT'leri ve çift rezervasyon engelini denetler. Hemen (proaktif) yalnız şu durumlarda kullan: anon'a açılan yeni RPC/tablo erişimi, GRANT/REVOKE ya da RLS politikası değişikliği, kişisel veri sütunu ekleme/kaldırma. Diğer migration'lar ve veritabanına erişen kod faz sonunda toplu denetlenir. Yalnız arayüz değişikliğinde kullanma.
 tools: Read, Grep, Glob
 model: sonnet
 ---

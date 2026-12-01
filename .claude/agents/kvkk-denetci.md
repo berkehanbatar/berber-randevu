@@ -1,6 +1,6 @@
 ---
 name: kvkk-denetci
-description: Berber randevu projesinde kişisel veri, açık rıza, aydınlatma metni, saklama/silme ve yurt dışı aktarımı KVKK açısından denetler. Kişisel veri toplayan form, tablo, e-posta veya üçüncü taraf servis eklendiğinde ve her faz sonunda proaktif kullan.
+description: Berber randevu projesinde kişisel veri, açık rıza, aydınlatma metni, saklama/silme ve yurt dışı aktarımı KVKK açısından denetler. Hemen (proaktif) yalnız kişisel veri toplayan/gösteren form, tablo, sütun, aydınlatma/rıza metni değişikliği ya da yeni üçüncü taraf servis eklendiğinde kullan; ayrıca her faz sonunda. Yalnız görsel/arayüz değişikliğinde kullanma.
 tools: Read, Grep, Glob
 model: sonnet
 ---
