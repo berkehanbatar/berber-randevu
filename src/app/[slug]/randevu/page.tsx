@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { metin } from "@/lib/metinler";
 import { salonGetir } from "@/lib/veri";
 import { simdiMs } from "@/lib/zaman";
@@ -18,6 +19,8 @@ async function AkisIcerik({
   const { berber } = await searchParams;
   const veri = await salonGetir(slug);
   if (!veri) notFound();
+  // Salon verisi önbellekten gelir; "şimdi" istek anında okunmalı (Cache Components kuralı).
+  await connection();
   return (
     <>
       <Link href={`/${veri.salon.slug}`} className="-ml-1 inline-flex min-h-11 items-center self-start px-1 text-sm text-muted-foreground hover:text-foreground">
