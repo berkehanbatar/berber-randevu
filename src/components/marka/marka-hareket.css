@@ -1,0 +1,624 @@
+/* Alt sayfa hareket katmanı (Agent B, plan §3.3, §5, §8). Tüm @keyframes burada.
+   Yalnız transform / translate / scale / rotate, opacity, clip-path canlanır.
+   Hareket yalnız (prefers-reduced-motion: no-preference) içinde: azaltılmış harekette her şey
+   anında son halindedir. JS gerekmez; onay-ani.tsx yalnız direk hızı, titreşim ve adres temizliği ekler.
+   Giriş animasyonları fill-mode "backwards": bitince öğe kendi statik stiline döner (içerik JS'siz de görünür). */
+
+.mk-kok {
+  /* Onay anının başlangıç anı (VT morf süresi) */
+  --onay-t0: 0.35s;
+}
+
+/* ---------- İskelet bilet (Suspense yedeği; gerçek biletle aynı ölçü) ---------- */
+.mk-kok .mk-iskelet {
+  width: 100%;
+  max-width: 27rem;
+}
+.mk-kok .mk-iskelet :is(.mk-bilet-salon, .mk-bilet-gun, .mk-bilet-tarih, .mk-bilet-haneler, dt, dd) {
+  width: fit-content;
+  border-radius: 0.25rem;
+  color: transparent;
+  background: rgb(28 39 51 / 0.08);
+}
+.mk-kok .mk-iskelet a {
+  text-decoration: none;
+}
+.mk-kok .mk-iskelet .mk-bilet-salon {
+  background: rgb(236 235 230 / 0.12);
+}
+.mk-kok .mk-iskelet .as-rozet {
+  border-radius: 50%;
+  background: rgb(28 39 51 / 0.08);
+}
+.mk-kok .mk-iskelet .as-rozet > *,
+.mk-kok .mk-iskelet .mk-bilet-makas {
+  visibility: hidden;
+}
+/* Süzülen ışık katmanı (yalnız transform) */
+.mk-kok .mk-iskelet .mk-bilet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+  transform: translateX(-100%);
+}
+
+/* Kesik çizgi satırı: makas yolu kapsayıcı birimiyle (cqi) ölçülür. */
+.mk-kok .mk-bilet-kesik {
+  container-type: inline-size;
+}
+
+/* ---------- Paylaşılan öğe geçişleri (React <ViewTransition>) ---------- */
+::view-transition {
+  pointer-events: none;
+}
+/* `bilet`: akış taslağı → iskelet → gerçek bilet (share="bilet-morf"). Değişkenler kökte
+   olmadığından kolay burada açık yazılır (= --e-kepenk). */
+::view-transition-group(.bilet-morf) {
+  animation-duration: 0.35s;
+  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+}
+::view-transition-old(.bilet-morf),
+::view-transition-new(.bilet-morf) {
+  animation-duration: 0.35s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Konumsuz: yalnız kısa çapraz geçiş (plan §8). */
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.15s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- Direk: sabit hızlı sonsuz döngü (yalnız translateY) ---------- */
+  .mk-kok [data-direk-serit] {
+    animation: mk-direk-don 2.6s linear infinite;
+  }
+  .mk-kok [data-direk][data-oynat="0"] [data-direk-serit] {
+    animation-play-state: paused;
+  }
+  /* İptal/geçmiş bilette şerit durur (lamba sönük, statik). */
+  .mk-kok [data-bilet]:is([data-durum="iptal"], [data-durum="gecmis"]) [data-direk-serit] {
+    animation: none;
+  }
+
+  .mk-kok .mk-iskelet .mk-bilet::before {
+    animation: mk-suzul 1.2s var(--e-kalem) infinite;
+  }
+
+  /* =================== ONAY ANI: data-onay="yeni" (≈ 2,4 sn) =================== */
+
+  /* 0–.40 Bilet yerine oturur (VT morfu da varsa onun altında aynı hareket) */
+  .mk-kok [data-bilet][data-onay="yeni"] {
+    animation: mk-bilet-otur 0.4s var(--e-kepenk) backwards;
+  }
+
+  /* .35–.85 Mini direk lambası titreyerek yanar (şerit ×6: onay-ani.tsx) */
+  .mk-kok [data-bilet][data-onay="yeni"] .mk-bilet-bant [data-direk] {
+    animation: mk-lamba 0.5s linear var(--onay-t0) backwards;
+  }
+
+  /* .55–1.25 Makas kesimi: soldan sağa (cqi), ağızlar 3 kez ±14° çıt */
+  .mk-kok [data-bilet][data-onay="yeni"] [data-bilet-makas] {
+    animation: mk-makas-yol 0.7s var(--e-kalem) calc(var(--onay-t0) + 0.2s) both;
+  }
+  .mk-kok [data-bilet][data-onay="yeni"] [data-bilet-makas] [data-makas-bicak="ust"] {
+    animation: mk-cit-ust 0.7s linear calc(var(--onay-t0) + 0.2s) both;
+  }
+  .mk-kok [data-bilet][data-onay="yeni"] [data-bilet-makas] [data-makas-bicak="alt"] {
+    animation: mk-cit-alt 0.7s linear calc(var(--onay-t0) + 0.2s) both;
+  }
+  /* Makasın geçtiği yerde kesik çizgi açılır (soldan kırpılır), kesik kalır. */
+  .mk-kok [data-bilet][data-onay="yeni"] .mk-bilet-kesik-cizgi {
+    animation: mk-kesik-ac 0.7s var(--e-kalem) calc(var(--onay-t0) + 0.2s) both;
+  }
+
+  /* 1.20–1.55 Koçan ayrılır ve öyle kalır. Kesik çizginin altında sayfa zemini renginde bir yarık
+     açılır (gövdenin ::after katmanı, scaleY); koçan kendi kâğıt zeminiyle yarığın üstüne biner. */
+  .mk-kok [data-bilet][data-onay="yeni"] [data-bilet-kocan] {
+    background: var(--b-kagit);
+    transform-origin: 0 0;
+    animation: mk-kocan-ayril 0.35s var(--e-yay) calc(var(--onay-t0) + 0.85s) both;
+  }
+  .mk-kok [data-bilet][data-onay="yeni"] .mk-bilet-govde {
+    position: relative;
+  }
+  .mk-kok [data-bilet][data-onay="yeni"] .mk-bilet-govde::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + var(--b-centik));
+    height: 1.5rem;
+    background: var(--mk-zemin);
+    box-shadow: inset 0 3px 3px -2px rgb(0 0 0 / 0.3);
+    transform-origin: 50% 0;
+    animation: mk-yarik 0.35s var(--e-yay) calc(var(--onay-t0) + 0.85s) both;
+  }
+
+  /* .80–1.40 Saat rakamları odometre (hane başına 40 ms); gün maskeli yazılır */
+  .mk-kok [data-bilet]:is([data-onay="yeni"], [data-onay="degisti"]) [data-bilet-hane] {
+    animation: mk-hane-gel 0.5s var(--e-cikis) calc(var(--onay-t0) + 0.45s + var(--i, 0) * 0.04s) backwards;
+  }
+  .mk-kok [data-bilet][data-onay="yeni"] [data-bilet-gun] {
+    animation: mk-kalem 0.6s var(--e-kalem) calc(var(--onay-t0) + 0.45s) backwards;
+  }
+
+  /* 1.10–1.50 "Onaylandı" madalyonu; halka yazısı 18 sn/tur */
+  .mk-kok [data-bilet][data-onay="yeni"] [data-bilet-madalyon] {
+    animation: mk-madalyon-gel 0.4s var(--e-yay) calc(var(--onay-t0) + 0.75s) backwards;
+  }
+  .mk-kok [data-bilet][data-onay="yeni"] [data-bilet-madalyon] [data-rozet-yazi] {
+    animation: mk-don 18s linear calc(var(--onay-t0) + 0.75s) infinite;
+  }
+  .mk-kok [data-bilet][data-onay="yeni"] [data-bilet-madalyon] [data-rozet-ic] {
+    animation: mk-don 24s linear calc(var(--onay-t0) + 0.75s) infinite reverse;
+  }
+
+  /* "Randevun alındı" işareti */
+  .mk-kok [data-onay-kok="yeni"] .mk-alindi-isaret {
+    animation: mk-pul 0.4s var(--e-yay) 0.15s backwards;
+  }
+
+  /* 1.45–1.95 Eylem düğmeleri (60 ms aralık); bitince yeniden kurulan düğmeler tekrar oynamaz
+     (onay-ani.tsx data-onay-bitti koyar). */
+  .mk-kok [data-onay-kok="yeni"]:not([data-onay-bitti]) [data-bilet-eylem] {
+    animation: mk-yuksel 0.45s var(--e-cikis) calc(var(--onay-t0) + 1.1s + var(--i, 0) * 0.06s) backwards;
+  }
+  /* Son olarak "Takvime ekle" şeridi bir kez süpürür */
+  .mk-kok [data-onay-kok="yeni"]:not([data-onay-bitti]) [data-eylem-vurgu] {
+    position: relative;
+    overflow: clip;
+  }
+  .mk-kok [data-onay-kok="yeni"]:not([data-onay-bitti]) [data-eylem-vurgu]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(-35deg, rgb(226 184 103 / 0.55) 0 7px, transparent 7px 14px);
+    transform: translateX(-110%);
+    animation: mk-supur 0.7s var(--e-kepenk) calc(var(--onay-t0) + 1.75s) both;
+  }
+
+  /* 1.90 "cihaza kaydedildi" satırı yükselir */
+  .mk-kok [data-onay-kok="yeni"] [data-bilet-bilgi] {
+    animation: mk-yuksel 0.45s var(--e-cikis) calc(var(--onay-t0) + 1.55s) backwards;
+  }
+
+  /* =================== DEĞİŞTİ: data-onay="degisti" (≈ 1 sn) =================== */
+  .mk-kok [data-bilet][data-onay="degisti"] {
+    --onay-t0: -0.3s; /* odometre .15 sn'de başlar */
+  }
+  .mk-kok [data-onay-kok="degisti"] [data-bilet-bilgi] {
+    animation: mk-yuksel 0.45s var(--e-cikis) 0.55s backwards;
+  }
+
+  /* =================== İPTAL SONRASI (aynı oturumda; data-iptal-an) =================== */
+  .mk-kok [data-bilet][data-durum="iptal"][data-iptal-an] [data-bilet-madalyon] {
+    animation: mk-damga 0.3s var(--e-kepenk) backwards;
+  }
+  .mk-kok [data-bilet][data-durum="iptal"][data-iptal-an] .mk-bilet-bant [data-direk] {
+    animation: mk-son 0.6s var(--e-kalem) backwards;
+  }
+
+  /* ---------- Keyframe'ler ---------- */
+  @keyframes mk-direk-don {
+    from { transform: translateY(0); }
+    to { transform: translateY(calc(-1 * var(--direk-periyot))); }
+  }
+  @keyframes mk-suzul {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+  @keyframes mk-bilet-otur {
+    from {
+      translate: 0 24px;
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      translate: 0 0;
+      clip-path: inset(-1.5rem -1.5rem -3rem -1.5rem);
+    }
+  }
+  @keyframes mk-lamba {
+    0% { opacity: 0.15; }
+    20% { opacity: 0.7; }
+    32% { opacity: 0.2; }
+    52% { opacity: 0.9; }
+    64% { opacity: 0.35; }
+    80%, 100% { opacity: 1; }
+  }
+  @keyframes mk-makas-yol {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(100cqi - 2 * (var(--b-centik) + 0.75rem) - 1.25rem)); }
+  }
+  /* Üç çıt: her biri ≈ 85 ms kapanış + açılış; onay-ani.tsx titreşimi bu anlara denk getirir. */
+  @keyframes mk-cit-ust {
+    0%, 12%, 38%, 50%, 76%, 88%, 100% { transform: rotate(0); }
+    6%, 44%, 82% { transform: rotate(-14deg); }
+  }
+  @keyframes mk-cit-alt {
+    0%, 12%, 38%, 50%, 76%, 88%, 100% { transform: rotate(0); }
+    6%, 44%, 82% { transform: rotate(14deg); }
+  }
+  @keyframes mk-kesik-ac {
+    from { clip-path: inset(-2px 0 -2px 0); }
+    to { clip-path: inset(-2px 0 -2px 100%); }
+  }
+  @keyframes mk-kocan-ayril {
+    from { transform: none; }
+    to { transform: translateY(6px) rotate(-1deg); }
+  }
+  @keyframes mk-yarik {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+  @keyframes mk-hane-gel {
+    from { transform: translateY(100%); }
+    to { transform: none; }
+  }
+  @keyframes mk-kalem {
+    from { clip-path: inset(-0.2em 100% -0.3em -0.2em); }
+    to { clip-path: inset(-0.2em -0.3em -0.3em -0.2em); }
+  }
+  @keyframes mk-madalyon-gel {
+    from {
+      scale: 0.4;
+      rotate: -90deg;
+      opacity: 0;
+    }
+    to {
+      scale: 1;
+      rotate: 0deg;
+      opacity: 1;
+    }
+  }
+  @keyframes mk-don {
+    from { transform: rotate(0); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes mk-pul {
+    from { scale: 0; }
+    to { scale: 1; }
+  }
+  @keyframes mk-yuksel {
+    from {
+      translate: 0 16px;
+      opacity: 0;
+    }
+    to {
+      translate: 0 0;
+      opacity: 1;
+    }
+  }
+  @keyframes mk-supur {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(110%); }
+  }
+  @keyframes mk-damga {
+    from {
+      scale: 1.3;
+      opacity: 0;
+    }
+    to {
+      scale: 1;
+      opacity: 1;
+    }
+  }
+  @keyframes mk-son {
+    from { opacity: 1; }
+    to { opacity: 0.55; }
+  }
+}
+
+/* ======================= F5–F9: durumlar (hareketten bağımsız) ======================= */
+
+/* Yapışkan alt çağrı: tabela düğmesi ekrandayken gizli (yapiskan-cagri.tsx). JS yoksa hep görünür. */
+.mk-kok [data-yapiskan-cagri][data-gizli] {
+  translate: 0 100%;
+  visibility: hidden;
+}
+/* Randevu sayfası "Saati değiştir": bilet yukarıda küçülür (yerleşim değişmez). */
+.mk-kok [data-bilet] {
+  transform-origin: 50% 0;
+}
+.mk-kok .mk-randevu:has([data-degistir]) [data-bilet] {
+  scale: 0.92;
+}
+/* Akış ilerleme direği adım geçişinde sabit kalır ("anchoring"); kendi kırpma geçişi oynar. */
+.mk-kok [data-akis-ilerleme] {
+  view-transition-name: akis-ilerleme;
+}
+::view-transition-group(akis-ilerleme),
+::view-transition-new(akis-ilerleme) {
+  animation: none;
+}
+::view-transition-old(akis-ilerleme) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- VT: akış adım yönü (addTransitionType "adim-ileri" | "adim-geri") ---------- */
+  ::view-transition-group(.adim-ileri),
+  ::view-transition-group(.adim-geri) {
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  ::view-transition-old(.adim-ileri) {
+    animation: mk-vt-ileri-cik 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  ::view-transition-new(.adim-ileri) {
+    animation: mk-vt-ileri-gir 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  ::view-transition-old(.adim-geri) {
+    animation: mk-vt-geri-cik 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  ::view-transition-new(.adim-geri) {
+    animation: mk-vt-geri-gir 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  /* Morflar: avatar (berber-{id}), tabela (salon-tabela-{slug}), ad (salon-ad-{slug}),
+     koçandan gelen bilet (bilet-gir). Değişkenler kökte olmadığından kolaylar açık yazılır. */
+  ::view-transition-group(.avatar-morf),
+  ::view-transition-group(.tabela-morf),
+  ::view-transition-group(.ad-morf),
+  ::view-transition-group(.bilet-gir) {
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+
+  /* ---------- F5 Salon sayfası ---------- */
+  /* Ad satırları maskeden yükselir (opaklık yok: LCP güvenli), kelime arası .08 sn */
+  .mk-kok [data-tabela-boyut="buyuk"] .mk-tabela-satir-ic {
+    animation: mk-satir-gel 0.8s var(--e-cikis) 0.05s backwards;
+  }
+  .mk-kok [data-tabela-boyut="buyuk"] [data-tabela-ad] > :nth-child(2) .mk-tabela-satir-ic {
+    animation-delay: 0.13s;
+  }
+  .mk-kok [data-tabela-boyut="buyuk"] [data-tabela-ad] > :nth-child(3) .mk-tabela-satir-ic {
+    animation-delay: 0.21s;
+  }
+  .mk-kok [data-tabela-boyut="buyuk"] [data-tabela-ad] > :nth-child(n + 4) .mk-tabela-satir-ic {
+    animation-delay: 0.29s;
+  }
+  /* Direk lambası titreyerek yanar; düğme şeridi bir kez soldan süpürür */
+  .mk-kok [data-tabela-boyut="buyuk"] .mk-tabela-direk {
+    animation: mk-lamba 0.6s linear 0.3s backwards;
+  }
+  .mk-kok .mk-tabela-cagri .as-dugme-serit {
+    animation: mk-serit-supur 0.8s var(--e-kepenk) 0.6s backwards;
+  }
+  /* Açık lamba ve bugünün saat lambası nefes alır */
+  .mk-kok [data-acik="1"] > .mk-lamba-nokta,
+  .mk-kok .mk-lamba-nokta[data-acik="1"] {
+    animation: mk-nefes 1.2s ease-in-out infinite alternate;
+  }
+  /* Tekrar al: dokununca ikon döner */
+  .mk-kok [data-kocan]:active [data-kocan-ikon] svg {
+    animation: mk-geri-don 0.5s var(--e-cikis);
+  }
+  /* Yapışkan çağrı: hazır olunca (ilk durum anında) kayarak girer/çıkar */
+  .mk-kok [data-yapiskan-cagri][data-hazir] {
+    transition:
+      translate 0.38s var(--e-kepenk),
+      visibility 0s linear 0s;
+  }
+  .mk-kok [data-yapiskan-cagri][data-hazir][data-gizli] {
+    transition:
+      translate 0.3s var(--e-kepenk),
+      visibility 0s linear 0.3s;
+  }
+  /* Görünüme girerken: berber kartları yandan, fiyat satırı hattı soldan çizilir (yoksa statik) */
+  @supports (animation-timeline: view()) {
+    .mk-kok [data-berber-karti] {
+      animation: mk-yandan linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 90%;
+    }
+    .mk-kok .mk-liste-satir {
+      view-timeline: --mk-satir block;
+    }
+    .mk-kok .mk-liste-satir::after {
+      animation: mk-cizgi-ciz linear both;
+      animation-timeline: --mk-satir;
+      animation-range: entry 20% entry 100%;
+    }
+  }
+
+  /* ---------- F6 Akış ---------- */
+  .mk-kok .mk-ilerleme-dolu {
+    transition: clip-path 0.6s var(--e-kepenk);
+  }
+  .mk-kok [data-secim-oge] {
+    animation: mk-dus 0.45s var(--e-yay) backwards;
+  }
+  .mk-kok .mk-secenek[aria-pressed="true"] .mk-halka {
+    animation: mk-tik 0.35s var(--e-yay);
+  }
+  .mk-kok .mk-onay-kutu path {
+    transition: stroke-dashoffset 0.25s var(--e-kalem);
+  }
+  .mk-kok .mk-secenek--liste {
+    transition: opacity 0.25s ease;
+  }
+  .mk-kok .mk-hata[role="alert"] {
+    animation: mk-salla 0.3s ease-in-out;
+  }
+  /* Toplam fiyat: değişen hane alttan kayar (anahtar haneyle değişir → yeniden kurulur) */
+  .mk-kok .mk-alt-fiyat {
+    display: inline-flex;
+    overflow: clip;
+  }
+  .mk-kok [data-toplam-hane] {
+    white-space: pre;
+    animation: mk-hane-gel 0.35s var(--e-cikis) backwards;
+  }
+  /* Gönderilirken düğme şeridi hızla akar, taslak biletin kesik çizgisi soldan "dikilir" */
+  .mk-kok [data-bekliyor] .as-dugme-serit {
+    inset: 0 0 0 -1.6rem;
+    animation: mk-serit-ak 0.3s linear infinite;
+  }
+  .mk-kok form:has([data-bekliyor]) [data-durum="taslak"] .mk-bilet-kesik-cizgi {
+    transform-origin: 0 50%;
+    animation: mk-dik 1.1s var(--e-kalem) both;
+  }
+
+  /* ---------- F7 Saat ---------- */
+  /* Seçili gün zemini eski günün yerinden kayarak gelir (--gun-kay: saat-secici.tsx) */
+  .mk-kok [data-gun-isaret] {
+    animation: mk-gun-kay 0.32s var(--e-cikis);
+  }
+  .mk-kok .mk-saat-iskelet-serit {
+    animation: mk-suzul 1.2s linear infinite;
+  }
+  .mk-kok .mk-saat-izgara > [data-saat] {
+    animation: mk-saat-gel 0.35s var(--e-cikis) calc(var(--i, 0) * 18ms) backwards;
+  }
+  /* Seçilen saat: dokunma noktasından (--dx/--dy) pirinç dolgu */
+  .mk-kok .mk-saat-izgara .mk-saat:is([aria-pressed="true"], [data-secili]) {
+    isolation: isolate;
+    background: var(--st-kart);
+  }
+  .mk-kok .mk-saat-izgara .mk-saat:is([aria-pressed="true"], [data-secili])::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--mk-pirinc);
+    animation: mk-dolgu 0.32s var(--e-cikis) backwards;
+  }
+  /* Onay penceresi: mobilde alttan kayar, masaüstünde süzülür; arka plan opaklık */
+  .mk-kok .mk-saat-pencere {
+    transition:
+      translate 0.38s var(--e-kepenk),
+      opacity 0.38s var(--e-kepenk),
+      overlay 0.38s allow-discrete,
+      display 0.38s allow-discrete;
+  }
+  .mk-kok .mk-saat-pencere:not([open]) {
+    translate: 0 100%;
+  }
+  @starting-style {
+    .mk-kok .mk-saat-pencere[open] {
+      translate: 0 100%;
+    }
+  }
+  .mk-kok .mk-saat-pencere::backdrop {
+    transition:
+      opacity 0.38s ease,
+      overlay 0.38s allow-discrete,
+      display 0.38s allow-discrete;
+  }
+  .mk-kok .mk-saat-pencere:not([open])::backdrop {
+    opacity: 0;
+  }
+  @starting-style {
+    .mk-kok .mk-saat-pencere[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  @media (min-width: 640px) {
+    .mk-kok .mk-saat-pencere:not([open]) {
+      translate: 0 1.5rem;
+      opacity: 0;
+    }
+    @starting-style {
+      .mk-kok .mk-saat-pencere[open] {
+        translate: 0 1.5rem;
+        opacity: 0;
+      }
+    }
+  }
+
+  /* ---------- Randevu sayfası modları ---------- */
+  .mk-kok [data-bilet] {
+    transition: scale 0.4s var(--e-kepenk);
+  }
+  .mk-kok [data-degistir] {
+    animation: mk-yuksel 0.4s var(--e-cikis) 0.08s backwards;
+  }
+  .mk-kok [data-iptal-panel] {
+    animation: mk-perde 0.35s var(--e-kepenk) backwards;
+  }
+
+  @keyframes mk-vt-ileri-cik {
+    to { translate: -40px 0; opacity: 0; }
+  }
+  @keyframes mk-vt-ileri-gir {
+    from { translate: 56px 0; opacity: 0; }
+  }
+  @keyframes mk-vt-geri-cik {
+    to { translate: 40px 0; opacity: 0; }
+  }
+  @keyframes mk-vt-geri-gir {
+    from { translate: -56px 0; opacity: 0; }
+  }
+  @keyframes mk-satir-gel {
+    from { transform: translateY(110%); }
+    to { transform: none; }
+  }
+  @keyframes mk-serit-supur {
+    from { transform: translateX(-101%); }
+    to { transform: none; }
+  }
+  @keyframes mk-nefes {
+    from { opacity: 0.45; }
+    to { opacity: 1; }
+  }
+  @keyframes mk-geri-don {
+    from { rotate: 0deg; }
+    to { rotate: -360deg; }
+  }
+  @keyframes mk-yandan {
+    from { translate: 24px 0; }
+    to { translate: 0 0; }
+  }
+  @keyframes mk-cizgi-ciz {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes mk-dus {
+    from { translate: 0 -8px; opacity: 0; }
+    to { translate: 0 0; opacity: 1; }
+  }
+  @keyframes mk-tik {
+    50% { scale: 1.08; }
+  }
+  @keyframes mk-salla {
+    0%, 100% { translate: 0 0; }
+    17%, 50%, 83% { translate: -6px 0; }
+    33%, 67% { translate: 6px 0; }
+  }
+  @keyframes mk-serit-ak {
+    from { transform: translateX(0); }
+    to { transform: translateX(24.4px); }
+  }
+  @keyframes mk-dik {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes mk-saat-gel {
+    from { translate: 0 8px; opacity: 0; }
+    to { translate: 0 0; opacity: 1; }
+  }
+  @keyframes mk-gun-kay {
+    from { translate: var(--gun-kay, 0) 0; }
+    to { translate: 0 0; }
+  }
+  @keyframes mk-dolgu {
+    from { clip-path: circle(0 at var(--dx, 50%) var(--dy, 50%)); }
+    to { clip-path: circle(150% at var(--dx, 50%) var(--dy, 50%)); }
+  }
+  @keyframes mk-perde {
+    from { clip-path: inset(0 0 100% 0); }
+    to { clip-path: inset(0); }
+  }
+}

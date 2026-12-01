@@ -1,5 +1,9 @@
 import { cn } from "@/lib/utils";
 import { Randevularim } from "@/components/randevularim";
+// Ortak marka parçaları anasayfa.css'ten ÖNCE (ana sayfanın geçersiz kılmaları sonra gelir).
+import "@/components/marka/direk.css";
+import "@/components/marka/dugme.css";
+import "@/components/marka/madalyon.css";
 import "@/components/anasayfa/anasayfa.css";
 import "@/components/anasayfa/hareket.css";
 import { serifItalik } from "@/components/anasayfa/yazi-tipleri";

@@ -7,13 +7,9 @@ import type { Flip as FlipTip } from "gsap/Flip";
 
 export type Gsap = typeof GsapTip;
 
-// Direk şeridi hız denetimi (WAAPI playbackRate; yeniden boyama yok).
-export type DirekHizi = {
-  // Bir kökün içindeki direklerin hızını geçici olarak çarpar (hover ×3, Başa dön ×6).
-  carp: (kok: Element, carpan: number, sure?: number) => void;
-  // Kalıcı yerel çarpan (ör. etkin panel); 1 = normal.
-  ayarla: (kok: Element, carpan: number) => void;
-};
+// Direk şeridi hız denetimi: tip marka/direk-hizi.ts'te.
+import type { DirekHizi } from "../../marka/direk-hizi";
+export type { DirekHizi };
 
 export type Araclar = {
   gsap: Gsap;

@@ -1,0 +1,120 @@
+/* Berber direği + makas: ana sayfa (.as-kok) ve alt sayfalar (.mk-kok) ortak. anasayfa.css'ten taşındı (davranışsız).
+   :is(.as-kok, .mk-kok) seçicisi eski .as-kok önekiyle aynı özgüllüktedir. Keyframe YOK.
+   Bu dosya anasayfa.css'TEN ÖNCE içe aktarılmalı (ana sayfanın sonraki geçersiz kılmaları korunur). */
+
+:is(.as-kok, .mk-kok) {
+  /* Direk renkleri */
+  --direk-serit-a: #9a6b1f;
+  --direk-serit-b: #1c2733;
+  --direk-cam: #f6f6f3;
+  --direk-isik: 226 184 103;
+  --direk-isik-guc: 0.5;
+  --direk-yansima-guc: 0.45;
+}
+
+.dark :is(.as-kok, .mk-kok) {
+  --direk-serit-a: #d4a24c;
+  --direk-serit-b: #2b3a4b;
+  --direk-isik-guc: 0.6;
+  --direk-yansima-guc: 0.55;
+}
+
+/* ---------- Berber direği (katmanlı SVG, Tur 1b §2) ---------- */
+:is(.as-kok, .mk-kok) .as-direk {
+  position: relative;
+  display: block;
+  aspect-ratio: 60 / 300;
+  isolation: isolate;
+}
+
+:is(.as-kok, .mk-kok) .as-direk--acilis,
+:is(.as-kok, .mk-kok) .as-direk--sahne {
+  height: min(44svh, 420px);
+}
+:is(.as-kok, .mk-kok) .as-direk--orta {
+  height: 16rem;
+}
+:is(.as-kok, .mk-kok) .as-direk--mini {
+  height: 4.5rem;
+}
+:is(.as-kok, .mk-kok) .as-direk--serit {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+/* Yatık mini direk: yerleşim kutusunu .as-ayrac-direk belirler; direk ortada 90° döner. */
+:is(.as-kok, .mk-kok) .as-direk--yatay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 4.5rem;
+  translate: -50% -50%;
+  rotate: 90deg;
+}
+
+:is(.as-kok, .mk-kok) .as-direk-govde {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+:is(.as-kok, .mk-kok) .as-direk-pencere {
+  position: absolute;
+  overflow: hidden;
+  background: var(--direk-cam);
+}
+
+:is(.as-kok, .mk-kok) .as-direk-serit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  /* will-change yok: sonsuz CSS transform animasyonu tarayıcıca zaten kompozitörde */
+}
+:is(.as-kok, .mk-kok) .as-direk-serit-a {
+  fill: var(--direk-serit-a);
+}
+:is(.as-kok, .mk-kok) .as-direk-serit-b {
+  fill: var(--direk-serit-b);
+}
+
+:is(.as-kok, .mk-kok) .as-direk-isik {
+  position: absolute;
+  z-index: -1;
+  left: -150%;
+  right: -150%;
+  top: 4%;
+  bottom: 8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--direk-isik) / var(--direk-isik-guc)),
+    rgb(var(--direk-isik) / calc(var(--direk-isik-guc) * 0.35)) 50%,
+    rgb(var(--direk-isik) / 0) 100%
+  );
+  pointer-events: none;
+}
+
+:is(.as-kok, .mk-kok) .as-direk-yansima {
+  position: absolute;
+  z-index: -1;
+  left: -90%;
+  right: -90%;
+  top: 94%;
+  height: 9%;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0) 70%),
+    radial-gradient(closest-side, rgb(var(--direk-isik) / 1), rgb(var(--direk-isik) / 0) 100%);
+  opacity: var(--direk-yansima-guc);
+  pointer-events: none;
+}
+
+/* ---------- Makas ---------- */
+:is(.as-kok, .mk-kok) .as-makas-bicak {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+}

@@ -27,13 +27,7 @@
   --as-rozet-disk: #1c2733;
   --as-gren: 0.05;
 
-  /* Direk renkleri */
-  --direk-serit-a: #9a6b1f;
-  --direk-serit-b: #1c2733;
-  --direk-cam: #f6f6f3;
-  --direk-isik: 226 184 103;
-  --direk-isik-guc: 0.5;
-  --direk-yansima-guc: 0.45;
+  /* Direk renkleri: marka/direk.css (:is(.as-kok, .mk-kok)) */
 
   /* Açılış direği: yalnız açılışta görünür, ekran ortasında 40svh; kepenkle rozetin
      merkezine uçup söner (hareket.css). Açılış bitince girişte direk YOK (kullanıcı kararı). */
@@ -64,10 +58,6 @@
   --as-panel-yazi: #ecebe6;
   --as-rozet-disk: #16202b;
   --as-gren: 0.07;
-  --direk-serit-a: #d4a24c;
-  --direk-serit-b: #2b3a4b;
-  --direk-isik-guc: 0.6;
-  --direk-yansima-guc: 0.55;
 }
 
 @media (min-width: 768px) {
@@ -170,275 +160,6 @@ html[data-acilis] .as-kok .as-acilis {
 html[data-acilis] .as-kok .as-giris-direk {
   display: block;
   z-index: 70;
-}
-
-/* ---------- Berber direği (katmanlı SVG, Tur 1b §2) ---------- */
-.as-kok .as-direk {
-  position: relative;
-  display: block;
-  aspect-ratio: 60 / 300;
-  isolation: isolate;
-}
-
-.as-kok .as-direk--acilis,
-.as-kok .as-direk--sahne {
-  height: min(44svh, 420px);
-}
-.as-kok .as-direk--orta {
-  height: 16rem;
-}
-.as-kok .as-direk--mini {
-  height: 4.5rem;
-}
-.as-kok .as-direk--serit {
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
-}
-/* Yatık mini direk: yerleşim kutusunu .as-ayrac-direk belirler; direk ortada 90° döner. */
-.as-kok .as-direk--yatay {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  height: 4.5rem;
-  translate: -50% -50%;
-  rotate: 90deg;
-}
-
-.as-kok .as-direk-govde {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.as-kok .as-direk-pencere {
-  position: absolute;
-  overflow: hidden;
-  background: var(--direk-cam);
-}
-
-.as-kok .as-direk-serit {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  width: 100%;
-  /* will-change yok: sonsuz CSS transform animasyonu tarayıcıca zaten kompozitörde */
-}
-.as-kok .as-direk-serit-a {
-  fill: var(--direk-serit-a);
-}
-.as-kok .as-direk-serit-b {
-  fill: var(--direk-serit-b);
-}
-
-.as-kok .as-direk-isik {
-  position: absolute;
-  z-index: -1;
-  left: -150%;
-  right: -150%;
-  top: 4%;
-  bottom: 8%;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgb(var(--direk-isik) / var(--direk-isik-guc)),
-    rgb(var(--direk-isik) / calc(var(--direk-isik-guc) * 0.35)) 50%,
-    rgb(var(--direk-isik) / 0) 100%
-  );
-  pointer-events: none;
-}
-
-.as-kok .as-direk-yansima {
-  position: absolute;
-  z-index: -1;
-  left: -90%;
-  right: -90%;
-  top: 94%;
-  height: 9%;
-  border-radius: 50%;
-  background:
-    radial-gradient(closest-side, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0) 70%),
-    radial-gradient(closest-side, rgb(var(--direk-isik) / 1), rgb(var(--direk-isik) / 0) 100%);
-  opacity: var(--direk-yansima-guc);
-  pointer-events: none;
-}
-
-/* ---------- Makas ---------- */
-.as-kok .as-makas-bicak {
-  transform-box: view-box;
-  transform-origin: 12px 12px;
-}
-
-/* ---------- Yuvarlanan etiket (hover hareketi hareket.css'te) ---------- */
-.as-kok .as-kayan {
-  position: relative;
-  display: inline-block;
-  overflow: clip;
-  vertical-align: bottom;
-  line-height: 1.25;
-}
-.as-kok .as-kayan-a {
-  display: block;
-}
-.as-kok .as-kayan-b {
-  position: absolute;
-  left: 0;
-  top: 100%;
-  display: block;
-  white-space: nowrap;
-}
-
-/* ---------- Randevu düğmesi (yalnız ana sayfa; genel Button'a dokunmaz) ----------
-   Pirinç kenar + direk şeridi deseni + büyük Archivo yazı + sağda ok dairesi. */
-.as-kok .as-dugme {
-  --dugme-bg: var(--as-gece);
-  --dugme-yazi: #f6f6f3;
-  --dugme-kenar: var(--as-pirinc-acik);
-  --dugme-serit: #e2b867;
-  --dugme-ok-bg: #e2b867;
-  --dugme-ok-yazi: #1c2733;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  min-height: 3.5rem;
-  padding: 0.3125rem 0.3125rem 0.3125rem 1.5rem;
-  border: 2px solid var(--dugme-kenar);
-  border-radius: 999px;
-  background: var(--dugme-bg);
-  color: var(--dugme-yazi);
-  font-family: var(--font-heading), var(--font-sans), sans-serif;
-  font-weight: 800;
-  font-stretch: 75%;
-  font-size: 1.375rem;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  text-decoration: none;
-  overflow: clip;
-  -webkit-tap-highlight-color: transparent;
-}
-.as-kok .as-dugme:focus-visible {
-  outline: 2px solid var(--as-pirinc);
-  outline-offset: 3px;
-}
-.as-kok .as-dugme:active {
-  scale: 0.98;
-}
-.as-kok .as-dugme-serit {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: repeating-linear-gradient(-35deg, var(--dugme-serit) 0 7px, transparent 7px 14px);
-  opacity: 0.2;
-  -webkit-mask-image: linear-gradient(to right, transparent 25%, #000 100%);
-  mask-image: linear-gradient(to right, transparent 25%, #000 100%);
-}
-.as-kok .as-dugme-yazi {
-  display: block;
-}
-.as-kok .as-dugme-ok {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 50%;
-  background: var(--dugme-ok-bg);
-  color: var(--dugme-ok-yazi);
-  overflow: clip;
-}
-.as-kok .as-dugme-ok-ic {
-  display: block;
-  width: 1.375rem;
-  height: 1.375rem;
-}
-.as-kok .as-dugme-ok-ic svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* ---------- Rozet: pirinç madalyon ---------- */
-.as-kok .as-rozet {
-  position: relative;
-  isolation: isolate;
-  display: block;
-  width: 112px;
-  height: 112px;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 50%;
-  color: var(--as-murekkep);
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.as-kok .as-rozet--kucuk {
-  width: 88px;
-  height: 88px;
-}
-
-@media (min-width: 1024px) {
-  .as-kok .as-rozet--buyuk {
-    width: 164px;
-    height: 164px;
-  }
-}
-
-.as-kok .as-rozet:focus-visible {
-  outline: 2px solid var(--as-pirinc);
-  outline-offset: 4px;
-}
-
-.as-kok .as-rozet-isik {
-  position: absolute;
-  z-index: -1;
-  inset: -28%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(226 184 103 / 0.4), rgb(226 184 103 / 0) 100%);
-  pointer-events: none;
-}
-
-.as-kok .as-rozet-giris {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.as-kok .as-rozet-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.as-kok .as-rozet-govde {
-  fill: var(--as-rozet-disk);
-}
-
-.as-kok .as-rozet-yazi {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-}
-
-.as-kok .as-rozet-metin {
-  font-family: var(--font-heading), var(--font-sans), sans-serif;
-  font-weight: 800;
-  font-stretch: 75%;
-  font-size: 17px;
-  fill: #e2b867;
-}
-
-.as-kok .as-rozet-makas {
-  width: 40px;
-  height: 40px;
-  color: #2a1c05;
 }
 
 /* ---------- Giriş ---------- */
@@ -1491,4 +1212,21 @@ html[data-acilis] .as-kok .as-giris-direk {
   .as-kok .as-alt-dev {
     --as-alt-dev: calc((100vw - 2 * var(--kenar)) / 2.95);
   }
+}
+
+/* ---------- İçerik genişliği: alt bölümler kenara yapışmasın ----------
+   Geniş ekranda içerik en fazla 72rem, ortada; dar ekranda kenar payı biraz artar. */
+.as-kok {
+  --icerik-kenar: max(calc(var(--kenar) + 0.5rem), calc((100vw - 72rem) / 2));
+}
+.as-kok .as-nasil,
+.as-kok .as-sahip-perde,
+.as-kok .as-alt {
+  padding-inline: var(--icerik-kenar);
+}
+.as-kok .as-alt {
+  --as-alt-dev: calc((100vw - 2 * var(--icerik-kenar)) / 2.95);
+}
+.as-kok > .as-ayrac {
+  margin-inline: var(--icerik-kenar);
 }

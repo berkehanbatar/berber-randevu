@@ -1,0 +1,80 @@
+/* Pirinç madalyon (rozet): ana sayfa (.as-kok) ve alt sayfalar (.mk-kok) ortak. anasayfa.css'ten taşındı (davranışsız).
+   :is(.as-kok, .mk-kok) seçicisi eski .as-kok önekiyle aynı özgüllüktedir. Keyframe YOK.
+   Bu dosya anasayfa.css'TEN ÖNCE içe aktarılmalı (ana sayfanın sonraki geçersiz kılmaları korunur). */
+
+/* ---------- Rozet: pirinç madalyon ---------- */
+:is(.as-kok, .mk-kok) .as-rozet {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 112px;
+  height: 112px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  color: var(--as-murekkep);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:is(.as-kok, .mk-kok) .as-rozet--kucuk {
+  width: 88px;
+  height: 88px;
+}
+
+@media (min-width: 1024px) {
+  :is(.as-kok, .mk-kok) .as-rozet--buyuk {
+    width: 164px;
+    height: 164px;
+  }
+}
+
+:is(.as-kok, .mk-kok) .as-rozet:focus-visible {
+  outline: 2px solid var(--as-pirinc);
+  outline-offset: 4px;
+}
+
+:is(.as-kok, .mk-kok) .as-rozet-isik {
+  position: absolute;
+  z-index: -1;
+  inset: -28%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(226 184 103 / 0.4), rgb(226 184 103 / 0) 100%);
+  pointer-events: none;
+}
+
+:is(.as-kok, .mk-kok) .as-rozet-giris {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+:is(.as-kok, .mk-kok) .as-rozet-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+:is(.as-kok, .mk-kok) .as-rozet-govde {
+  fill: var(--as-rozet-disk);
+}
+
+:is(.as-kok, .mk-kok) .as-rozet-yazi {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+:is(.as-kok, .mk-kok) .as-rozet-metin {
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 17px;
+  fill: #e2b867;
+}
+
+:is(.as-kok, .mk-kok) .as-rozet-makas {
+  width: 40px;
+  height: 40px;
+  color: #2a1c05;
+}

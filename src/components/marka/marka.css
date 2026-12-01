@@ -1,0 +1,536 @@
+/* Alt sayfa kökü (.mk-kok) ve bilet: statik stil. MOBİL ÖNCELİKLİ (390 px temel).
+   Animasyon/keyframe YOK: hareket marka-hareket.css'te (Agent B). Global etiket seçicisi yok. */
+
+/* ---------- Kök ve değişkenler ---------- */
+.mk-kok {
+  --mk-zemin: #f6f6f3;
+  --mk-murekkep: #1c2733;
+  --mk-soluk: #565c65;
+  --mk-cizgi: rgb(28 39 51 / 0.16);
+  --mk-cizgi-guclu: rgb(28 39 51 / 0.28);
+  --mk-pirinc: #9a6b1f;
+  --mk-gren: 0.04;
+
+  /* Kolaylar (ana sayfa §3) */
+  --e-kepenk: cubic-bezier(0.77, 0, 0.175, 1);
+  --e-cikis: cubic-bezier(0.16, 1, 0.3, 1);
+  --e-yay: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --e-kalem: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Ortak parçaların (düğme, madalyon) beklediği ana sayfa adları */
+  --as-murekkep: var(--mk-murekkep);
+  --as-pirinc: var(--mk-pirinc);
+  --as-pirinc-acik: #e2b867;
+  --as-gece: #1c2733;
+  --as-rozet-disk: #1c2733;
+
+  position: relative;
+  background: var(--mk-zemin);
+  color: var(--mk-murekkep);
+}
+
+.dark .mk-kok {
+  --mk-zemin: #12161b;
+  --mk-murekkep: #ecebe6;
+  --mk-soluk: #a6acb4;
+  --mk-cizgi: rgb(236 235 230 / 0.12);
+  --mk-cizgi-guclu: rgb(236 235 230 / 0.24);
+  --mk-pirinc: #d4a24c;
+  --mk-gren: 0.06;
+  --as-gece: #16202b;
+  --as-rozet-disk: #16202b;
+}
+
+/* Gren: statik, canlanmaz. */
+.mk-kok::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: var(--mk-gren);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.mk-kok :focus-visible {
+  outline: 2px solid var(--mk-pirinc);
+  outline-offset: 2px;
+}
+
+/* ---------- Tipografi ---------- */
+.mk-kok .mk-baslik {
+  margin: 0;
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: clamp(2.25rem, 11vw, 3.25rem);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+}
+
+.mk-kok .mk-serif {
+  font-family: var(--font-serif-italik), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-stretch: normal;
+  letter-spacing: 0;
+  color: var(--mk-pirinc);
+}
+
+.mk-kok .mk-geri {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  margin-left: -0.25rem;
+  padding-inline: 0.25rem;
+  color: var(--mk-soluk);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .mk-kok .mk-geri:hover {
+    color: var(--mk-murekkep);
+  }
+}
+
+.mk-kok .mk-soluk {
+  color: var(--mk-soluk);
+}
+
+/* ---------- İkincil eylem: kıl çizgili hap (≥ 48 px) ---------- */
+.mk-kok .mk-hap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 1.125rem;
+  border: 1px solid var(--mk-cizgi-guclu);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mk-murekkep);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mk-kok .mk-hap svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--mk-pirinc);
+}
+.mk-kok .mk-hap:active {
+  scale: 0.97;
+}
+.mk-kok .mk-hap:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (hover: hover) {
+  .mk-kok .mk-hap:hover {
+    border-color: var(--mk-pirinc);
+  }
+}
+.mk-kok .mk-hap--tehlike {
+  border-color: color-mix(in oklab, var(--destructive) 45%, transparent);
+  color: var(--destructive);
+}
+.mk-kok .mk-hap--tehlike svg {
+  color: currentColor;
+}
+@media (hover: hover) {
+  .mk-kok .mk-hap--tehlike:hover {
+    border-color: var(--destructive);
+  }
+}
+
+.mk-kok .mk-bolum {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.mk-kok .mk-bolum-baslik {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--mk-soluk);
+  font-size: 0.875rem;
+}
+.mk-kok .mk-bolum-baslik svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--mk-pirinc);
+}
+.mk-kok .mk-hap-izgara {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.mk-kok .mk-hap-sira {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.mk-kok .mk-hap-sira > * {
+  flex: 1 1 auto;
+  width: auto;
+  white-space: nowrap;
+}
+.mk-kok .mk-hap-izgara > :last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+
+/* ---------- Randevu sayfası yerleşimi ---------- */
+.mk-kok .mk-randevu {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.mk-kok .mk-randevu-ust {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.mk-kok .mk-alindi {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 600;
+  color: var(--mk-murekkep);
+}
+.mk-kok .mk-alindi-isaret {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--mk-pirinc);
+  color: #f6f6f3;
+  font-size: 0.8125rem;
+}
+.dark .mk-kok .mk-alindi-isaret {
+  color: #12161b;
+}
+.mk-kok .mk-bilgi {
+  margin: 0;
+  padding-left: 0.875rem;
+  border-left: 2px solid var(--mk-pirinc);
+  color: var(--mk-soluk);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.mk-kok .mk-eylemler {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .mk-kok .mk-randevu-izgara {
+    display: grid;
+    grid-template-columns: minmax(0, 27rem) minmax(0, 23rem);
+    align-items: start;
+    gap: 3.5rem;
+  }
+}
+
+/* ---------- Bilet (plan §3.4): kâğıt iki temada da açık ---------- */
+.mk-kok .mk-bilet {
+  /* Bilet kendi renklerini taşır: koyu temada da açık kâğıt (ekran görüntüsü tutarlı). */
+  --b-kagit: #f6f6f3;
+  --b-murekkep: #1c2733;
+  --b-soluk: #565c65;
+  --b-cizgi: rgb(28 39 51 / 0.18);
+  --b-pirinc: #9a6b1f;
+  --b-bant: #1c2733;
+  --b-bant-yazi: #ecebe6;
+  --b-centik: 0.6875rem;
+  --as-murekkep: #1c2733;
+  --as-rozet-disk: #1c2733;
+  --direk-serit-a: #9a6b1f;
+  --direk-serit-b: #1c2733;
+  --direk-cam: #f6f6f3;
+  --direk-isik: 226 184 103;
+  --direk-isik-guc: 0.55;
+  --direk-yansima-guc: 0;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 27rem;
+  border-radius: 0.875rem;
+  background: var(--b-kagit);
+  color: var(--b-murekkep);
+  box-shadow:
+    0 0 0 1px var(--b-cizgi),
+    0 18px 40px -22px rgb(28 39 51 / 0.45);
+  overflow: clip;
+  font-family: var(--font-sans), sans-serif;
+}
+.dark .mk-kok .mk-bilet {
+  box-shadow:
+    0 0 0 1px rgb(236 235 230 / 0.08),
+    0 18px 44px -18px rgb(0 0 0 / 0.7);
+}
+/* Kâğıt greni (statik, yalnız bilet içinde) */
+.mk-kok .mk-bilet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* Tabela bandı: gece mavisi + üstte 1 px pirinç çizgi + sağda mini direk */
+.mk-kok .mk-bilet-bant {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 5.5rem;
+  padding: 0.5rem 1.25rem 0.5rem 1.25rem;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 6px, rgb(246 246 243 / 0.035) 6px 7px),
+    var(--b-bant);
+  border-top: 2px solid #e2b867;
+  color: var(--b-bant-yazi);
+}
+.mk-kok .mk-bilet-salon {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: clamp(1.5rem, 7.5vw, 1.875rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.mk-kok .mk-bilet-direk {
+  flex: none;
+  margin-right: 0.25rem;
+}
+
+.mk-kok .mk-bilet-govde {
+  display: flex;
+  flex-direction: column;
+  padding: 1.125rem 1.25rem 1.125rem;
+}
+.mk-kok .mk-bilet-gun {
+  margin: 0;
+  font-family: var(--font-serif-italik), Georgia, serif;
+  font-style: italic;
+  font-size: 1.625rem;
+  line-height: 1.1;
+  color: var(--b-pirinc);
+}
+.mk-kok .mk-bilet-tarih {
+  margin: 0.125rem 0 0;
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-weight: 700;
+  font-stretch: 75%;
+  font-size: 1.375rem;
+  line-height: 1.1;
+}
+.mk-kok .mk-bilet-saat-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+.mk-kok .mk-bilet-saat {
+  margin: 0;
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: clamp(4rem, 22vw, 6rem);
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.mk-kok .mk-bilet-haneler {
+  display: inline-flex;
+  overflow: clip;
+  padding-block: 0.06em;
+}
+.mk-kok .mk-bilet-hane {
+  display: inline-block;
+}
+.mk-kok .mk-bilet-hane--iki {
+  margin-inline: -0.02em;
+}
+.mk-kok .mk-bilet-madalyon {
+  flex: none;
+  display: block;
+}
+
+.mk-kok .mk-bilet-dl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 1rem 0 0;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--b-cizgi);
+  font-size: 0.9375rem;
+}
+.mk-kok .mk-bilet-dl div {
+  display: flex;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.mk-kok .mk-bilet-dl dt,
+.mk-kok .mk-bilet-kocan-dl dt {
+  flex: none;
+  width: 4rem;
+  color: var(--b-soluk);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.mk-kok .mk-bilet-dl dd,
+.mk-kok .mk-bilet-kocan-dl dd {
+  margin: 0;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.mk-kok .mk-bilet-dl .mk-bilet-dl-cift {
+  gap: 1.5rem;
+}
+.mk-kok .mk-bilet-dl-cift > div:nth-child(2) dt {
+  width: auto;
+}
+.mk-kok .mk-bilet-dl-cift dd {
+  font-variant-numeric: tabular-nums;
+}
+.mk-kok .mk-bilet-not {
+  margin: 0.5rem 0 0;
+  color: var(--b-soluk);
+  font-size: 0.8125rem;
+}
+
+/* Çentikli kesik çizgi: çentikler sayfa zemini renginde (kâğıtta delik), kenarı kıl çizgi. */
+.mk-kok .mk-bilet-kesik {
+  position: relative;
+  height: calc(var(--b-centik) * 2);
+}
+.mk-kok .mk-bilet-kesik::before,
+.mk-kok .mk-bilet-kesik::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: calc(var(--b-centik) * 2);
+  height: calc(var(--b-centik) * 2);
+  border-radius: 50%;
+  background: var(--mk-zemin);
+  box-shadow: inset 0 0 0 1px var(--b-cizgi);
+  z-index: 1;
+}
+.mk-kok .mk-bilet-kesik::before {
+  left: calc(var(--b-centik) * -1);
+}
+.mk-kok .mk-bilet-kesik::after {
+  right: calc(var(--b-centik) * -1);
+}
+.mk-kok .mk-bilet-kesik-cizgi {
+  position: absolute;
+  left: calc(var(--b-centik) + 0.5rem);
+  right: calc(var(--b-centik) + 0.5rem);
+  top: 50%;
+  border-top: 1.5px dashed rgb(28 39 51 / 0.35);
+}
+.mk-kok .mk-bilet-makas {
+  position: absolute;
+  left: calc(var(--b-centik) + 0.75rem);
+  top: 50%;
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: -0.625rem;
+  padding: 0 0.125rem;
+  background: var(--b-kagit);
+  color: var(--b-pirinc);
+  z-index: 1;
+}
+.mk-kok .mk-bilet-makas svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mk-kok .mk-bilet-kocan {
+  position: relative;
+  min-height: 1.5rem;
+  padding: 0.625rem 1.25rem 1.125rem;
+}
+.mk-kok .mk-bilet-kocan-dl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+.mk-kok .mk-bilet-kocan-dl div {
+  display: flex;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.mk-kok .mk-bilet-kocan-dl dd {
+  font-weight: 500;
+}
+.mk-kok .mk-bilet-tel {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-decoration-color: rgb(154 107 31 / 0.6);
+  text-underline-offset: 3px;
+}
+.mk-kok .mk-bilet :focus-visible {
+  outline-color: var(--b-pirinc);
+}
+
+/* Durumlar: madalyon diski + direk lambası (statik; hareket B'de) */
+.mk-kok .mk-bilet[data-durum="iptal"] {
+  --as-rozet-disk: #7c2a22;
+}
+.mk-kok .mk-bilet[data-durum="iptal"] .mk-bilet-saat,
+.mk-kok .mk-bilet[data-durum="iptal"] .mk-bilet-tarih,
+.mk-kok .mk-bilet[data-durum="iptal"] .mk-bilet-dl dd {
+  color: rgb(28 39 51 / 0.55);
+}
+.mk-kok .mk-bilet[data-durum="iptal"] .mk-bilet-haneler {
+  position: relative;
+}
+.mk-kok .mk-bilet[data-durum="iptal"] .mk-bilet-haneler::after {
+  content: "";
+  position: absolute;
+  left: -0.04em;
+  right: -0.04em;
+  top: 50%;
+  height: 0.06em;
+  background: #7c2a22;
+}
+.mk-kok .mk-bilet[data-durum="iptal"] .mk-bilet-madalyon {
+  rotate: -12deg;
+}
+.mk-kok .mk-bilet[data-durum="gecmis"] {
+  --as-rozet-disk: #4a525c;
+}
+.mk-kok .mk-bilet[data-durum="iptal"] .as-direk,
+.mk-kok .mk-bilet[data-durum="gecmis"] .as-direk {
+  opacity: 0.55;
+}

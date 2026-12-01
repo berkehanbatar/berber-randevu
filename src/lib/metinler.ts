@@ -60,6 +60,7 @@ export const metin = {
     hizmetYok: "Salon henüz hizmet eklemedi.",
     berberYok: "Salon henüz berber eklemedi.",
     berberleRandevu: (ad: string) => `${ad} ile randevu al`,
+    berberlerSerif: "kimle olsun?",
   },
   akis: {
     baslik: "Randevu al",
@@ -106,6 +107,8 @@ export const metin = {
     secimSifirlandi: "Berber değişti, hizmet seçimin sıfırlandı.",
     adHata: "Adını ve soyadını yaz (en az 2 harf).",
     telefonHata: "Telefon numarasını 0532 123 45 67 biçiminde yaz.",
+    adimSerif: ["kimle?", "ne yapılsın?", "ne zaman?", "son bir adım."],
+    jsGerekli: "Randevu almak için tarayıcında JavaScript açık olmalı. Salonu arayarak da randevu alabilirsin:",
   },
   yonet: {
     basarili: "Randevun alındı!",
@@ -146,6 +149,7 @@ Berber: ${berber}`,
       `Merhaba, ${tarih} randevum var${ad ? ` (${ad})` : ""}. Yaklaşık 10 dakika gecikeceğim.`,
     paylasMesaji: (salon: string, tarih: string, berber: string, hizmet: string) =>
       `${salon}: ${tarih} randevum var. Berber: ${berber}, ${hizmet}.`,
+    biletSerif: "görüşmek üzere.",
   },
   panel: {
     baslik: "Salon paneli",
