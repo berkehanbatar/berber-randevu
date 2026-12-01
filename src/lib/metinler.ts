@@ -4,7 +4,7 @@
 // Randevu verisi sözleşmenin ifası (KVKK m.5/2-c) ile işlenir, açık rıza istenmez;
 // müşterinin aydınlatma metnini okuduğunu onayladığı kutu kayıt altına alınır.
 export const ONAY_SURUMU = "aydinlatma-okundu-2026-11-29";
-export const AYDINLATMA_SURUMU = "aydinlatma-2026-12-01";
+export const AYDINLATMA_SURUMU = "aydinlatma-2026-12-01b";
 // Telefon randevusunda salonun müşteriyi sözlü bilgilendirdiğini onayladığı metnin sürümü
 export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-12-01";
 export const ILETISIM_EPOSTA = "berkehanbtr@gmail.com";
@@ -375,6 +375,11 @@ Berber: ${berber}`,
     DOGRULAMA: "Güvenlik doğrulaması başarısız. Sayfayı yenileyip tekrar dene.",
     GENEL: "Bir şeyler ters gitti. Birkaç saniye sonra tekrar dene; olmazsa salonu ara.",
   },
+  tekrarAl: {
+    baslik: "Geçen seferki seçimin",
+    dugme: "Aynısını tekrar al",
+    kaldir: "Kaldır",
+  },
   randevularim: {
     tekil: "Yaklaşan randevun",
     cogul: "Yaklaşan randevuların",
@@ -391,9 +396,9 @@ Berber: ${berber}`,
       "Amaç: randevunun oluşturulması, salona iletilmesi, görüntülenip iptal edilebilmesi ya da değiştirilebilmesi ve aynı numarayla aşırı randevu alınmasının önlenmesi.",
       "Hukuki sebep: talep ettiğin randevu hizmetinin kurulması ve ifası (KVKK m.5/2-c); kötüye kullanımın önlenmesi için meşru menfaat (KVKK m.5/2-f).",
       "Salonun erişimi: randevu aldığın salonun yetkilisi ve randevunun atandığı berber, randevuyu yönetebilmek için ad soyad ve telefon bilgini salon panelinde görür. Salondaki diğer berberler yalnız kendi randevularını görür. Telefonla randevu verirsen bu bilgileri salon yetkilisi senin adına sisteme girer ve seni bu metin hakkında sözlü bilgilendirir.",
-      "Aktarım: veriler yalnız randevu aldığın salonla paylaşılır. Barındırma (Supabase, Frankfurt/AB) ve güvenlik doğrulaması (Cloudflare Turnstile, ABD) için hizmet sağlayıcılar kullanılır; bu sağlayıcılar verileri yurt dışında işleyebilir. Yurt dışı aktarım KVKK m.9'daki şartlar çerçevesinde yapılır. Turnstile, otomatik saldırıları ayırt etmek için IP adresini ve tarayıcı bilgisini Cloudflare'e iletir.",
+      "Aktarım: veriler yalnız randevu aldığın salonla paylaşılır. Barındırma (Supabase, Frankfurt/AB) ve güvenlik doğrulaması (Cloudflare Turnstile, ABD) için hizmet sağlayıcılar kullanılır; bu sağlayıcılar verileri yurt dışında işleyebilir. Yurt dışı aktarım KVKK m.9'daki şartlar çerçevesinde yapılır. Turnstile, otomatik saldırıları ayırt etmek için IP adresini ve tarayıcı bilgisini Cloudflare'e iletir. İstersen randevunu Google Takvim'e ekleyebilir ya da WhatsApp ile salona yazabilir veya paylaşabilirsin; bu durumda salon, tarih-saat, berber ve hizmet bilgisi (gecikme mesajında adın da) senin tercihinle Google'a ya da WhatsApp'a gider ve bu hizmetlerin kendi gizlilik politikaları geçerlidir. Mesajı göndermeden önce görüp değiştirebilirsin.",
       "Saklama süresi: randevu bilgileri randevu tarihinden itibaren en çok 2 yıl saklanır, sonra kişisel veriler anonimleştirilir.",
-      "Çerezler: site analitik veya reklam çerezi kullanmaz. Kötüye kullanımı önlemek için Cloudflare Turnstile güvenlik doğrulaması kullanılır. Salon panelinde yalnız giriş için zorunlu oturum çerezi kullanılır. Randevunun bağlantısı, aynı cihazdan randevunu görebilmen için tarayıcının yerel depolamasında (localStorage) tutulur; güncel saati göstermek için sayfa açılırken sunucumuza gönderilir, başka amaçla kullanılmaz. Ortak kullanılan bir cihazda “Bu cihazdan kaldır” ile silebilirsin. Tema tercihin de yerel depolamada tutulur, sunucuya gönderilmez.",
+      "Çerezler: site analitik veya reklam çerezi kullanmaz. Kötüye kullanımı önlemek için Cloudflare Turnstile güvenlik doğrulaması kullanılır. Salon panelinde yalnız giriş için zorunlu oturum çerezi kullanılır. Randevunun bağlantısı, aynı cihazdan randevunu görebilmen için tarayıcının yerel depolamasında (localStorage) tutulur; güncel saati göstermek için sayfa açılırken sunucumuza gönderilir, başka amaçla kullanılmaz. Bir sonraki randevuyu kolaylaştırmak için bu salonda en son seçtiğin berber ve hizmetler de aynı yerde en çok 180 gün tutulur; adın ve telefonun tutulmaz, sunucuya gönderilmez. Ortak kullanılan bir cihazda “Bu cihazdan kaldır” ya da “Kaldır” ile silebilirsin. Tema tercihin de yerel depolamada tutulur, sunucuya gönderilmez.",
       `Hakların (KVKK m.11): verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltme, silme ve itiraz dahil haklarını kullanmak için ${ILETISIM_EPOSTA} adresine yazabilirsin. Başvurun en geç 30 gün içinde sonuçlandırılır. Randevunu, aldığın cihazdan sitedeki “Yaklaşan randevun” kutusundan ya da salonu arayarak iptal edebilirsin.`,
     ],
   },

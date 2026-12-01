@@ -16,7 +16,7 @@ async function AkisIcerik({
 }) {
   const { slug } = await params;
   // Salon sayfasında berber kartından gelindiyse akış o berberle başlar.
-  const { berber } = await searchParams;
+  const { berber, hizmet } = await searchParams;
   const veri = await salonGetir(slug);
   if (!veri) notFound();
   // Salon verisi önbellekten gelir; "şimdi" istek anında okunmalı (Cache Components kuralı).
@@ -36,6 +36,7 @@ async function AkisIcerik({
         cakismalar={veri.cakismalar}
         simdi={simdiMs()}
         ilkBerber={typeof berber === "string" ? berber : null}
+        ilkHizmetler={typeof hizmet === "string" ? hizmet.split(",").slice(0, 5) : null}
         turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "1x00000000000000000000AA"}
       />
     </>

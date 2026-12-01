@@ -6,6 +6,7 @@ import { randevuOzetleri } from "@/app/actions";
 import { metin } from "@/lib/metinler";
 import { randevulariAl, randevulariDinle, randevulariEsitle, randevuUnut, type KayitliRandevu } from "@/lib/randevularim";
 import { tamTarih } from "@/lib/zaman";
+import { sonSecimSil } from "@/lib/son-secim";
 
 const BOS: KayitliRandevu[] = [];
 
@@ -50,7 +51,10 @@ export function Randevularim({ salonSlug }: { salonSlug?: string }) {
             {/* Ortak cihazda başkası görmesin: randevu iptal olmaz, yalnız bu cihazdaki kayıt silinir. */}
             <button
               type="button"
-              onClick={() => randevuUnut(r.jeton)}
+              onClick={() => {
+                randevuUnut(r.jeton);
+                sonSecimSil(r.salonSlug); // "tekrar al" seçimi de bu cihazdan silinir
+              }}
               className="min-h-10 px-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
               {metin.randevularim.kaldir}

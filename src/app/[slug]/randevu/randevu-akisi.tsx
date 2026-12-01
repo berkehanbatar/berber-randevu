@@ -12,6 +12,7 @@ import type { Berber, Hizmet, Kategori, Salon } from "@/lib/veri";
 import { EN_COK_HIZMET, aralik, uygunBerberler, type Fiyat } from "@/lib/fiyat";
 import { fiyatEtiketi, tamTarih, telefonuNormalle } from "@/lib/zaman";
 import { cakismaHaritasi, type Cakisma } from "@/lib/cakisma";
+import { gecerliSecim } from "@/lib/son-secim";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,6 +70,7 @@ export function RandevuAkisi({
   simdi,
   turnstileSiteKey,
   ilkBerber = null,
+  ilkHizmetler = null,
 }: {
   salon: Salon;
   kategoriler: Kategori[];
@@ -79,6 +81,7 @@ export function RandevuAkisi({
   simdi: number;
   turnstileSiteKey: string;
   ilkBerber?: string | null; // bağlantıyla seçili gelen berber: akış hizmet adımından başlar
+  ilkHizmetler?: string[] | null; // "tekrar al": berber + hizmetler geçerliyse akış saat adımından başlar
 }) {
   const router = useRouter();
   // Geçerli bir berberle gelindiyse (hizmet veren, aktif) ilk adım atlanır.
@@ -86,8 +89,15 @@ export function RandevuAkisi({
     ilkBerber && berberler.some((b) => b.id === ilkBerber) && fiyatlar.some((f) => f.barber_id === ilkBerber)
       ? ilkBerber
       : null;
-  const [adim, setAdim] = useState<Adim>(baslangicBerber ? 2 : 1);
-  const [secilen, setSecilen] = useState<string[]>([]);
+  const tekrar =
+    baslangicBerber && ilkHizmetler
+      ? gecerliSecim(
+          { berber: baslangicBerber, hizmetler: ilkHizmetler },
+          { hizmetIdleri: hizmetler.map((h) => h.id), berberIdleri: berberler.map((b) => b.id), fiyatlar, cakismalar },
+        )
+      : null;
+  const [adim, setAdim] = useState<Adim>(tekrar ? 3 : baslangicBerber ? 2 : 1);
+  const [secilen, setSecilen] = useState<string[]>(tekrar?.hizmetler ?? []);
   const [berberSecim, setBerberSecim] = useState<string | null>(baslangicBerber); // id ya da FARK_ETMEZ
   const [an, setAn] = useState<string | null>(null);
   const [ad, setAd] = useState("");

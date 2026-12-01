@@ -9,6 +9,7 @@ import { tamTarih, fiyatEtiketi } from "@/lib/zaman";
 import { Button } from "@/components/ui/button";
 import { SaatSecici } from "@/components/saat-secici";
 import { randevuKaydet, randevuUnut } from "@/lib/randevularim";
+import { sonSecimKaydet } from "@/lib/son-secim";
 import { TakvimDugmeleri } from "./takvim-dugmeleri";
 import { WhatsappDugmeleri } from "./whatsapp-dugmeleri";
 
@@ -41,10 +42,12 @@ export function RandevuYonet({
         baslangic: d.starts_at,
         tz: d.salon_timezone,
       });
+      // Yalnız randevu alınınca/değişince: bağlantıyı yeniden açmak "Kaldır"ı geri almasın.
+      if (bildirim) sonSecimKaydet(d.salon_slug, { berber: d.barber_id, hizmetler: d.service_ids });
     } else {
       randevuUnut(jeton);
     }
-  }, [aktif, jeton, d.salon_name, d.salon_slug, d.starts_at, d.salon_timezone]);
+  }, [aktif, jeton, d.salon_name, d.salon_slug, d.starts_at, d.salon_timezone, d.barber_id, d.service_ids, bildirim]);
 
   function iptalEt() {
     setHata(null);

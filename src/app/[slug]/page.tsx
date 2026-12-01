@@ -12,13 +12,14 @@ import { GuvenSatiri } from "@/components/guven-satiri";
 import { Randevularim } from "@/components/randevularim";
 import { PaylasDugmesi } from "./paylas-dugmesi";
 import { SalonSaatleri } from "./salon-saatleri";
+import { TekrarAl } from "./tekrar-al";
 import { whatsappAdresi, whatsappNumarasi } from "@/lib/paylasim";
 
 async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const veri = await salonGetir(slug);
   if (!veri) notFound();
-  const { salon, kategoriler, hizmetler, berberler, fiyatlar, saatler } = veri;
+  const { salon, kategoriler, hizmetler, berberler, fiyatlar, saatler, cakismalar } = veri;
   // Yalnız bağlantı: harita gömülmez (ziyaretçi IP'si üçüncü tarafa gitmesin), tıklayan kendisi açar.
   const waNumara = whatsappNumarasi(salon.phone);
   const yolTarifi = salon.address
@@ -89,6 +90,13 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
       </div>
 
       <Randevularim salonSlug={salon.slug} />
+      <TekrarAl
+        salonSlug={salon.slug}
+        berberler={berberler}
+        hizmetler={hizmetler}
+        fiyatlar={fiyatlar}
+        cakismalar={cakismalar}
+      />
 
       {salon.notice && (
         <aside className="rounded-xl border-l-4 border-warning bg-warning-muted px-4 py-3">
