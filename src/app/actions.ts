@@ -83,7 +83,6 @@ export async function randevuAl(g: RandevuGirdisi): Promise<Sonuc<{ jeton: strin
     p_starts_at: g.baslangic,
     p_customer_name: g.ad.slice(0, 200),
     p_customer_phone: g.telefon.slice(0, 40),
-    p_customer_email: null, // müşteriden e-posta alınmaz
     p_consent_version: ONAY_SURUMU, // DB sütunu: okundu onayının sürümü
     p_notice_version: AYDINLATMA_SURUMU,
   });

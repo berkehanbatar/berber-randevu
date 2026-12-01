@@ -117,7 +117,6 @@ export type RandevuDetay = {
   ends_at: string;
   status: "confirmed" | "cancelled" | "completed" | "no_show";
   customer_name: string | null;
-  customer_email: string | null;
   changeable: boolean;
 };
 

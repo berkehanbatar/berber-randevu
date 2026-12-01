@@ -493,7 +493,6 @@ export async function randevuEkle(_o: Durum, fd: FormData): Promise<Durum> {
     p_time: saat,
     p_customer_name: yazi(fd, "ad").slice(0, 200),
     p_customer_phone: yazi(fd, "telefon").slice(0, 40),
-    p_customer_email: null,
     p_consent_version: SOZLU_ONAY_SURUMU,
     p_notice_version: AYDINLATMA_SURUMU,
   });
