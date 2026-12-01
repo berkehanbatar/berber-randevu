@@ -53,7 +53,7 @@ try {
   const ekle = (c, berber, hizmet, saat) =>
     c.rpc("panel_add_appointment", {
       p_service_ids: [hizmet], p_barber_id: berber, p_date: tarih, p_time: saat,
-      p_customer_name: "Test Kişi", p_customer_phone: "", p_customer_email: "",
+      p_customer_name: "Test Kişi", p_customer_phone: "",
       p_consent_version: "t", p_notice_version: "t",
     });
   const rA = await ekle(A, ahmet.id, hA, "06:00");
@@ -81,11 +81,8 @@ try {
   kontrol("sahip user_id okuyamaz", !!uA.error);
   const pc = await M.from("barbers").select("photo_consent_by");
   kontrol("fotoğraf onay kaydı okunamaz", !!pc.error);
-  const ce = await M.from("appointments").select("customer_email");
-  const ceA = await A.from("appointments").select("customer_email");
-  kontrol("müşteri e-postası panel oturumlarına kapalı", !!ce.error && !!ceA.error);
   const ad = await admin.from("appointments").select("customer_email").limit(1);
-  kontrol("sunucu (service role) e-postayı okur", !ad.error);
+  kontrol("müşteri e-postası sütunu yok (migration 17)", !!ad.error);
 
   // Değiştirme yetkisi
   if (!rA.error) {

@@ -54,7 +54,6 @@ const ekle = (c, ek = {}) =>
     p_time: "22:00",
     p_customer_name: "Test Müşteri",
     p_customer_phone: "0532 000 00 00",
-    p_customer_email: "",
     p_consent_version: "test",
     p_notice_version: "test",
     ...ek,

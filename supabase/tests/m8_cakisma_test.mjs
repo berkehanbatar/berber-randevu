@@ -45,7 +45,6 @@ const b = await admin.rpc("book_appointment", {
   p_starts_at: `${yarin}T10:00:00+03:00`,
   p_customer_name: "Test Kişi",
   p_customer_phone: "05551112233",
-  p_customer_email: "test@berber.test",
   p_consent_version: "test",
   p_notice_version: "test",
 });

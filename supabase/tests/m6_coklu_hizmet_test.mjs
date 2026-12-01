@@ -56,7 +56,7 @@ k("boş liste boş döner", !r.error && r.data.length === 0);
 const saat = (await anon.rpc("available_slots", { p_service_ids: [sac, sakal], p_date: gun })).data[3].starts_at;
 r = await servis.rpc("book_appointment", {
   p_service_ids: [sac, sakal], p_barber_id: null, p_starts_at: saat, p_customer_name: "Pilot Çoklu",
-  p_customer_phone: "0532 999 88 77", p_customer_email: "", p_consent_version: "t", p_notice_version: "t",
+  p_customer_phone: "0532 999 88 77", p_consent_version: "t", p_notice_version: "t",
 });
 k("çoklu hizmet randevusu alınır", !r.error && r.data?.[0]?.assigned_barber_id === ahmet, JSON.stringify(r.error ?? r.data));
 const jeton = r.data?.[0]?.manage_token;
@@ -76,12 +76,12 @@ k("fiyat değişikliği eski randevuyu etkilemez", Number(d2.price) === 550);
 // Panel: Mehmet'e saç+sakal yazılamaz
 r = await A.rpc("panel_add_appointment", {
   p_service_ids: [sac, sakal], p_barber_id: mehmet, p_date: gun, p_time: "21:30",
-  p_customer_name: "Panel Çoklu", p_customer_phone: "", p_customer_email: "", p_consent_version: "t", p_notice_version: "t",
+  p_customer_name: "Panel Çoklu", p_customer_phone: "", p_consent_version: "t", p_notice_version: "t",
 });
 k("hizmeti yapmayan berbere yazılmaz", r.error?.message === "BARBER_NOT_OFFERING", JSON.stringify(r.error));
 r = await B.rpc("panel_add_appointment", {
   p_service_ids: [sac], p_barber_id: ahmet, p_date: gun, p_time: "21:30",
-  p_customer_name: "Sızma", p_customer_phone: "", p_customer_email: "", p_consent_version: "t", p_notice_version: "t",
+  p_customer_name: "Sızma", p_customer_phone: "", p_consent_version: "t", p_notice_version: "t",
 });
 k("B panel_add NOT_OWNER", r.error?.message === "NOT_OWNER", JSON.stringify(r.error));
 
