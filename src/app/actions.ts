@@ -1,10 +1,11 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { turnstileDogrula } from "@/lib/turnstile";
-import { ONAY_SURUMU, AYDINLATMA_SURUMU } from "@/lib/metinler";
+import { ONAY_SURUMU, AYDINLATMA_SURUMU, metin } from "@/lib/metinler";
 import { EN_COK_HIZMET } from "@/lib/fiyat";
-import { randevuDetayGetir } from "@/lib/veri";
+import { randevuDetayGetir, PUAN_ETIKETI } from "@/lib/veri";
 
 // Bu fonksiyonlar doğrudan POST ile de çağrılabilir: her girdi burada doğrulanır.
 
@@ -141,4 +142,36 @@ export async function randevuOzetleri(jetonlar: string[]): Promise<RandevuOzeti[
     }),
   );
   return sonuc.filter((x): x is RandevuOzeti => x !== null);
+}
+
+// Randevu puanı (migration 20). Jeton = erişim yetkisi; yalnız salon "geldi" işaretledikten sonra
+// 14 gün içinde verilir, en çok 3 kez değişir, iki değişiklik arası en az 60 sn. Kurallar
+// veritabanında (rate_appointment_by_token); burada yalnız biçim + Turnstile. Turnstile jetonu
+// tek kullanımlık: her gönderimde yenisi alınmalı.
+type PuanHatasi = keyof typeof metin.puan.hata;
+export type PuanSonucu =
+  | { ok: true; yildiz: number; sonTarih: string; kalanHak: number }
+  | { ok: false; hata: PuanHatasi; mesaj: string };
+
+function puanHatasi(kod: string): PuanSonucu {
+  const k = (kod in metin.puan.hata ? kod : "GENEL") as PuanHatasi;
+  return { ok: false, hata: k, mesaj: metin.puan.hata[k] };
+}
+
+export async function puanVer(jeton: string, yildiz: number, turnstile: string): Promise<PuanSonucu> {
+  if (typeof jeton !== "string" || !JETON.test(jeton)) return puanHatasi("NOT_FOUND");
+  if (typeof yildiz !== "number" || !Number.isInteger(yildiz) || yildiz < 1 || yildiz > 5) {
+    return puanHatasi("INVALID_INPUT");
+  }
+  if (typeof turnstile !== "string" || !(await turnstileDogrula(turnstile))) return puanHatasi("DOGRULAMA");
+
+  const { data, error } = await yetkiliIstemci().rpc("rate_appointment_by_token", {
+    p_token: jeton,
+    p_stars: yildiz,
+  });
+  if (error) return puanHatasi(hataKodu(error));
+  const r = (data as { stars: number; editable_until: string; edits_left: number; changed: boolean }[] | null)?.[0];
+  if (!r) return puanHatasi("GENEL");
+  if (r.changed) updateTag(PUAN_ETIKETI); // aynı yıldızın tekrarı (no-op) önbelleği boşaltmaz
+  return { ok: true, yildiz: r.stars, sonTarih: r.editable_until, kalanHak: r.edits_left };
 }

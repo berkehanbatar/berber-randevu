@@ -26,6 +26,8 @@ export type SalonSaati = { weekday: number; opens: string; closes: string };
 // ziyarette gidilmez. Panelde her kayıt bu etiketi temizler (panel/actions.ts tamam());
 // Supabase'de elle yapılan değişiklik en geç birkaç dakikada görünür. Boş saatler önbelleğe girmez.
 export const SALON_ETIKETI = "salon-verisi";
+// Puan verilince temizlenir (actions.ts puanVer). Salon ortalaması/kartlar (F7) bu etiketi taşır.
+export const PUAN_ETIKETI = "puan-verisi";
 
 const SALON_ALANLARI = "id, slug, name, address, phone, city, timezone, booking_horizon_days, notice, about";
 
@@ -130,6 +132,12 @@ export type RandevuDetay = {
   status: "confirmed" | "cancelled" | "completed" | "no_show";
   customer_name: string | null;
   changeable: boolean;
+  // Puan durumu (migration 20). rate_until null = puanlanamaz; can_rate 60 sn sınırını saymaz.
+  attendance_marked_at: string | null;
+  my_stars: number | null;
+  rate_until: string | null;
+  edits_left: number | null;
+  can_rate: boolean;
 };
 
 // Yönetim jetonuyla randevu (jeton = erişim yetkisi). Yalnız sunucuda.

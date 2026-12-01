@@ -511,6 +511,17 @@ export async function randevuIptal(_o: Durum, fd: FormData): Promise<Durum> {
   return tamam(metin.panel.takvim.iptalEdildi);
 }
 
+export async function gelmeIsaretle(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db } = await panelSalonu();
+  const id = kimlik(fd, "id");
+  const sonuc = yazi(fd, "sonuc");
+  if (!id || (sonuc !== "geldi" && sonuc !== "gelmedi")) return hata("INVALID_INPUT");
+  const { error } = await db.rpc("panel_mark_attendance", { p_appointment_id: id, p_attended: sonuc === "geldi" });
+  if (error) return dbHatasi(error);
+  const m = metin.panel.takvim;
+  return tamam(sonuc === "geldi" ? m.isaretlendiGeldi : m.isaretlendiGelmedi);
+}
+
 export async function randevuDegistir(_o: Durum, fd: FormData): Promise<Durum> {
   const { db } = await panelSalonu();
   const id = kimlik(fd, "id");

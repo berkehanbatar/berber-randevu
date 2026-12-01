@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
 import { yetkiliIstemci } from "@/lib/supabase/sunucu";
+import { simdiMs } from "@/lib/zaman";
 import type { Fiyat } from "@/lib/fiyat";
 import type { Cakisma } from "@/lib/cakisma";
 
@@ -201,6 +202,26 @@ export async function randevulariGetir(basIso: string, sonIso: string, berberId:
     hizmet: (appointment_services ?? []).map((x) => x.name).sort().join(", "),
     berber: barbers?.name ?? "",
   })) satisfies PanelRandevu[];
+}
+
+// İşaretlenmemiş geçmiş randevu: bitmiş, son 7 gün içinde, durumu hâlâ "confirmed"
+// (panel_mark_attendance ile aynı pencere). Berber yalnız kendisininkini sayar.
+export async function isaretsizRandevular(berberId: string | null) {
+  const { db, salon } = await panelSalonu();
+  const simdi = new Date(simdiMs());
+  let q = db
+    .from("appointments")
+    .select("id, starts_at", { count: "exact" })
+    .eq("salon_id", salon.id)
+    .eq("status", "confirmed")
+    .lte("ends_at", simdi.toISOString())
+    .gt("ends_at", new Date(simdi.getTime() - 7 * 86_400_000).toISOString())
+    .order("starts_at")
+    .limit(1);
+  if (berberId) q = q.eq("barber_id", berberId);
+  const { data, count, error } = await q;
+  if (error) throw new Error(error.message);
+  return { sayi: count ?? 0, ilk: data?.[0] ? { id: data[0].id as string, starts_at: data[0].starts_at as string } : null };
 }
 
 // Güne özel düzenleme: berberin o günle kesişen izinleri ve dolu randevu aralıkları.

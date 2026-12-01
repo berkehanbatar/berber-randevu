@@ -5,6 +5,7 @@ import { metin } from "@/lib/metinler";
 import {
   berberleriGetir,
   hizmetleriGetir,
+  isaretsizRandevular,
   panelSalonu,
   randevulariGetir,
   saatleriGetir,
@@ -25,7 +26,7 @@ import {
 } from "@/lib/zaman";
 import { gunHucreleri, takvimAdresi } from "@/lib/takvim";
 import { cn } from "@/lib/utils";
-import { randevuDegistir, randevuEkle, randevuIptal } from "../actions";
+import { gelmeIsaretle, randevuDegistir, randevuEkle, randevuIptal } from "../actions";
 import { GonderDugmesi, PanelForm } from "../panel-form";
 import { OnayPenceresi } from "../onay-penceresi";
 import { girdiSinifi } from "@/lib/stiller";
@@ -57,6 +58,7 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
   );
   const simdi = simdiMs();
   const m = metin.panel.takvim;
+  const isaretsiz = await isaretsizRandevular(berberId);
   const aktifBerberler = berberler.filter((x) => x.active);
 
   // Izgara: gün görünümünde sütunlar berberler, tek berberin haftasında sütunlar günler.
@@ -107,6 +109,18 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
   return (
     <>
       <h1>{metin.panel.menu.takvim}</h1>
+      {isaretsiz.sayi > 0 && isaretsiz.ilk && (
+        <div role="status" className="flex flex-col gap-2 rounded-xl border border-warning/40 bg-warning-muted p-3 text-sm">
+          <p className="font-medium">{m.isaretsizBaslik(isaretsiz.sayi)}</p>
+          <p>{m.isaretsizMetin}</p>
+          <Link
+            href={`${takvimAdresi({ g: gunAnahtari(new Date(isaretsiz.ilk.starts_at), tz), v: "gun", b })}#r-${isaretsiz.ilk.id}`}
+            className={cn(buttonVariants({ variant: "outline" }), "min-h-11 self-start")}
+          >
+            {m.isaretsizGit}
+          </Link>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={takvimAdresi({ g: gunEkle(bas, -gunSayisi), v, b })}
@@ -184,6 +198,11 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
                     tz={tz}
                     berberler={aktifBerberler}
                     degistirilebilir={r.status === "confirmed" && Date.parse(r.starts_at) > simdi}
+                    isaretlenebilir={
+                      r.status !== "cancelled" &&
+                      Date.parse(r.ends_at) <= simdi &&
+                      Date.parse(r.ends_at) > simdi - 7 * 86_400_000
+                    }
                   />
                 ))}
               </ul>
@@ -200,11 +219,13 @@ function RandevuSatiri({
   tz,
   berberler,
   degistirilebilir,
+  isaretlenebilir,
 }: {
   r: PanelRandevu;
   tz: string;
   berberler: PanelBerber[];
   degistirilebilir: boolean;
+  isaretlenebilir: boolean;
 }) {
   const m = metin.panel.takvim;
   const iptal = r.status === "cancelled";
@@ -228,11 +249,39 @@ function RandevuSatiri({
           <span className="rounded border px-1.5 py-0.5">
             {r.source === "phone" ? m.kaynakTelefon : m.kaynakOnline}
           </span>
-          {r.status !== "confirmed" && (
-            <span className="rounded border px-1.5 py-0.5">{metin.yonet.durum[r.status]}</span>
+          {r.status === "completed" || r.status === "no_show" ? (
+            <span className="rounded border px-1.5 py-0.5 font-medium">
+              {r.status === "completed" ? m.geldi : m.gelmedi}
+            </span>
+          ) : (
+            r.status !== "confirmed" && (
+              <span className="rounded border px-1.5 py-0.5">{metin.yonet.durum[r.status]}</span>
+            )
           )}
         </span>
       </div>
+      {isaretlenebilir && (
+        <div className="flex flex-wrap gap-2">
+          {r.status !== "completed" && (
+            <PanelForm action={gelmeIsaretle} mesajGizle>
+              <input type="hidden" name="id" value={r.id} />
+              <input type="hidden" name="sonuc" value="geldi" />
+              <GonderDugmesi variant="outline" className="min-h-11 min-w-24">
+                {r.status === "no_show" ? m.geldiDuzelt : m.geldi}
+              </GonderDugmesi>
+            </PanelForm>
+          )}
+          {r.status !== "no_show" && (
+            <PanelForm action={gelmeIsaretle} mesajGizle>
+              <input type="hidden" name="id" value={r.id} />
+              <input type="hidden" name="sonuc" value="gelmedi" />
+              <GonderDugmesi variant="outline" className="min-h-11 min-w-24">
+                {r.status === "completed" ? m.gelmediDuzelt : m.gelmedi}
+              </GonderDugmesi>
+            </PanelForm>
+          )}
+        </div>
+      )}
       {degistirilebilir && (
         <div className="flex flex-wrap items-start gap-2">
           <PanelForm action={randevuIptal} className="flex flex-wrap gap-2">
