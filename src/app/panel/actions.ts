@@ -11,6 +11,7 @@ import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler
 import { EN_COK_HIZMET } from "@/lib/fiyat";
 import { varsayilanCakisanlar } from "@/lib/cakisma";
 import { FOTO_EN_COK_BAYT, FOTO_KOVA } from "@/lib/foto";
+import { turnstileDogrula } from "@/lib/turnstile";
 
 // Her action oturumu ve sahipliği kendisi doğrular (doğrudan POST ile çağrılabilir).
 // Yetkiyi asıl RLS ve panel_* RPC'leri uygular; buradaki kontroller girdi temizliği içindir.
@@ -43,12 +44,27 @@ function dbHatasi(e: { code?: string; message?: string }): Durum {
 
 // ------------------------------------------------------------------ oturum
 export async function girisYap(_o: Durum, fd: FormData): Promise<Durum> {
-  const eposta = yazi(fd, "eposta").slice(0, 254);
+  // Küçük harf + yalnız ASCII: deneme sayacı aynı hesabı her yazımda aynı sayar.
+  const eposta = yazi(fd, "eposta").slice(0, 254).toLowerCase();
   const sifre = (fd.get("sifre") as string | null)?.slice(0, 200) ?? "";
-  if (!eposta || !sifre) return { ok: false, mesaj: metin.panel.giris.hatali };
+  const m = metin.panel.giris;
+  if (!eposta || !sifre || !/^[!-~]+@[!-~]+$/.test(eposta)) return { ok: false, mesaj: m.hatali };
+  if (!(await turnstileDogrula(yazi(fd, "turnstile")))) return { ok: false, mesaj: m.dogrulama };
+
+  // Deneme sınırı (migration 14): kilitliyken doğru şifre de denenmez.
+  const admin = yetkiliIstemci();
+  const { data: kalan, error: e1 } = await admin.rpc("login_lock_seconds", { p_email: eposta });
+  if (e1) return { ok: false, mesaj: metin.hata.GENEL };
+  if ((kalan as number) > 0) return { ok: false, mesaj: m.kilitli(Math.ceil((kalan as number) / 60)) };
+
   const db = await oturumIstemcisi();
   const { error } = await db.auth.signInWithPassword({ email: eposta, password: sifre });
-  if (error) return { ok: false, mesaj: metin.panel.giris.hatali };
+  // Yalnız yanlış kimlik bilgisi sayılır; Supabase/ağ hatası hesabı kilitlemesin.
+  if (!error || error.code === "invalid_credentials") {
+    const { error: e2 } = await admin.rpc("login_record", { p_email: eposta, p_success: !error });
+    if (e2) console.error("[giris] deneme sayacı yazılamadı", e2.code); // e-posta loglanmaz
+  }
+  if (error) return { ok: false, mesaj: m.hatali };
   redirect("/panel");
 }
 

@@ -1,9 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { metin } from "@/lib/metinler";
-import { cikisYap, girisYap } from "../actions";
-import { PanelForm } from "../panel-form";
-import { girdiSinifi } from "@/lib/stiller";
+import { cikisYap } from "../actions";
+import { GirisFormu } from "./giris-formu";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: metin.panel.giris.baslik, robots: { index: false } };
@@ -34,17 +33,7 @@ export default function GirisSayfasi({ searchParams }: PageProps<"/panel/giris">
       <Suspense fallback={null}>
         <SalonYokUyarisi searchParams={searchParams as Promise<{ salon?: string }>} />
       </Suspense>
-      <PanelForm action={girisYap} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          {m.eposta}
-          <input name="eposta" type="email" autoComplete="username" required className={girdiSinifi} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {m.sifre}
-          <input name="sifre" type="password" autoComplete="current-password" required className={girdiSinifi} />
-        </label>
-        <Button type="submit">{m.gonder}</Button>
-      </PanelForm>
+      <GirisFormu siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "1x00000000000000000000AA"} />
     </main>
   );
 }

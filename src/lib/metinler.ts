@@ -125,6 +125,8 @@ export const metin = {
       sifre: "Şifre",
       gonder: "Giriş yap",
       hatali: "E-posta ya da şifre hatalı.",
+      kilitli: (dk: number) => `Çok fazla hatalı deneme. ${dk} dakika sonra tekrar dene.`,
+      dogrulama: "Güvenlik doğrulaması başarısız. Sayfayı yenileyip tekrar dene.",
     },
     cikis: "Çıkış",
     salonYok: "Hesabına bağlı bir salon yok. Yöneticiyle iletişime geç.",
