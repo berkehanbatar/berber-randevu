@@ -1,15 +1,16 @@
--- Migration 20: geçmiş tarihli puan maddeleri. Tamamını SQL Editor'da tek seferde çalıştır (postgres).
+-- Migration 20 (+ m25: puan tek sefer, değiştirilemez): geçmiş tarihli puan maddeleri. Tamamını SQL
+-- Editor'da tek seferde çalıştır (postgres); m25 uygulanmış olmalı.
 -- API geçmiş/"geldi" işaretli randevu yaratamadığı için satırlar burada tarih kaydırılarak doğrudan
 -- eklenir; online randevunun jetonu test içinde üretilip özeti (sha256) satıra yazılır.
--- İşlem içinde now() sabittir: 60 sn sınırı updated_at geriye çekilerek (created_at de 2 saat geriye
--- çekilir: updated_at >= created_at kısıtı), 14 gün sınırı
--- attendance_marked_at kaydırılarak sınanır. Panel kullanıcısı request.jwt.claims + "set local role
+-- İşlem içinde now() sabittir: m25'te 60 sn sınırı yok; "zaman geçse de ikinci puan reddedilir"
+-- maddesi updated_at/created_at geriye çekilerek, 14 gün sınırı attendance_marked_at kaydırılarak
+-- sınanır. Panel kullanıcısı request.jwt.claims + "set local role
 -- authenticated" ile taklit edilir. Sonuç hata mesajındadır: beklenen "TEST 0 KALDI | hepsi gecti".
 -- raise exception her şeyi (yardımcı fonksiyonlar, test satırları, geçici salon pasifliği) geri alır.
 -- Gerekenler: demo-berber salonu (sahibi), aktif bir berber, bir hizmet. Satırlar 2 ve 15 gün önce
 -- gece 00:2x UTC'de 1 dk'lık aralıklardır; aynı berberin o an gerçek randevusu varsa EXCLUDE hata verir.
 
--- Puan RPC'si: hata metnini ya da "yildiz|kalan|t" (t = yazıldı, f = no-op) döndürür.
+-- Puan RPC'si: hata metnini ya da "yildiz|kalan|t" döndürür (m25: kalan hep 0, changed hep t).
 create or replace function pg_temp.puanla(p_token text, p_stars int)
 returns text language plpgsql as $f$
 declare v record;
@@ -148,47 +149,36 @@ begin
   v_s1 := pg_temp.puanla(t_kapali, 4);
   v_rapor := v_rapor || pg_temp.k('14 gun 1 dk once isaretli WINDOW_CLOSED', v_s1 = 'WINDOW_CLOSED', v_s1);
   v_s1 := pg_temp.puanla(t_esik, 4);
-  v_rapor := v_rapor || pg_temp.k('13 gun 23 saat once isaretli kabul', v_s1 = '4|3|t', v_s1);
-  -- Pencere kapanınca var olan puan da değiştirilemez
+  v_rapor := v_rapor || pg_temp.k('13 gun 23 saat once isaretli kabul', v_s1 = '4|0|t', v_s1);
+  -- Pencere kapanınca puanlı randevu: m25'te ALREADY_RATED, WINDOW_CLOSED'dan önce denetlenir
   update public.appointments set attendance_marked_at = now() - interval '14 days 1 min' where id = v_esik;
-  update public.appointment_ratings set created_at = now() - interval '2 hours', updated_at = now() - interval '1 hour' where appointment_id = v_esik;
+  update public.appointment_ratings set created_at = now() - interval '2 hours', updated_at = now() - interval '2 hours' where appointment_id = v_esik;
   v_s1 := pg_temp.puanla(t_esik, 2);
-  v_rapor := v_rapor || pg_temp.k('pencere kapaninca degisiklik WINDOW_CLOSED', v_s1 = 'WINDOW_CLOSED', v_s1);
+  v_rapor := v_rapor || pg_temp.k('pencere kapali puanli randevu ALREADY_RATED', v_s1 = 'ALREADY_RATED', v_s1);
 
   -- 4) İlk puan INSERT; satırda yalnız beklenen alanlar
   v_s1 := pg_temp.puanla(t_ana, 3);
-  v_rapor := v_rapor || pg_temp.k('ilk puan', v_s1 = '3|3|t', v_s1);
+  v_rapor := v_rapor || pg_temp.k('ilk puan', v_s1 = '3|0|t', v_s1);
   select r.* into v_r from public.appointment_ratings r where r.appointment_id = v_ana;
   v_rapor := v_rapor || pg_temp.k('puan satiri dogru',
     v_r.stars = 3 and v_r.edit_count = 0 and v_r.salon_id = v_salon and v_r.created_at = v_r.updated_at);
 
-  -- 5) Aynı yıldız no-op (hak harcamaz, 60 sn'ye takılmaz); hemen farklı yıldız TOO_FAST
+  -- 5) m25: ikinci gönderim her durumda ALREADY_RATED (aynı yıldız, farklı yıldız, zaman geçse de)
   v_s1 := pg_temp.puanla(t_ana, 3);
-  v_rapor := v_rapor || pg_temp.k('ayni yildiz no-op (changed=false)', v_s1 = '3|3|f', v_s1);
+  v_rapor := v_rapor || pg_temp.k('ayni yildiz tekrar ALREADY_RATED', v_s1 = 'ALREADY_RATED', v_s1);
   v_s1 := pg_temp.puanla(t_ana, 5);
-  v_rapor := v_rapor || pg_temp.k('60 sn dolmadan TOO_FAST', v_s1 = 'TOO_FAST', v_s1);
-  update public.appointment_ratings set created_at = now() - interval '2 hours', updated_at = now() - interval '59 seconds' where appointment_id = v_ana;
-  v_s1 := pg_temp.puanla(t_ana, 5);
-  v_rapor := v_rapor || pg_temp.k('59 sn sonra TOO_FAST', v_s1 = 'TOO_FAST', v_s1);
-
-  -- 6) Değişiklik UPDATE olur, edit_count artar, en çok 3
-  update public.appointment_ratings set created_at = now() - interval '2 hours', updated_at = now() - interval '61 seconds' where appointment_id = v_ana;
-  v_s1 := pg_temp.puanla(t_ana, 5);
-  select r.* into v_r from public.appointment_ratings r where r.appointment_id = v_ana;
-  v_rapor := v_rapor || pg_temp.k('1. degisiklik', v_s1 = '5|2|t' and v_r.stars = 5 and v_r.edit_count = 1
-                                   and v_r.updated_at = now(), v_s1);
-  update public.appointment_ratings set created_at = now() - interval '2 hours', updated_at = now() - interval '61 seconds' where appointment_id = v_ana;
-  v_s1 := pg_temp.puanla(t_ana, 4);
-  v_rapor := v_rapor || pg_temp.k('2. degisiklik', v_s1 = '4|1|t', v_s1);
-  update public.appointment_ratings set created_at = now() - interval '2 hours', updated_at = now() - interval '61 seconds' where appointment_id = v_ana;
-  v_s1 := pg_temp.puanla(t_ana, 2);
-  v_rapor := v_rapor || pg_temp.k('3. degisiklik', v_s1 = '2|0|t', v_s1);
-  update public.appointment_ratings set created_at = now() - interval '2 hours', updated_at = now() - interval '61 seconds' where appointment_id = v_ana;
+  v_rapor := v_rapor || pg_temp.k('hemen farkli yildiz ALREADY_RATED', v_s1 = 'ALREADY_RATED', v_s1);
+  update public.appointment_ratings set created_at = now() - interval '2 hours', updated_at = now() - interval '2 hours' where appointment_id = v_ana;
   v_s1 := pg_temp.puanla(t_ana, 1);
-  v_rapor := v_rapor || pg_temp.k('4. degisiklik EDIT_LIMIT', v_s1 = 'EDIT_LIMIT', v_s1);
-  select count(*)::int as n, max(r.stars) as s, max(r.edit_count) as e into v_r
+  v_rapor := v_rapor || pg_temp.k('2 saat sonra farkli yildiz ALREADY_RATED', v_s1 = 'ALREADY_RATED', v_s1);
+
+  -- 6) İlk puan korunur; edit_count artmaz (sütun ve 0-3 CHECK geriye uyum için durur)
+  select count(*)::int as n, max(r.stars) as s, max(r.edit_count) as e,
+         bool_and(r.updated_at = r.created_at) as ayni
+    into v_r
   from public.appointment_ratings r where r.appointment_id = v_ana;
-  v_rapor := v_rapor || pg_temp.k('randevu basina tek satir, son puan kalir', v_r.n = 1 and v_r.s = 2 and v_r.e = 3);
+  v_rapor := v_rapor || pg_temp.k('randevu basina tek satir, ilk puan kalir, edit_count 0',
+    v_r.n = 1 and v_r.s = 3 and v_r.e = 0 and v_r.ayni);
   begin
     update public.appointment_ratings set edit_count = 4 where appointment_id = v_ana;
     v_rapor := v_rapor || pg_temp.k('kisit edit_count<=3', false);
@@ -197,8 +187,8 @@ begin
 
   -- 7) get_appointment_by_token puan durumu
   select g.* into v_g from public.get_appointment_by_token(t_ana) g;
-  v_rapor := v_rapor || pg_temp.k('get: puanli, hak bitti',
-    v_g.my_stars = 2 and v_g.edits_left = 0 and not v_g.can_rate
+  v_rapor := v_rapor || pg_temp.k('get: puanli, can_rate=false, edits_left=0',
+    v_g.my_stars = 3 and v_g.edits_left = 0 and not v_g.can_rate
     and v_g.rate_until = v_g.attendance_marked_at + interval '14 days');
   select g.* into v_g from public.get_appointment_by_token(t_isaretsiz) g;
   v_rapor := v_rapor || pg_temp.k('get: isaretsiz puanlanamaz',
@@ -225,25 +215,27 @@ begin
   v_s1 := pg_temp.isaretle(v_owner, v_sonra, true);
   v_rapor := v_rapor || pg_temp.k('panel geldi isaretler', v_s1 = 'completed', v_s1);
   v_s1 := pg_temp.puanla(t_sonra, 5);
-  v_rapor := v_rapor || pg_temp.k('isaret sonrasi puan', v_s1 = '5|3|t', v_s1);
+  v_rapor := v_rapor || pg_temp.k('isaret sonrasi puan', v_s1 = '5|0|t', v_s1);
   select g.* into v_g from public.get_appointment_by_token(t_sonra) g;
-  v_rapor := v_rapor || pg_temp.k('get: pencere 14 gun, acik',
-    v_g.rate_until = now() + interval '14 days' and v_g.can_rate and v_g.edits_left = 3 and v_g.my_stars = 5);
+  v_rapor := v_rapor || pg_temp.k('get: pencere 14 gun acik ama puanli, can_rate=false',
+    v_g.rate_until = now() + interval '14 days' and not v_g.can_rate and v_g.edits_left = 0 and v_g.my_stars = 5);
+  v_s1 := pg_temp.puanla(t_sonra, 4);
+  v_rapor := v_rapor || pg_temp.k('pencere acikken ikinci puan ALREADY_RATED', v_s1 = 'ALREADY_RATED', v_s1);
   v_s1 := pg_temp.isaretle(v_owner, v_sonra, false);
   v_rapor := v_rapor || pg_temp.k('isaret sonrasi puan kilitler', v_s1 = 'RATED_LOCKED', v_s1);
 
   -- 10) Pasif salon puan veremez
   update public.salons set active = false where id = v_salon;
-  update public.appointment_ratings set created_at = now() - interval '2 hours', updated_at = now() - interval '61 seconds' where appointment_id = v_sonra;
   v_s1 := pg_temp.puanla(t_sonra, 3);
   v_rapor := v_rapor || pg_temp.k('pasif salon NOT_FOUND', v_s1 = 'NOT_FOUND', v_s1);
   update public.salons set active = true where id = v_salon;
 
   -- 11) Tam 14 gün sınırında get.can_rate ile rate tutarlı (ikisi de açık sayar)
   select g.* into v_g from public.get_appointment_by_token(t_tam14) g;
-  v_rapor := v_rapor || pg_temp.k('get: tam 14 gun sinirinda can_rate', v_g.rate_until = now() and v_g.can_rate);
+  v_rapor := v_rapor || pg_temp.k('get: tam 14 gun sinirinda can_rate, edits_left 0',
+    v_g.rate_until = now() and v_g.can_rate and v_g.edits_left = 0 and v_g.my_stars is null);
   v_s1 := pg_temp.puanla(t_tam14, 4);
-  v_rapor := v_rapor || pg_temp.k('rate: tam 14 gun sinirinda kabul (get ile tutarli)', v_s1 = '4|3|t', v_s1);
+  v_rapor := v_rapor || pg_temp.k('rate: tam 14 gun sinirinda kabul (get ile tutarli)', v_s1 = '4|0|t', v_s1);
 
   -- 12) Tutarlılık kısıtları (postgres olarak doğrudan yazım)
   select s.id into v_baska_salon from public.salons s where s.id <> v_salon limit 1;
@@ -278,7 +270,6 @@ begin
     v_r.status = 'completed' and v_r.attendance_marked_at is not null);
   v_rapor := v_rapor || pg_temp.k('anonimlesmede puan satiri kalir',
     exists (select 1 from public.appointment_ratings r where r.appointment_id = v_sonra and r.stars = 5));
-  update public.appointment_ratings set created_at = now() - interval '2 hours', updated_at = now() - interval '61 seconds' where appointment_id = v_sonra;
   v_s1 := pg_temp.puanla(t_sonra, 2);
   v_rapor := v_rapor || pg_temp.k('anonimlesmis puanli randevu rate NOT_FOUND', v_s1 = 'NOT_FOUND', v_s1);
   v_rapor := v_rapor || pg_temp.k('anonimlesmis randevu get bos',

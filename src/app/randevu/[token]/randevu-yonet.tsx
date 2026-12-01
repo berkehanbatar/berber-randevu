@@ -232,7 +232,6 @@ export function RandevuYonet({
             simdi={simdi}
             rateUntil={d.rate_until}
             myStars={d.my_stars}
-            editsLeft={d.edits_left}
             canRate={d.can_rate}
           />
         </div>

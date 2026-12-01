@@ -6,8 +6,9 @@
 // API geçmiş ya da "geldi" işaretli randevu yaratamaz (book_appointment/panel_add_appointment PAST_TIME,
 // service_role'ün appointments üzerinde yazma yetkisi yok). Bu yüzden bu betik yaklaşan randevularla
 // yetkileri (GRANT), girdi doğrulamasını, işaretsiz/iptal reddini ve get_appointment_by_token'ın
-// yeni alanlarını sınar. Puan verme, değiştirme, 3 hak, 60 sn, 14 gün, RATED_LOCKED, no_show,
-// telefon ve anonimleşmiş maddeleri m20_puan_gecmis_test.sql içinde (SQL Editor, sonunda geri alınır).
+// yeni alanlarını sınar. Puan verme, tek sefer kuralı (m25: ikinci gönderim ALREADY_RATED, ilk puan
+// korunur, can_rate=false, edits_left=0), 14 gün, RATED_LOCKED, no_show, telefon ve anonimleşmiş
+// maddeleri m20_puan_gecmis_test.sql içinde (SQL Editor, sonunda geri alınır).
 // Oluşan test randevuları sonunda iptal edilir.
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";

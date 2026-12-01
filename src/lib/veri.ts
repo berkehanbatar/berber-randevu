@@ -246,7 +246,8 @@ export type RandevuDetay = {
   status: "confirmed" | "cancelled" | "completed" | "no_show";
   customer_name: string | null;
   changeable: boolean;
-  // Puan durumu (migration 20). rate_until null = puanlanamaz; can_rate 60 sn sınırını saymaz.
+  // Puan durumu (migration 20, m25). rate_until null = puanlanamaz; can_rate = pencere açık ve puan
+  // yok; edits_left m25 sonrası hep 0 (puanlanamazsa null), arayüz kullanmaz.
   attendance_marked_at: string | null;
   my_stars: number | null;
   rate_until: string | null;

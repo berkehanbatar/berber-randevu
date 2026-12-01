@@ -139,9 +139,10 @@ export async function randevuOzetleri(jetonlar: string[]): Promise<RandevuOzeti[
       }
       if (!d) return { jeton, gecersiz: true };
       const yaklasan = d.status === "confirmed" && Date.parse(d.starts_at) > simdi;
-      // Geçmiş ama puan penceresi açık ve değişiklik hakkı kalmış: rate_until'a kadar cihazda kalır.
+      // Geçmiş ama puan penceresi açık ve henüz puanlanmamış (can_rate, m25): rate_until'a kadar
+      // cihazda kalır. Puan verilince bir sonraki açılışta cihazdan düşer (değiştirme yok).
       const puanlanabilir =
-        !yaklasan && !!d.rate_until && Date.parse(d.rate_until) > simdi && (d.edits_left ?? 0) > 0;
+        !yaklasan && d.can_rate && !!d.rate_until && Date.parse(d.rate_until) > simdi;
       if (!yaklasan && !puanlanabilir) return { jeton, gecersiz: true };
       if (puanlanabilir) {
         return { jeton, salon: d.salon_name, salonSlug: d.salon_slug, baslangic: d.starts_at, tz: d.salon_timezone, puanSon: d.rate_until! };
@@ -153,12 +154,12 @@ export async function randevuOzetleri(jetonlar: string[]): Promise<RandevuOzeti[
 }
 
 // Randevu puanı (migration 20). Jeton = erişim yetkisi; yalnız salon "geldi" işaretledikten sonra
-// 14 gün içinde verilir, en çok 3 kez değişir, iki değişiklik arası en az 60 sn. Kurallar
+// 14 gün içinde BİR KEZ verilir, sonradan değiştirilemez (m25: ikinci gönderim ALREADY_RATED). Kurallar
 // veritabanında (rate_appointment_by_token); burada yalnız biçim + Turnstile. Turnstile jetonu
 // tek kullanımlık: her gönderimde yenisi alınmalı.
 type PuanHatasi = keyof typeof metin.puan.hata;
 export type PuanSonucu =
-  | { ok: true; yildiz: number; sonTarih: string; kalanHak: number }
+  | { ok: true; yildiz: number; sonTarih: string }
   | { ok: false; hata: PuanHatasi; mesaj: string };
 
 function puanHatasi(kod: string): PuanSonucu {
@@ -178,8 +179,9 @@ export async function puanVer(jeton: string, yildiz: number, turnstile: string):
     p_stars: yildiz,
   });
   if (error) return puanHatasi(hataKodu(error));
-  const r = (data as { stars: number; editable_until: string; edits_left: number; changed: boolean }[] | null)?.[0];
+  // m25: başarı her zaman yeni puandır (edits_left hep 0, changed hep true); imza m20 ile aynı kaldı.
+  const r = (data as { stars: number; editable_until: string }[] | null)?.[0];
   if (!r) return puanHatasi("GENEL");
-  if (r.changed) updateTag(PUAN_ETIKETI); // aynı yıldızın tekrarı (no-op) önbelleği boşaltmaz
-  return { ok: true, yildiz: r.stars, sonTarih: r.editable_until, kalanHak: r.edits_left };
+  updateTag(PUAN_ETIKETI);
+  return { ok: true, yildiz: r.stars, sonTarih: r.editable_until };
 }

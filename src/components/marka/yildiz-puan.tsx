@@ -23,15 +23,15 @@ function gunAy(iso: string, tz: string) {
   }).format(new Date(iso));
 }
 
-// Salon puanı: yalnız 1-5 yıldız, yorum yok. Durumlar: verilebilir / verildi / pencere kapalı (yalnız puan)
-// / puanlanamaz (hiçbir şey çizilmez). Kurallar veritabanında; burada yalnız arayüz.
+// Salon puanı: yalnız 1-5 yıldız, yorum yok. Durumlar: verilebilir / verildi (salt okunur, m25: puan bir
+// kez verilir, değiştirilemez) / pencere kapalı / puanlanamaz (hiçbir şey çizilmez). Kurallar
+// veritabanında; burada yalnız arayüz.
 export function YildizPuan({
   jeton,
   tz,
   simdi,
   rateUntil,
   myStars,
-  editsLeft,
   canRate,
   siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? TEST_ANAHTARI,
 }: {
@@ -40,13 +40,11 @@ export function YildizPuan({
   simdi: number;
   rateUntil: string | null;
   myStars: number | null;
-  editsLeft: number | null;
   canRate: boolean;
   siteKey?: string;
 }) {
   const [kayit, setKayit] = useState({
     yildiz: myStars,
-    hak: editsLeft,
     son: rateUntil,
   });
   const [secim, setSecim] = useState<number | null>(null); // henüz gönderilmemiş seçim
@@ -60,9 +58,10 @@ export function YildizPuan({
 
   if (!kayit.son) return null;
   const kapali = Date.parse(kayit.son) <= simdi;
-  const duzenlenebilir = acik && !kapali;
+  // Verilmiş puan salt okunurdur (değiştirme yok); can_rate de puanlıysa false gelir.
+  const duzenlenebilir = acik && !kapali && kayit.yildiz == null;
 
-  // Pencere kapalı ya da hak bitti: yalnız verilen puan (yoksa hiçbir şey).
+  // Pencere kapalı ya da puan verildi: yalnız verilen puan (yoksa hiçbir şey).
   const yalnizHata = !duzenlenebilir && kayit.yildiz == null;
   if (yalnizHata && !hata) return null;
 
@@ -72,7 +71,7 @@ export function YildizPuan({
   function sec(n: number) {
     if (!duzenlenebilir || bekliyor) return;
     setHata(null);
-    setSecim(n === kayit.yildiz ? null : n);
+    setSecim(n);
   }
 
   function tus(e: KeyboardEvent, n: number) {
@@ -111,30 +110,27 @@ export function YildizPuan({
         setHata(s.mesaj);
         if (
           s.hata === "WINDOW_CLOSED" ||
-          s.hata === "EDIT_LIMIT" ||
+          s.hata === "ALREADY_RATED" ||
           s.hata === "NOT_FOUND"
-        )
+        ) {
           setAcik(false);
+          setSecim(null);
+        }
         return;
       }
-      setKayit({ yildiz: s.yildiz, hak: s.kalanHak, son: s.sonTarih });
+      setKayit({ yildiz: s.yildiz, son: s.sonTarih });
       setSecim(null);
       setParilti((k) => k + 1);
-      if (s.kalanHak <= 0) setAcik(false);
+      setAcik(false);
     });
   }
 
   const son = gunAy(kayit.son, tz);
   const verildi = kayit.yildiz != null;
 
-  let not: string;
-  if (!duzenlenebilir) not = metin.puan.kapaliVerildi(kayit.yildiz ?? 0);
-  else if (verildi && secim == null) {
-    not =
-      kayit.hak != null && kayit.hak > 0
-        ? metin.puan.haklar(kayit.hak, son)
-        : metin.puan.verildi(kayit.yildiz ?? 0);
-  } else not = metin.puan.sonTarih(son);
+  const not = verildi
+    ? metin.puan.kaydedildi(kayit.yildiz ?? 0)
+    : metin.puan.sonTarih(son);
 
   return (
     <section aria-labelledby="puan-baslik" className="mk-puan" data-puan>
@@ -182,6 +178,7 @@ export function YildizPuan({
 
       {duzenlenebilir && secim != null && (
         <div className="mk-puan-gonder">
+          <p className="mk-puan-not">{metin.puan.tekSefer}</p>
           <Turnstile key={tsAnahtar} siteKey={siteKey} onJeton={setTsJeton} />
           <button
             type="button"
@@ -193,9 +190,7 @@ export function YildizPuan({
               ? metin.puan.gonderiliyor
               : !tsJeton
                 ? metin.puan.dogrulaniyor
-                : verildi
-                  ? metin.puan.degistir
-                  : metin.puan.gonder}
+                : metin.puan.gonder}
           </button>
         </div>
       )}
