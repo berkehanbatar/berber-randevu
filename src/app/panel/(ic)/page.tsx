@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { metin } from "@/lib/metinler";
 import {
   berberleriGetir,
+  cakismalariGetir,
   hizmetleriGetir,
   isaretsizRandevular,
   kesimSayaci,
@@ -36,6 +37,8 @@ import { girdiSinifi } from "@/lib/stiller";
 import { buttonVariants } from "@/components/ui/button";
 import { SaatIzgarasi, type Sutun } from "./saat-izgarasi";
 import { TakvimSecici } from "./takvim-secici";
+import { HizmetSecimi } from "./hizmet-secimi";
+import type { Cakisma } from "@/lib/cakisma";
 
 type Arama = { g?: string; v?: string; b?: string; yb?: string; yg?: string; ys?: string };
 
@@ -47,7 +50,7 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
   const bugun = gunAnahtari(new Date(simdiMs()), tz);
   const v = sp.v === "hafta" ? "hafta" : "gun";
   const g = gecerliGun(sp.g) ? sp.g : bugun;
-  const [berberler, hizmetler] = await Promise.all([berberleriGetir(), hizmetleriGetir()]);
+  const [berberler, hizmetler, cakismalar] = await Promise.all([berberleriGetir(), hizmetleriGetir(), cakismalariGetir()]);
   // Berber yalnız kendi takvimini görür (berberleriGetir de yalnız onu döndürür).
   const b = berberId ?? (berberler.some((x) => x.id === sp.b) ? sp.b! : null);
 
@@ -223,6 +226,7 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
         </summary>
         <YeniRandevu
           hizmetler={hizmetler.filter((h) => h.active)}
+          cakismalar={cakismalar}
           berberler={aktifBerberler}
           gun={yeni?.gun ?? (g < bugun ? bugun : g)}
           saat={yeni?.saat}
@@ -387,12 +391,14 @@ function RandevuSatiri({
 
 function YeniRandevu({
   hizmetler,
+  cakismalar,
   berberler,
   gun,
   saat,
   seciliBerber,
 }: {
   hizmetler: PanelHizmet[];
+  cakismalar: Cakisma[];
   berberler: PanelBerber[];
   gun: string;
   saat?: string;
@@ -406,14 +412,7 @@ function YeniRandevu({
     <PanelForm action={randevuEkle} sifirla className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
       <fieldset className="flex flex-col gap-1 text-sm sm:col-span-2">
         <legend className="mb-1">{metin.akis.hizmet}</legend>
-        <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-          {hizmetler.map((h) => (
-            <label key={h.id} className="flex min-h-11 items-center gap-2 rounded-md border px-3 py-2">
-              <input type="checkbox" name="hizmet" value={h.id} className="size-5 shrink-0 accent-[var(--vurgu)]" />
-              <span>{h.name}</span>
-            </label>
-          ))}
-        </div>
+        <HizmetSecimi hizmetler={hizmetler} cakismalar={cakismalar} />
         <span className="text-xs text-muted-foreground">{m.hizmetIpucu}</span>
       </fieldset>
       <label className="flex flex-col gap-1 text-sm">

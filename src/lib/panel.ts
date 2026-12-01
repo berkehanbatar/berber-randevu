@@ -166,9 +166,10 @@ export async function fiyatlariGetir(): Promise<Fiyat[]> {
   return data.map((f) => ({ ...f, price: Number(f.price) }));
 }
 
-// Salonun birlikte seçilemeyen hizmet çiftleri.
+// Salonun birlikte seçilemeyen hizmet çiftleri. Berber de okur: telefon randevusu formunda
+// çakışan hizmet kilitlenir (çiftler zaten herkese açık; service_conflicts_public_select).
 export async function cakismalariGetir(): Promise<Cakisma[]> {
-  const { db, salon } = await sahipSalonu();
+  const { db, salon } = await panelSalonu();
   const { data, error } = await db.from("service_conflicts").select("service_a, service_b").eq("salon_id", salon.id);
   if (error) throw new Error(error.message);
   return data;
