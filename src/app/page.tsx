@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { metin } from "@/lib/metinler";
 import { salonlariGetir } from "@/lib/veri";
 import { buttonVariants } from "@/components/ui/button";
+import { Randevularim } from "@/components/randevularim";
 
 async function SalonListesi() {
   await connection();
@@ -38,6 +39,7 @@ export default function Home() {
         <h1 className="text-2xl font-semibold">{metin.site.ad}</h1>
         <p className="text-muted-foreground">{metin.site.aciklama}</p>
       </header>
+      <Randevularim />
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">{metin.liste.baslik}</h2>
         <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>

@@ -4,7 +4,7 @@
 // Randevu verisi sözleşmenin ifası (KVKK m.5/2-c) ile işlenir, açık rıza istenmez;
 // müşterinin aydınlatma metnini okuduğunu onayladığı kutu kayıt altına alınır.
 export const ONAY_SURUMU = "aydinlatma-okundu-2026-11-29";
-export const AYDINLATMA_SURUMU = "aydinlatma-2026-11-30";
+export const AYDINLATMA_SURUMU = "aydinlatma-2026-12-01";
 // Telefon randevusunda salonun müşteriyi sözlü bilgilendirdiğini onayladığı metnin sürümü
 export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-11-30";
 export const ILETISIM_EPOSTA = "berkehanbtr@gmail.com";
@@ -68,7 +68,7 @@ export const metin = {
     enCokHizmet: "En çok 5 hizmet seçilebilir.",
     uygunBerberYok: "Bu hizmetlerin hepsini yapan tek bir berber yok. Seçimini değiştir.",
     fiyat: "Fiyat",
-    fiyatNotu: "kesin fiyat atanan berbere göre onay e-postasında yazar",
+    fiyatNotu: "kesin fiyat atanan berbere göre randevu sayfanda yazar",
     adimSaat: "Gün ve saat seç",
     saatYok: "Bu gün için boş saat yok. Başka bir gün seç.",
     saatOnayBaslik: "Bu saati onaylıyor musun?",
@@ -78,10 +78,8 @@ export const metin = {
     ad: "Ad soyad",
     telefon: "Cep telefonu",
     telefonIpucu: "Örn. 0532 123 45 67",
-    eposta: "E-posta",
-    epostaIpucu: "Onay ve iptal bağlantısı bu adrese gönderilir.",
     kisaAydinlatma:
-      "Ad, telefon ve e-posta bilgin yalnız randevun için kullanılır ve sadece bu salonla paylaşılır.",
+      "Ad soyad ve telefon bilgin yalnız randevun için kullanılır ve sadece bu salonla paylaşılır.",
     rizaOnay: "Kişisel verilerimin işlenmesine ilişkin aydınlatma metnini okudum.",
     aydinlatmaOkudum: "Aydınlatma metnini oku",
     gonder: "Randevuyu onayla",
@@ -94,7 +92,8 @@ export const metin = {
   },
   yonet: {
     basarili: "Randevun alındı!",
-    epostaGitti: "Onay e-postası gönderildi. Bu sayfanın bağlantısını sakla; randevunu buradan iptal edebilir ya da değiştirebilirsin.",
+    cihazaKaydedildi:
+      "Randevun bu cihaza kaydedildi: siteye bu telefondan girince görebilir, iptal edebilir ya da değiştirebilirsin. Başka bir cihazdan iptal için salonu ara.",
     baslik: "Randevun",
     durum: {
       confirmed: "Onaylandı",
@@ -108,9 +107,9 @@ export const metin = {
     vazgec: "Vazgeç",
     iptalEdildi: "Randevun iptal edildi.",
     degistir: "Saati değiştir",
-    degisti: "Randevun güncellendi. Yeni bağlantı e-postana gönderildi; eski bağlantı artık çalışmaz.",
+    degisti: "Randevun güncellendi; bu cihazdaki kayıt da güncellendi.",
     degistirilemez: "Bu randevu artık değiştirilemez.",
-    bulunamadi: "Randevu bulunamadı. Bağlantı eski ya da hatalı olabilir.",
+    bulunamadi: "Randevu bulunamadı. Bağlantı eski olabilir ya da randevun salon tarafından değiştirilmiş olabilir; bilgi için salonu ara.",
     adres: "Adres",
     salon: "Salon",
     durumEtiket: "Durum",
@@ -206,7 +205,7 @@ export const metin = {
       calisanYok: "Bu gün çalışan berber yok.",
       haftaBerberSec: "Haftanın saat tablosunu görmek için bir berber seç.",
       iptalEt: "İptal et",
-      iptalOnay: "Randevu iptal edilsin mi? Müşteriye e-posta gider.",
+      iptalOnay: "Randevu iptal edilsin mi? Müşteriye otomatik bildirim gitmez; gerekirse telefonla haber ver.",
       degistir: "Saati değiştir",
       kaynakTelefon: "Telefon",
       kaynakOnline: "Online",
@@ -342,17 +341,11 @@ export const metin = {
     DOGRULAMA: "Güvenlik doğrulaması başarısız. Sayfayı yenileyip tekrar dene.",
     GENEL: "Bir sorun oluştu. Lütfen tekrar dene.",
   },
-  eposta: {
-    onayKonu: (salon: string) => `Randevun onaylandı – ${salon}`,
-    degisiklikKonu: (salon: string) => `Randevun güncellendi – ${salon}`,
-    iptalKonu: (salon: string) => `Randevun iptal edildi – ${salon}`,
-    selam: (ad: string) => `Merhaba ${ad},`,
-    onayGovde: "Randevun oluşturuldu:",
-    degisiklikGovde: "Randevun güncellendi. Yeni bilgiler:",
-    iptalGovde: "Randevun iptal edildi:",
-    yonetLink: "Randevunu görmek, iptal etmek ya da değiştirmek için:",
-    aydinlatma: "KVKK aydınlatma metni:",
-    imza: "Berber Randevu",
+  randevularim: {
+    tekil: "Yaklaşan randevun",
+    cogul: "Yaklaşan randevuların",
+    yonet: "Gör / iptal et",
+    kaldir: "Bu cihazdan kaldır",
   },
   aydinlatma: {
     baslik: "KVKK Aydınlatma Metni",
@@ -360,14 +353,14 @@ export const metin = {
     paragraflar: [
       `Veri sorumlusu: Berber Randevu platformu. İletişim: ${ILETISIM_EPOSTA}`,
       "Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında, randevu aldığında kişisel verilerinin nasıl işlendiğini açıklar.",
-      "İşlenen veriler: ad soyad, cep telefonu ve e-posta adresi ile randevu bilgileri (salon, hizmet, berber, tarih-saat). Başka kişisel veri toplanmaz; IP adresi, konum veya tarayıcı bilgisi veritabanımıza kaydedilmez.",
-      "Amaç: randevunun oluşturulması, salona iletilmesi, onay/hatırlatma/iptal bildirimlerinin e-postayla gönderilmesi ve aynı numarayla aşırı randevu alınmasının önlenmesi.",
+      "İşlenen veriler: ad soyad ve cep telefonu ile randevu bilgileri (salon, hizmet, berber, tarih-saat). Başka kişisel veri toplanmaz; IP adresi, konum veya tarayıcı bilgisi veritabanımıza kaydedilmez.",
+      "Amaç: randevunun oluşturulması, salona iletilmesi, görüntülenip iptal edilebilmesi ya da değiştirilebilmesi ve aynı numarayla aşırı randevu alınmasının önlenmesi.",
       "Hukuki sebep: talep ettiğin randevu hizmetinin kurulması ve ifası (KVKK m.5/2-c); kötüye kullanımın önlenmesi için meşru menfaat (KVKK m.5/2-f).",
-      "Salonun erişimi: randevu aldığın salonun yetkilisi ve randevunun atandığı berber, randevuyu yönetebilmek için ad ve telefon bilgini salon panelinde görür; e-posta adresin panelde gösterilmez, yalnız randevu bildirimleri için kullanılır. Salondaki diğer berberler yalnız kendi randevularını görür. Telefonla randevu verirsen bu bilgileri salon yetkilisi senin adına sisteme girer ve seni bu metin hakkında sözlü bilgilendirir.",
-      "Aktarım: veriler yalnız randevu aldığın salonla paylaşılır. Barındırma (Supabase, Frankfurt/AB), e-posta gönderimi (Resend, ABD) ve güvenlik doğrulaması (Cloudflare Turnstile, ABD) için hizmet sağlayıcılar kullanılır; bu sağlayıcılar verileri yurt dışında işleyebilir. Yurt dışı aktarım KVKK m.9'daki şartlar çerçevesinde yapılır. Turnstile, otomatik saldırıları ayırt etmek için IP adresini ve tarayıcı bilgisini Cloudflare'e iletir.",
+      "Salonun erişimi: randevu aldığın salonun yetkilisi ve randevunun atandığı berber, randevuyu yönetebilmek için ad soyad ve telefon bilgini salon panelinde görür. Salondaki diğer berberler yalnız kendi randevularını görür. Telefonla randevu verirsen bu bilgileri salon yetkilisi senin adına sisteme girer ve seni bu metin hakkında sözlü bilgilendirir.",
+      "Aktarım: veriler yalnız randevu aldığın salonla paylaşılır. Barındırma (Supabase, Frankfurt/AB) ve güvenlik doğrulaması (Cloudflare Turnstile, ABD) için hizmet sağlayıcılar kullanılır; bu sağlayıcılar verileri yurt dışında işleyebilir. Yurt dışı aktarım KVKK m.9'daki şartlar çerçevesinde yapılır. Turnstile, otomatik saldırıları ayırt etmek için IP adresini ve tarayıcı bilgisini Cloudflare'e iletir.",
       "Saklama süresi: randevu bilgileri randevu tarihinden itibaren en çok 2 yıl saklanır, sonra kişisel veriler anonimleştirilir.",
-      "Çerezler: site analitik veya reklam çerezi kullanmaz. Kötüye kullanımı önlemek için Cloudflare Turnstile güvenlik doğrulaması kullanılır. Salon panelinde yalnız giriş için zorunlu oturum çerezi kullanılır.",
-      `Hakların (KVKK m.11): verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltme, silme ve itiraz dahil haklarını kullanmak için ${ILETISIM_EPOSTA} adresine yazabilirsin. Başvurun en geç 30 gün içinde sonuçlandırılır. Randevunu dilediğin zaman e-postadaki bağlantıdan iptal edebilirsin.`,
+      "Çerezler: site analitik veya reklam çerezi kullanmaz. Kötüye kullanımı önlemek için Cloudflare Turnstile güvenlik doğrulaması kullanılır. Salon panelinde yalnız giriş için zorunlu oturum çerezi kullanılır. Randevunun bağlantısı, aynı cihazdan randevunu görebilmen için tarayıcının yerel depolamasında (localStorage) tutulur; güncel saati göstermek için sayfa açılırken sunucumuza gönderilir, başka amaçla kullanılmaz. Ortak kullanılan bir cihazda “Bu cihazdan kaldır” ile silebilirsin. Tema tercihin de yerel depolamada tutulur, sunucuya gönderilmez.",
+      `Hakların (KVKK m.11): verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltme, silme ve itiraz dahil haklarını kullanmak için ${ILETISIM_EPOSTA} adresine yazabilirsin. Başvurun en geç 30 gün içinde sonuçlandırılır. Randevunu, aldığın cihazdan sitedeki “Yaklaşan randevun” kutusundan ya da salonu arayarak iptal edebilirsin.`,
     ],
   },
 } as const;

@@ -3,9 +3,8 @@
 import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { turnstileDogrula } from "@/lib/turnstile";
 import { ONAY_SURUMU, AYDINLATMA_SURUMU } from "@/lib/metinler";
-import { randevuDetayGetir as detayGetir } from "@/lib/veri";
-import { bildirimGonder } from "@/lib/bildirim";
 import { EN_COK_HIZMET } from "@/lib/fiyat";
+import { randevuDetayGetir } from "@/lib/veri";
 
 // Bu fonksiyonlar doğrudan POST ile de çağrılabilir: her girdi burada doğrulanır.
 
@@ -60,7 +59,6 @@ export type RandevuGirdisi = {
   baslangic: string;
   ad: string;
   telefon: string;
-  eposta: string;
   riza: boolean;
   turnstile: string;
 };
@@ -72,13 +70,11 @@ export async function randevuAl(g: RandevuGirdisi): Promise<Sonuc<{ jeton: strin
     (g.berberId !== null && !UUID.test(g.berberId)) ||
     !gecerliAn(g.baslangic) ||
     typeof g.ad !== "string" ||
-    typeof g.telefon !== "string" ||
-    typeof g.eposta !== "string"
+    typeof g.telefon !== "string"
   ) {
     return { ok: false, hata: "GENEL" };
   }
   if (g.riza !== true) return { ok: false, hata: "CONSENT_REQUIRED" };
-  if (!g.eposta.trim()) return { ok: false, hata: "INVALID_EMAIL" };
   if (!(await turnstileDogrula(g.turnstile))) return { ok: false, hata: "DOGRULAMA" };
 
   const { data, error } = await yetkiliIstemci().rpc("book_appointment", {
@@ -87,16 +83,13 @@ export async function randevuAl(g: RandevuGirdisi): Promise<Sonuc<{ jeton: strin
     p_starts_at: g.baslangic,
     p_customer_name: g.ad.slice(0, 200),
     p_customer_phone: g.telefon.slice(0, 40),
-    p_customer_email: g.eposta.slice(0, 300),
+    p_customer_email: null, // müşteriden e-posta alınmaz
     p_consent_version: ONAY_SURUMU, // DB sütunu: okundu onayının sürümü
     p_notice_version: AYDINLATMA_SURUMU,
   });
   if (error) return { ok: false, hata: hataKodu(error) };
   const jeton = (data as { manage_token: string }[] | null)?.[0]?.manage_token;
   if (!jeton) return { ok: false, hata: "GENEL" };
-
-  const d = await detayGetir(jeton).catch(() => null);
-  if (d) await bildirimGonder("onay", d, jeton);
   return { ok: true, jeton };
 }
 
@@ -104,8 +97,6 @@ export async function randevuIptal(jeton: string): Promise<Sonuc> {
   if (typeof jeton !== "string" || !JETON.test(jeton)) return { ok: false, hata: "NOT_FOUND" };
   const { error } = await yetkiliIstemci().rpc("cancel_appointment_by_token", { p_token: jeton });
   if (error) return { ok: false, hata: hataKodu(error) };
-  const d = await detayGetir(jeton).catch(() => null);
-  if (d) await bildirimGonder("iptal", d, null);
   return { ok: true };
 }
 
@@ -124,7 +115,31 @@ export async function randevuDegistir(
   if (error) return { ok: false, hata: hataKodu(error) };
   const yeni = (data as { manage_token: string }[] | null)?.[0]?.manage_token;
   if (!yeni) return { ok: false, hata: "GENEL" };
-  const d = await detayGetir(yeni).catch(() => null);
-  if (d) await bildirimGonder("degisiklik", d, yeni);
   return { ok: true, jeton: yeni };
+}
+
+// Cihazda kayıtlı randevuların güncel hâli (salon saati değiştirmiş olabilir). Jeton erişim
+// yetkisidir; müşteri adı/telefonu döndürülmez. gecersiz: iptal/geçmiş/bulunamadı (cihazdan silinir);
+// okunamayan (geçici hata) jeton listede hiç yer almaz, cihazda olduğu gibi kalır.
+export type RandevuOzeti =
+  | { jeton: string; gecersiz: true }
+  | { jeton: string; gecersiz?: false; salon: string; salonSlug: string; baslangic: string; tz: string };
+
+export async function randevuOzetleri(jetonlar: string[]): Promise<RandevuOzeti[]> {
+  if (!Array.isArray(jetonlar)) return [];
+  const gecerli = [...new Set(jetonlar)].filter((j) => typeof j === "string" && JETON.test(j)).slice(0, 5);
+  const simdi = Date.now();
+  const sonuc = await Promise.all(
+    gecerli.map(async (jeton): Promise<RandevuOzeti | null> => {
+      let d;
+      try {
+        d = await randevuDetayGetir(jeton);
+      } catch {
+        return null;
+      }
+      if (!d || d.status !== "confirmed" || Date.parse(d.starts_at) <= simdi) return { jeton, gecersiz: true };
+      return { jeton, salon: d.salon_name, salonSlug: d.salon_slug, baslangic: d.starts_at, tz: d.salon_timezone };
+    }),
+  );
+  return sonuc.filter((x): x is RandevuOzeti => x !== null);
 }

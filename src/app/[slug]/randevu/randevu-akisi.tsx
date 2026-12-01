@@ -81,7 +81,6 @@ export function RandevuAkisi({
   const [an, setAn] = useState<string | null>(null);
   const [ad, setAd] = useState("");
   const [telefon, setTelefon] = useState("");
-  const [eposta, setEposta] = useState("");
   const [riza, setRiza] = useState(false);
   const [jeton, setJeton] = useState<string | null>(null);
   const [turnstileAnahtar, setTurnstileAnahtar] = useState(0);
@@ -127,7 +126,7 @@ export function RandevuAkisi({
   };
 
   const telefonGecerli = telefonuNormalle(telefon) !== null;
-  const formTamam = ad.trim().length >= 2 && telefonGecerli && eposta.includes("@") && riza && !!jeton;
+  const formTamam = ad.trim().length >= 2 && telefonGecerli && riza && !!jeton;
 
   function gonder(e: { preventDefault(): void }) {
     e.preventDefault();
@@ -140,7 +139,6 @@ export function RandevuAkisi({
         baslangic: an,
         ad,
         telefon,
-        eposta,
         riza,
         turnstile: jeton!,
       });
@@ -343,19 +341,6 @@ export function RandevuAkisi({
             {telefon.length >= 10 && !telefonGecerli && (
               <p className="text-sm text-destructive">{metin.hata.INVALID_PHONE}</p>
             )}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="eposta">{metin.akis.eposta}</Label>
-            <Input
-              id="eposta"
-              type="email"
-              autoComplete="email"
-              required
-              maxLength={254}
-              value={eposta}
-              onChange={(e) => setEposta(e.target.value)}
-            />
-            <p className="text-sm text-muted-foreground">{metin.akis.epostaIpucu}</p>
           </div>
 
           <div className="flex items-start gap-3">

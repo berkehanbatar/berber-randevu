@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { randevuDegistir, randevuIptal } from "@/app/actions";
 import { metin, hataMetni } from "@/lib/metinler";
 import type { RandevuDetay } from "@/lib/veri";
 import { tamTarih, fiyatEtiketi } from "@/lib/zaman";
 import { Button } from "@/components/ui/button";
 import { SaatSecici } from "@/components/saat-secici";
+import { randevuKaydet, randevuUnut } from "@/lib/randevularim";
 
 export function RandevuYonet({
   jeton,
@@ -27,6 +28,16 @@ export function RandevuYonet({
   const [hata, setHata] = useState<string | null>(null);
   const [bekliyor, baslat] = useTransition();
 
+  // Yaklaşan randevu bu cihaza kaydedilir; iptal/geçmiş olan listeden düşer.
+  const aktif = d.status === "confirmed" && Date.parse(d.starts_at) > simdi;
+  useEffect(() => {
+    if (aktif) {
+      randevuKaydet({ jeton, salon: d.salon_name, salonSlug: d.salon_slug, baslangic: d.starts_at, tz: d.salon_timezone });
+    } else {
+      randevuUnut(jeton);
+    }
+  }, [aktif, jeton, d.salon_name, d.salon_slug, d.starts_at, d.salon_timezone]);
+
   function iptalEt() {
     setHata(null);
     baslat(async () => {
@@ -43,7 +54,10 @@ export function RandevuYonet({
     setHata(null);
     baslat(async () => {
       const s = await randevuDegistir(jeton, yeni);
-      if (s.ok) return router.replace(`/randevu/${s.jeton}?degisti=1`);
+      if (s.ok) {
+        randevuUnut(jeton); // eski bağlantı geçersiz; yeni sayfa yenisini kaydeder
+        return router.replace(`/randevu/${s.jeton}?degisti=1`);
+      }
       setHata(hataMetni(s.hata));
       if (s.hata === "SLOT_TAKEN") {
         setAn(null);
@@ -59,7 +73,7 @@ export function RandevuYonet({
       {bildirim && !iptalMi && (
         <div role="status" className="rounded-xl border border-primary/30 bg-primary/5 p-4">
           {bildirim === "yeni" && <p className="font-medium">{metin.yonet.basarili}</p>}
-          <p className="text-sm">{bildirim === "yeni" ? metin.yonet.epostaGitti : metin.yonet.degisti}</p>
+          <p className="text-sm">{bildirim === "yeni" ? metin.yonet.cihazaKaydedildi : metin.yonet.degisti}</p>
         </div>
       )}
 

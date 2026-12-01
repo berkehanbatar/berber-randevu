@@ -4,6 +4,7 @@ import { metin } from "@/lib/metinler";
 import { randevuDetayGetir } from "@/lib/veri";
 import { simdiMs } from "@/lib/zaman";
 import { RandevuYonet } from "./randevu-yonet";
+import { RandevuUnut } from "./randevu-unut";
 
 export const metadata = { title: metin.yonet.baslik, robots: { index: false, follow: false } };
 
@@ -16,7 +17,14 @@ async function Icerik({
 }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   const d = await randevuDetayGetir(token);
-  if (!d) return <p>{metin.yonet.bulunamadi}</p>;
+  if (!d) {
+    return (
+      <>
+        <RandevuUnut jeton={token} />
+        <p>{metin.yonet.bulunamadi}</p>
+      </>
+    );
+  }
   return (
     <RandevuYonet
       jeton={token}
