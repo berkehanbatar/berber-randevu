@@ -6,7 +6,7 @@
 export const ONAY_SURUMU = "aydinlatma-okundu-2026-11-29";
 export const AYDINLATMA_SURUMU = "aydinlatma-2026-12-01";
 // Telefon randevusunda salonun müşteriyi sözlü bilgilendirdiğini onayladığı metnin sürümü
-export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-11-30";
+export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-12-01";
 export const ILETISIM_EPOSTA = "berkehanbtr@gmail.com";
 // Berber fotoğrafı onay kutusu + berber aydınlatma metni sürümü (barbers.photo_consent_version)
 export const FOTO_ONAY_SURUMU = "berber-foto-2026-11-29";
@@ -82,7 +82,7 @@ export const metin = {
     telefon: "Cep telefonu",
     telefonIpucu: "Örn. 0532 123 45 67",
     kisaAydinlatma:
-      "Ad soyad ve telefon bilgin yalnız randevun için kullanılır ve sadece bu salonla paylaşılır.",
+      "Ad soyad ve telefon bilgin yalnız randevun için kullanılır ve bu salonla paylaşılır. Barındırma ve güvenlik doğrulaması için hizmet sağlayıcılar kullanılır.",
     rizaOnay: "Kişisel verilerimin işlenmesine ilişkin aydınlatma metnini okudum.",
     aydinlatmaOkudum: "Aydınlatma metnini oku",
     gonder: "Randevuyu onayla",
@@ -233,7 +233,7 @@ export const metin = {
       // Sahip bu metni telefonda müşteriye okur; metin değişirse SOZLU_ONAY_SURUMU artırılır.
       sozluMetinBaslik: "Müşteriye okuyacağın kısa bilgilendirme:",
       sozluMetin:
-        "Randevun için yalnız adın Berber Randevu platformuna kaydedilir; salonumuz ve randevunu alacak berber bunu randevu panelinde görür. Veri Supabase (AB) üzerinde saklanır ve randevudan 2 yıl sonra anonimleştirilir. Ayrıntılar ve haklarına ilişkin başvuru yolu sitemizdeki aydınlatma metnindedir.",
+        "Randevun için adın ve verirsen telefon numaran Berber Randevu platformuna kaydedilir; salonumuz ve randevunu alacak berber bunları randevu panelinde görür. Veri Supabase (AB) üzerinde saklanır ve randevudan 2 yıl sonra anonimleştirilir. Ayrıntılar ve haklarına ilişkin başvuru yolu sitemizdeki aydınlatma metnindedir.",
       sozluOnay: "Yukarıdaki bilgilendirmeyi müşteriye okudum.",
       eklendi: "Randevu eklendi.",
       iptalEdildi: "Randevu iptal edildi.",
