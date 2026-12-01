@@ -1,0 +1,71 @@
+/* Aydınlatma sayfası çerçevesi (F10): yalnız tipografi. Metin ve sıra değişmez. Hareket yok. */
+.mk-kok .mk-ayd-sutun {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: calc(65ch + 2.5rem);
+  margin-inline: auto;
+  padding: 0.25rem 1.25rem 3rem;
+}
+.mk-kok .mk-ayd-baslik {
+  font-size: clamp(2rem, 9.5vw, 3rem);
+  text-transform: uppercase;
+}
+.mk-kok .mk-ayd-ayrac {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.5rem 0 0.75rem;
+}
+.mk-kok .mk-ayd-cizgi {
+  flex: 1;
+  height: 1px;
+  background: var(--mk-cizgi);
+}
+.mk-kok .mk-ayd-direk {
+  position: relative;
+  flex: none;
+  width: 4.5rem;
+  height: 0.9rem;
+}
+.mk-kok .mk-ayd-p {
+  max-width: 65ch;
+  margin: 0;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--mk-cizgi);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+.mk-kok .mk-ayd-etiket {
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mk-kok .mk-ayd-surum {
+  margin: 0;
+  color: var(--mk-soluk);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .mk-kok.mk-ayd {
+    background: #fff;
+    color: #000;
+  }
+  .mk-kok.mk-ayd::before,
+  .mk-kok .mk-ayd-ayrac,
+  .mk-kok .mk-geri {
+    display: none;
+  }
+  .mk-kok .mk-ayd-p,
+  .mk-kok .mk-ayd-baslik,
+  .mk-kok .mk-ayd-surum {
+    color: #000;
+  }
+}

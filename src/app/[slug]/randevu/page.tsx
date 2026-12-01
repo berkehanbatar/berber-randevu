@@ -1,10 +1,12 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { metin } from "@/lib/metinler";
 import { salonGetir } from "@/lib/veri";
 import { simdiMs } from "@/lib/zaman";
+import { MarkaKok } from "@/components/marka/marka-kok";
+import { SalonTabelasi } from "@/components/marka/tabela";
+import "@/components/marka/akis.css";
 import { RandevuAkisi } from "./randevu-akisi";
 
 async function AkisIcerik({
@@ -23,10 +25,20 @@ async function AkisIcerik({
   await connection();
   return (
     <>
-      <Link href={`/${veri.salon.slug}`} className="-ml-1 inline-flex min-h-11 items-center self-start px-1 text-sm text-muted-foreground hover:text-foreground">
-        ← {veri.salon.name}
-      </Link>
-      <h1>{metin.akis.baslik}</h1>
+      <SalonTabelasi boyut="serit" ad={veri.salon.name} slug={veri.salon.slug} geriHref={`/${veri.salon.slug}`} />
+      <div className="mk-akis">
+        <h1 className="sr-only">{metin.akis.baslik}</h1>
+        {/* JS kapalıyken akış çalışmaz: salonu arama satırı. */}
+        <noscript>
+          <p className="mk-bilgi">
+            {metin.akis.jsGerekli}{" "}
+            {veri.salon.phone ? (
+              <a href={`tel:${veri.salon.phone.replace(/\s/g, "")}`}>
+                {veri.salon.phone}
+              </a>
+            ) : null}
+          </p>
+        </noscript>
       <RandevuAkisi
         salon={veri.salon}
         kategoriler={veri.kategoriler}
@@ -39,16 +51,17 @@ async function AkisIcerik({
         ilkHizmetler={typeof hizmet === "string" ? hizmet.split(",").slice(0, 5) : null}
         turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "1x00000000000000000000AA"}
       />
+      </div>
     </>
   );
 }
 
 export default function RandevuSayfasi({ params, searchParams }: PageProps<"/[slug]/randevu">) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 p-6 pt-4">
-      <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
+    <MarkaKok sayfa="akis" className="flex w-full flex-1 flex-col">
+      <Suspense fallback={<p className="mk-soluk mk-akis">{metin.genel.yukleniyor}</p>}>
         <AkisIcerik params={params} searchParams={searchParams} />
       </Suspense>
-    </main>
+    </MarkaKok>
   );
 }

@@ -7,8 +7,18 @@ import { metin } from "@/lib/metinler";
 import { randevulariAl, randevulariDinle, randevulariEsitle, randevuUnut, type KayitliRandevu } from "@/lib/randevularim";
 import { tamTarih } from "@/lib/zaman";
 import { sonSecimSil } from "@/lib/son-secim";
+import { OkIkonu } from "@/components/marka/ikonlar";
+import "@/components/marka/kocan.css";
 
 const BOS: KayitliRandevu[] = [];
+
+// Dokunulan koçan randevu sayfasındaki bilet iskeletiyle aynı VT adını (`bilet`) alır → bilete morf eder.
+// Ad yalnız bu gezinme için; geri dönülünce koçanda kalmasın.
+function biletMorfu(e: React.MouseEvent<HTMLElement>) {
+  const el = e.currentTarget;
+  el.style.viewTransitionName = "bilet";
+  setTimeout(() => (el.style.viewTransitionName = ""), 1500);
+}
 
 // Bu cihazda alınmış yaklaşan randevular. salonSlug verilirse yalnız o salonunkiler.
 export function Randevularim({ salonSlug }: { salonSlug?: string }) {
@@ -29,22 +39,24 @@ export function Randevularim({ salonSlug }: { salonSlug?: string }) {
   const liste = salonSlug ? tum.filter((r) => r.salonSlug === salonSlug) : tum;
   if (!liste.length) return null;
   return (
-    <section aria-labelledby="randevularim" className="rounded-xl border border-vurgu/40 bg-vurgu-muted p-4">
-      <h2 id="randevularim" className="font-semibold">
+    <section aria-labelledby="randevularim" data-kocan-bolum className="mk-kocan-bolum">
+      <h2 id="randevularim" className="mk-kocan-baslik">
         {liste.length > 1 ? metin.randevularim.cogul : metin.randevularim.tekil}
       </h2>
-      <ul className="mt-2 flex flex-col gap-2">
+      <ul className="mk-kocan-liste">
         {liste.map((r) => (
-          <li key={r.jeton} className="flex flex-col items-end gap-1">
-            <Link
-              href={`/randevu/${r.jeton}`}
-              className="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-2 hover:border-foreground/30"
-            >
-              <span>
-                <span className="font-medium">{tamTarih(r.baslangic, r.tz)}</span>
-                {!salonSlug && <span className="text-muted-foreground"> · {r.salon}</span>}
+          <li key={r.jeton}>
+            <Link data-kocan href={`/randevu/${r.jeton}`} onClick={biletMorfu} className="mk-kocan">
+              <span className="mk-kocan-sol">
+                <span className="mk-kocan-metin">
+                  <span className="mk-kocan-tarih">{tamTarih(r.baslangic, r.tz)}</span>
+                  {!salonSlug && <span className="mk-kocan-salon">{r.salon}</span>}
+                </span>
               </span>
-              <span className="text-sm font-medium underline underline-offset-4">
+              <span className="mk-kocan-sag">
+                <span aria-hidden="true" data-kocan-ikon className="mk-kocan-ok">
+                  <OkIkonu />
+                </span>
                 {metin.randevularim.yonet}
               </span>
             </Link>
@@ -55,7 +67,7 @@ export function Randevularim({ salonSlug }: { salonSlug?: string }) {
                 randevuUnut(r.jeton);
                 sonSecimSil(r.salonSlug); // "tekrar al" seçimi de bu cihazdan silinir
               }}
-              className="min-h-10 px-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              className="mk-kocan-kaldir"
             >
               {metin.randevularim.kaldir}
             </button>

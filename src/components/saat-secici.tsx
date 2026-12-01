@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { bosSaatler } from "@/app/actions";
 import { metin, hataMetni } from "@/lib/metinler";
 import { gunAnahtari, gunEtiketi, gunListesi, saatEtiketi } from "@/lib/zaman";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { MarkaDugme } from "@/components/marka/marka-dugme";
+import "@/components/marka/saat.css";
 
 export function SaatSecici({
   hizmetIdleri,
@@ -48,7 +48,13 @@ export function SaatSecici({
     const g = secili ? gunAnahtari(new Date(secili), tz) : null;
     return g && gunler.includes(g) ? g : gunler[0];
   });
+  // Seçili gün zemini eski günden yeni güne kayar: aradaki fark --gun-kay olarak verilir,
+  // yeni zemin oradan 0'a kayar (marka-hareket.css). VT değil: zemin yazının altında kalmalı.
+  const serit = useRef<HTMLDivElement>(null);
   const gunSec = (g: string) => {
+    const eski = serit.current?.querySelector("[data-gun-isaret]")?.getBoundingClientRect().left;
+    const yeni = serit.current?.querySelector(`[data-gun="${g}"]`)?.getBoundingClientRect().left;
+    if (eski !== undefined && yeni !== undefined) serit.current!.style.setProperty("--gun-kay", `${eski - yeni}px`);
     setGun(g);
     onSec(null);
   };
@@ -78,28 +84,33 @@ export function SaatSecici({
   }, [anahtar, hizmetAnahtari, gun, berberId]);
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Gün şeridi: yana kaydırılır; kenarlarda solma, kaydırma çubuğu gizli. */}
-      <div
-        className="kaydirma-gizli -mx-6 flex snap-x scroll-px-6 gap-2 overflow-x-auto px-6 pb-1 [mask-image:linear-gradient(to_right,transparent,black_1.5rem,black_calc(100%-1.5rem),transparent)]"
-        aria-label={metin.akis.adimSaat}
-      >
+    <div data-saat-secici className="mk-saat-secici">
+      {/* Gün şeridi: yana kaydırılır; kaydırma çubuğu gizli. */}
+      <div ref={serit} className="mk-gun-serit" aria-label={metin.akis.adimSaat}>
         {gunler.map((g) => {
           const e = gunEtiketi(g);
+          const [gunNo, ay] = e.tarih.split(" ");
           const aktif = g === gun;
           return (
             <button
               key={g}
               type="button"
+              data-gun={g}
               aria-pressed={aktif}
+              aria-label={`${e.gun} ${e.tarih}`}
               onClick={() => gunSec(g)}
-              className={cn(
-                "flex min-h-14 min-w-16 shrink-0 snap-start flex-col items-center justify-center rounded-lg border px-3 py-1.5 text-sm transition-colors",
-                aktif ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted",
-              )}
+              className="mk-gun"
             >
-              <span className="text-xs">{e.gun}</span>
-              <span className="font-semibold">{e.tarih}</span>
+              {aktif && <span data-gun-isaret aria-hidden="true" className="mk-gun-isaret" />}
+              <span aria-hidden="true" className="mk-gun-kisa">
+                {e.gun}
+              </span>
+              <span aria-hidden="true" className="mk-gun-no">
+                {gunNo}
+              </span>
+              <span aria-hidden="true" className="mk-gun-ay">
+                {ay}
+              </span>
             </button>
           );
         })}
@@ -107,49 +118,60 @@ export function SaatSecici({
 
       <div aria-live="polite" aria-busy={durum.tur === "yukleniyor"}>
         {durum.tur === "yukleniyor" && (
-          // İskelet: saatlerin geleceği yeri tutar, sayfa zıplamaz.
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" aria-hidden>
+          // İskelet: saatlerin geleceği yeri tutar, sayfa zıplamaz (8 hap).
+          <div className="mk-saat-izgara" aria-hidden>
             {Array.from({ length: 8 }, (_, i) => (
-              <span key={i} className="h-11 animate-pulse rounded-full bg-muted" />
+              <span key={i} data-saat-iskelet className="mk-saat mk-saat--iskelet">
+                <span className="mk-saat-iskelet-serit" />
+              </span>
             ))}
             <span className="sr-only">{metin.genel.yukleniyor}</span>
           </div>
         )}
-        {durum.tur === "hata" && <p role="alert" className="text-destructive">{durum.mesaj}</p>}
+        {durum.tur === "hata" && (
+          <p role="alert" className="mk-hata">
+            {durum.mesaj}
+          </p>
+        )}
         {/* Hiç boş saat yoksa (gün kapalı ya da tamamen dolu) sonraki güne yönlendir. */}
         {durum.tur === "hazir" && !bosVar && (
-          <div className="mb-3 flex flex-col items-start gap-3 rounded-xl border border-dashed p-4">
-            <p className="text-muted-foreground">
-              {durum.saatler.length ? metin.akis.gunDolu : metin.akis.saatYok}
-            </p>
+          <div data-saat-bos className="mk-saat-bos">
+            <p className="mk-soluk">{durum.saatler.length ? metin.akis.gunDolu : metin.akis.saatYok}</p>
             {sonrakiGun && (
-              <Button variant="outline" size="sm" onClick={() => gunSec(sonrakiGun)}>
+              <button type="button" className="mk-saat-sonraki" onClick={() => gunSec(sonrakiGun)}>
                 {metin.akis.sonrakiGun}
-              </Button>
+              </button>
             )}
           </div>
         )}
         {durum.tur === "hazir" && durum.saatler.length > 0 && (
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-            {durum.saatler.map(({ an: s, bos }) => {
+          <div
+            className="mk-saat-izgara"
+            // Dokunma noktası: seçilen saatin pirinç dolgusu buradan yayılır (--dx/--dy, marka-hareket.css).
+            onPointerDown={(e) => {
+              const b = (e.target as Element).closest<HTMLElement>("[data-saat]");
+              if (!b) return;
+              const k = b.getBoundingClientRect();
+              b.style.setProperty("--dx", `${e.clientX - k.left}px`);
+              b.style.setProperty("--dy", `${e.clientY - k.top}px`);
+            }}
+          >
+            {durum.saatler.map(({ an: s, bos }, i) => {
               const isaretli = s === secili || s === aday;
               return (
                 <button
                   key={s}
                   type="button"
+                  data-saat={s}
+                  data-dolu={bos ? undefined : "1"}
+                  data-secili={bos && isaretli ? "1" : undefined}
                   aria-pressed={bos ? s === secili : undefined}
                   disabled={!bos}
                   onClick={() => sec(s)}
                   // Dolu saat: üstü çizili, zeminsiz, seçilemez; ekran okuyucu "dolu" der.
                   aria-label={bos ? undefined : metin.akis.saatDolu(saatEtiketi(s, tz))}
-                  className={cn(
-                    "min-h-11 rounded-full border text-sm font-medium tabular-nums transition-colors",
-                    !bos
-                      ? "cursor-not-allowed border-dashed bg-transparent text-muted-foreground line-through decoration-1"
-                      : isaretli
-                        ? "border-vurgu bg-vurgu text-vurgu-foreground"
-                        : "bg-card hover:border-foreground/40 hover:bg-muted",
-                  )}
+                  className="mk-saat"
+                  style={{ "--i": i } as CSSProperties}
                 >
                   {saatEtiketi(s, tz)}
                 </button>
@@ -161,30 +183,41 @@ export function SaatSecici({
 
       <dialog
         ref={pencere}
+        data-saat-pencere
         onClose={() => setAday(null)}
         // Karartılmış alana dokununca kapanır.
         onClick={(e) => {
           if (e.target === e.currentTarget) pencere.current?.close();
         }}
         aria-labelledby="saat-onay-baslik"
-        className="m-auto w-[min(22rem,calc(100%-2rem))] rounded-xl border bg-card p-5 text-card-foreground shadow-xl backdrop:bg-black/50"
+        className="mk-saat-pencere"
       >
-        <h2 id="saat-onay-baslik">{metin.akis.saatOnayBaslik}</h2>
+        <h2 id="saat-onay-baslik" className="mk-saat-pencere-baslik">
+          {metin.akis.saatOnayBaslik}
+        </h2>
         {aday && (
-          <p className="mt-2 text-lg font-semibold tabular-nums">
+          <p className="mk-saat-pencere-ozet">
             {(() => {
               const e = gunEtiketi(gun);
-              return `${e.tarih} ${e.gun}, ${saatEtiketi(aday, tz)}`;
+              return (
+                <>
+                  <span className="mk-saat-pencere-gun">
+                    {e.tarih} {e.gun}
+                  </span>
+                  <span className="sr-only">, </span>
+                  <span className="mk-saat-pencere-buyuk">{saatEtiketi(aday, tz)}</span>
+                </>
+              );
             })()}
           </p>
         )}
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="outline" onClick={() => pencere.current?.close()}>
-            {metin.akis.hayir}
-          </Button>
-          <Button onClick={onayla} autoFocus>
+        <div className="mk-saat-pencere-eylem">
+          <MarkaDugme onClick={onayla} autoFocus>
             {metin.akis.onayliyorum}
-          </Button>
+          </MarkaDugme>
+          <button type="button" className="mk-hayalet" onClick={() => pencere.current?.close()}>
+            {metin.akis.hayir}
+          </button>
         </div>
       </dialog>
     </div>

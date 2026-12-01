@@ -1,0 +1,267 @@
+/* Saat adımı (F7): SaatSecici hem akışta hem randevu sayfasının "saati değiştir" modunda.
+   MOBİL ÖNCELİKLİ. Statik stil: @keyframes / animasyon YOK (hareket marka-hareket.css, Agent B). */
+
+.mk-kok .mk-saat-secici {
+  --st-kart: var(--mk-kart, #fbfbf9);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.mk-kok .mk-saat-secici .mk-hata {
+  margin: 0;
+  color: var(--destructive);
+  font-weight: 500;
+}
+
+/* ---------- Gün şeridi ---------- */
+.mk-kok .mk-gun-serit {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline: -1.25rem;
+  padding: 0.125rem 1.25rem 0.375rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1.25rem;
+  scrollbar-width: none;
+}
+.mk-kok .mk-gun-serit::-webkit-scrollbar {
+  display: none;
+}
+.mk-kok .mk-gun {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.25rem;
+  min-height: 5.25rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--mk-cizgi-guclu);
+  border-radius: 1rem;
+  background: var(--st-kart);
+  color: var(--mk-murekkep);
+  font: inherit;
+  line-height: 1.1;
+  scroll-snap-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mk-kok .mk-gun:active {
+  scale: 0.97;
+}
+.mk-kok .mk-gun-kisa {
+  font-family: var(--font-serif-italik), Georgia, serif;
+  font-style: italic;
+  font-size: 0.9375rem;
+  color: var(--mk-soluk);
+}
+.mk-kok .mk-gun-no {
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.mk-kok .mk-gun-ay {
+  font-size: 0.75rem;
+  color: var(--mk-soluk);
+}
+/* Seçili gün: pirinç dolgu zemini ayrı katman (işaret morfu için tek öğe) */
+.mk-kok .mk-gun-isaret {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--mk-pirinc);
+}
+.mk-kok .mk-gun[aria-pressed="true"] {
+  border-color: var(--mk-pirinc);
+  color: #fff;
+}
+.mk-kok .mk-gun[aria-pressed="true"] .mk-gun-kisa,
+.mk-kok .mk-gun[aria-pressed="true"] .mk-gun-ay {
+  color: rgb(255 255 255 / 0.85);
+}
+.dark .mk-kok .mk-gun[aria-pressed="true"] {
+  color: #12161b;
+}
+.dark .mk-kok .mk-gun[aria-pressed="true"] .mk-gun-kisa,
+.dark .mk-kok .mk-gun[aria-pressed="true"] .mk-gun-ay {
+  color: rgb(18 22 27 / 0.8);
+}
+
+/* ---------- Saat hapları ---------- */
+.mk-kok .mk-saat-izgara {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+@media (min-width: 640px) {
+  .mk-kok .mk-saat-izgara {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.mk-kok .mk-saat {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.25rem;
+  border: 1px solid var(--mk-cizgi-guclu);
+  border-radius: 999px;
+  background: var(--st-kart);
+  color: var(--mk-murekkep);
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-weight: 600;
+  font-stretch: 85%;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mk-kok .mk-saat:active {
+  scale: 0.97;
+}
+@media (hover: hover) {
+  .mk-kok .mk-saat:hover:not(:disabled) {
+    border-color: var(--mk-pirinc);
+  }
+}
+/* Seçili: pirinç dolgu, etiket açık/koyu (dokunma noktasından dolum hareketi B'nin) */
+.mk-kok .mk-saat[aria-pressed="true"],
+.mk-kok .mk-saat[data-secili] {
+  border-color: var(--mk-pirinc);
+  background: var(--mk-pirinc);
+  color: #fff;
+}
+.dark .mk-kok .mk-saat[aria-pressed="true"],
+.dark .mk-kok .mk-saat[data-secili] {
+  color: #12161b;
+}
+/* Dolu: kesik kenar, zeminsiz, üstü çizili ve nötr (KALIR) */
+.mk-kok .mk-saat[data-dolu] {
+  border-style: dashed;
+  background: transparent;
+  color: var(--mk-soluk);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+/* İskelet: içinde çapraz direk şeridi (süzülmesi B'nin) */
+.mk-kok .mk-saat--iskelet {
+  overflow: clip;
+  border-color: var(--mk-cizgi);
+  background: var(--mk-cizgi);
+  cursor: default;
+}
+.mk-kok .mk-saat-iskelet-serit {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-35deg, var(--mk-pirinc) 0 6px, transparent 6px 12px);
+  opacity: 0.18;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 50%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 50%, transparent);
+}
+
+/* Boş gün */
+.mk-kok .mk-saat-bos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 1rem;
+  border: 1px dashed var(--mk-cizgi-guclu);
+  border-radius: 1rem;
+}
+.mk-kok .mk-saat-bos p {
+  margin: 0;
+}
+.mk-kok .mk-saat-sonraki {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.5rem 1.125rem;
+  border: 1px solid var(--mk-pirinc);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mk-murekkep);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Onay penceresi: mobilde alt sayfa, masaüstünde ortada ---------- */
+.mk-kok .mk-saat-pencere {
+  width: 100%;
+  max-width: 100%;
+  margin: auto 0 0;
+  padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+  border: 0;
+  border-top: 2px solid var(--mk-pirinc);
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--st-kart, #fbfbf9);
+  color: var(--mk-murekkep);
+}
+.mk-kok .mk-saat-pencere::backdrop {
+  background: rgb(10 14 18 / 0.6);
+}
+@media (min-width: 640px) {
+  .mk-kok .mk-saat-pencere {
+    width: min(26rem, calc(100% - 2rem));
+    margin: auto;
+    border: 1px solid var(--mk-cizgi-guclu);
+    border-top: 2px solid var(--mk-pirinc);
+    border-radius: 1.5rem;
+  }
+}
+.mk-kok .mk-saat-pencere-baslik {
+  margin: 0;
+  font-family: var(--font-serif-italik), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-stretch: normal;
+  font-size: 1.625rem;
+  line-height: 1.15;
+  letter-spacing: 0;
+  color: var(--mk-pirinc);
+}
+.mk-kok .mk-saat-pencere-ozet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0.75rem 0 1.5rem;
+}
+.mk-kok .mk-saat-pencere-gun {
+  color: var(--mk-soluk);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.mk-kok .mk-saat-pencere-buyuk {
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 3.5rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.mk-kok .mk-saat-pencere-eylem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.mk-kok .mk-hayalet {
+  min-height: 3rem;
+  border: 0;
+  background: none;
+  color: var(--mk-soluk);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}

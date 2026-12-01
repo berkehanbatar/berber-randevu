@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, ViewTransition, type CSSProperties } from "react";
 import { metin } from "@/lib/metinler";
 import { BerberDiregi } from "@/components/anasayfa/berber-diregi";
 import { RandevuDugmesi } from "@/components/anasayfa/randevu-dugmesi";
@@ -86,7 +86,10 @@ export function SalonListesiFiltreli({ salonlar }: { salonlar: SalonOzet[] }) {
                 )}
                 <h3 className="as-panel-ad">
                   <Link href={`/${s.slug}`} className="as-panel-ad-bag">
-                    {s.name}
+                    {/* `salon-ad-{slug}`: salon tabelasının adına morf eder (marka-hareket.css). */}
+                    <ViewTransition name={`salon-ad-${s.slug}`} share="ad-morf" default="none">
+                      <span>{s.name}</span>
+                    </ViewTransition>
                   </Link>
                 </h3>
                 {s.address ? <p className="as-panel-adres">{s.address}</p> : null}

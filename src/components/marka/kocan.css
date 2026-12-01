@@ -1,0 +1,146 @@
+/* Koçanlar (F9): "Yaklaşan randevun" ve "Tekrar al". Ana sayfa (.as-kok) ve alt sayfalarda (.mk-kok) ortak,
+   kendi kendine yeten: kâğıt iki temada açık, çentikler maske ile gerçekten oyulur (zemin rengine bağlı değil).
+   Statik stil: @keyframes / animasyon YOK (hareket B'nin). */
+
+.mk-kocan-bolum {
+  --kc-pirinc: var(--mk-pirinc, var(--as-pirinc, #9a6b1f));
+  --kc-soluk: var(--mk-soluk, var(--as-soluk, #565c65));
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.mk-kocan-baslik {
+  margin: 0;
+  font-family: var(--font-serif-italik), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-stretch: normal;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: 0;
+  color: var(--kc-pirinc);
+}
+.mk-kocan-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-kocan-liste > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.125rem;
+}
+
+.mk-kocan {
+  --st: 6.5rem; /* sağ koçan genişliği */
+  --b-kagit: #f6f6f3;
+  --mk-kart: #f6f6f3;
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-height: 4.75rem;
+  border-radius: 0.875rem;
+  background: var(--b-kagit);
+  box-shadow: inset 0 0 0 1px rgb(28 39 51 / 0.18);
+  color: #1c2733;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  /* Kesik çizginin alt ve üst ucunda yarım daire çentik */
+  -webkit-mask:
+    radial-gradient(circle 0.5rem at calc(100% - var(--st)) 0, #0000 97%, #000),
+    radial-gradient(circle 0.5rem at calc(100% - var(--st)) 100%, #0000 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 0.5rem at calc(100% - var(--st)) 0, #0000 97%, #000),
+    radial-gradient(circle 0.5rem at calc(100% - var(--st)) 100%, #0000 97%, #000);
+  mask-composite: intersect;
+}
+.mk-kocan:active {
+  scale: 0.98;
+}
+.mk-kocan:focus-visible {
+  outline: 2px solid #9a6b1f;
+  outline-offset: -4px;
+}
+.mk-kocan::after {
+  content: "";
+  position: absolute;
+  top: 0.75rem;
+  bottom: 0.75rem;
+  right: var(--st);
+  border-left: 1.5px dashed rgb(28 39 51 / 0.35);
+  pointer-events: none;
+}
+.mk-kocan-sol {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+}
+.mk-kocan-metin {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.mk-kocan-tarih {
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-weight: 700;
+  font-stretch: 75%;
+  font-size: 1.1875rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.mk-kocan-salon {
+  color: #565c65;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.mk-kocan-sag {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  width: var(--st);
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  color: #7a5313;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.mk-kocan-ok {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #e2b867;
+  color: #1c2733;
+}
+.mk-kocan-ok svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+}
+.mk-kocan-kaldir {
+  min-height: 2.5rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--kc-soluk);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}

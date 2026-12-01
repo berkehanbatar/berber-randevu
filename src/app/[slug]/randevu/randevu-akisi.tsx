@@ -2,57 +2,76 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  addTransitionType,
+  startTransition,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  ViewTransition,
+  type CSSProperties,
+} from "react";
 import { randevuAl } from "@/app/actions";
 import { metin, hataMetni } from "@/lib/metinler";
-import { BerberAvatar } from "@/components/berber-avatar";
 import { GuvenSatiri } from "@/components/guven-satiri";
 import { BALONCUK_DK } from "@/lib/saatler";
 import type { Berber, Hizmet, Kategori, Salon } from "@/lib/veri";
 import { EN_COK_HIZMET, aralik, uygunBerberler, type Fiyat } from "@/lib/fiyat";
-import { fiyatEtiketi, tamTarih, telefonuNormalle } from "@/lib/zaman";
+import { fiyatEtiketi, saatEtiketi, telefonuNormalle } from "@/lib/zaman";
 import { cakismaHaritasi, type Cakisma } from "@/lib/cakisma";
 import { gecerliSecim } from "@/lib/son-secim";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SaatSecici } from "@/components/saat-secici";
 import { Turnstile } from "@/components/turnstile";
+import { MarkaDugme } from "@/components/marka/marka-dugme";
+import { BerberDiregi } from "@/components/marka/berber-diregi";
+import { HalkaliAvatar } from "@/components/marka/berber-karti";
+import { Bilet } from "@/components/marka/bilet";
+import "@/components/marka/akis.css";
 
 type Adim = 1 | 2 | 3 | 4;
 const FARK_ETMEZ = "fark-etmez";
+// Adım içeriğinin VT sınıfı: yalnız yön türü taşıyan geçişlerde kayar (marka-hareket.css).
+type Yon = "adim-ileri" | "adim-geri";
+const YON = { "adim-ileri": "adim-ileri", "adim-geri": "adim-geri", default: "none" };
 
 function Secenek({
   secili,
   kilitli = false,
+  tur = "satir",
   onClick,
   children,
 }: {
   secili: boolean;
   kilitli?: boolean;
+  tur?: "satir" | "liste";
   onClick: () => void;
   children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
+      data-secenek
+      data-kilitli={kilitli ? "1" : undefined}
       aria-pressed={secili}
       disabled={kilitli}
       onClick={onClick}
-      className={cn(
-        "flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border p-4 text-left transition-colors",
-        secili
-          ? "border-vurgu bg-vurgu-muted ring-1 ring-vurgu"
-          : kilitli
-            ? "cursor-not-allowed border-dashed bg-transparent text-muted-foreground"
-            : "bg-card hover:border-foreground/30 hover:bg-muted",
-      )}
+      className={cn("mk-secenek", tur === "liste" ? "mk-secenek--liste" : "mk-secenek--satir")}
     >
       {children}
     </button>
   );
+}
+
+// Biletteki gün/tarih/saat metinleri salon saat diliminde.
+function biletTarihi(iso: string, tz: string) {
+  const f = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("tr-TR", { timeZone: tz, ...o }).format(new Date(iso));
+  return { gun: f({ weekday: "long" }), tarih: f({ day: "numeric", month: "long" }), saat: saatEtiketi(iso, tz) };
 }
 
 function fiyatMetni(a: { en: number; enCok: number } | null) {
@@ -121,6 +140,17 @@ export function RandevuAkisi({
     }
     baslik.current?.focus();
   }, [adim]);
+  // Adım değişimi yön türüyle bir transition içinde (VT kayması). Başlık ekranın üstünde kaldıysa
+  // önce anında oraya kaydırılır; kayma VT görüntüsünü bozmasın.
+  const adimaGit = (yeni: Adim | ((a: Adim) => Adim), yon: Yon, once?: () => void) => {
+    const ust = baslik.current?.getBoundingClientRect().top ?? 0;
+    if (ust < 0) window.scrollTo({ top: window.scrollY + ust - 16, behavior: "instant" });
+    startTransition(() => {
+      addTransitionType(yon);
+      once?.();
+      setAdim(yeni);
+    });
+  };
 
   const uygun = uygunBerberler(berberler, fiyatlar, secilen);
   const berberId = berberSecim === FARK_ETMEZ ? null : berberSecim;
@@ -141,13 +171,13 @@ export function RandevuAkisi({
     );
   // En az bir hizmete fiyat girmiş berberler
   const hizmetVerenler = berberler.filter((b) => fiyatlar.some((f) => f.barber_id === b.id));
-  const berberSec = (id: string) => {
-    setBilgi(id !== berberSecim && secilen.length ? metin.akis.secimSifirlandi : null);
-    if (id !== berberSecim) setSecilen([]);
-    setBerberSecim(id);
-    setAn(null);
-    setAdim(2);
-  };
+  const berberSec = (id: string) =>
+    adimaGit(2, "adim-ileri", () => {
+      setBilgi(id !== berberSecim && secilen.length ? metin.akis.secimSifirlandi : null);
+      if (id !== berberSecim) setSecilen([]);
+      setBerberSecim(id);
+      setAn(null);
+    });
   // Seçili bir hizmetle çakışan hizmet kilitlenir; neden kilitli olduğu adıyla gösterilir.
   const harita = cakismaHaritasi(cakismalar);
   const kilitleyen = (id: string) => {
@@ -196,303 +226,344 @@ export function RandevuAkisi({
       setJeton(null);
       setTurnstileAnahtar((k) => k + 1);
       if (s.hata === "SLOT_TAKEN") {
-        setAn(null);
-        setSaatYenile((k) => k + 1);
-        setAdim(3);
+        startTransition(() => {
+          addTransitionType("adim-geri");
+          setAn(null);
+          setSaatYenile((k) => k + 1);
+          setAdim(3);
+        });
       }
     });
   }
 
   const adimlar = [metin.akis.adimBerber, metin.akis.adimHizmet, metin.akis.adimSaat, metin.akis.adimBilgi];
+  const secimHizmetleri = hizmetler.filter((h) => secilen.includes(h.id));
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <ol className="flex gap-1" aria-label={metin.akis.adimlar}>
+      <div className="mk-akis-ust">
+        {/* İlerleme direği: dolu kısım --ilerleme ile kırpılır; gerçek semantik aşağıdaki ol'dadır. */}
+        <div
+          data-akis-ilerleme
+          aria-hidden="true"
+          style={{ "--ilerleme": adim / adimlar.length } as CSSProperties}
+          className="mk-ilerleme"
+        >
+          <div className="mk-ilerleme-taban">
+            <BerberDiregi boyut="yatay" isik={false} className="mk-ilerleme-direk" />
+          </div>
+          <div className="mk-ilerleme-dolu">
+            <BerberDiregi boyut="yatay" isik={false} className="mk-ilerleme-direk" />
+          </div>
+        </div>
+        <ol className="sr-only" aria-label={metin.akis.adimlar}>
           {adimlar.map((a, i) => (
-            <li
-              key={a}
-              aria-current={adim === i + 1 ? "step" : undefined}
-              className={cn(
-                "h-1.5 flex-1 rounded-full transition-colors",
-                i + 1 === adim ? "bg-vurgu" : i + 1 < adim ? "bg-primary" : "bg-border",
-              )}
-            >
-              <span className="sr-only">{a}</span>
+            <li key={a} aria-current={adim === i + 1 ? "step" : undefined}>
+              {a}
             </li>
           ))}
         </ol>
-        <div className="flex min-h-11 items-center justify-between gap-3">
-          <h2 ref={baslik} tabIndex={-1} className="outline-none">
-            {adimlar[adim - 1]}
-          </h2>
-          <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-            {metin.akis.adimSayac(adim, adimlar.length)}
-          </span>
+        <div className="mk-akis-satir">
+          {adim > 1 ? (
+            <button
+              type="button"
+              className="mk-geri"
+              onClick={() =>
+                adimaGit((a) => (a - 1) as Adim, "adim-geri", () => {
+                  setHata(null);
+                  setBilgi(null);
+                })
+              }
+            >
+              ← {metin.genel.geri}
+            </button>
+          ) : (
+            <span />
+          )}
+          <span className="mk-adim-sayac">{metin.akis.adimSayac(adim, adimlar.length)}</span>
         </div>
-        {adim > 1 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-ml-3 self-start text-muted-foreground"
-            onClick={() => {
-              setHata(null);
-              setBilgi(null);
-              setAdim((a) => (a - 1) as Adim);
-            }}
-          >
-            ← {metin.genel.geri}
-          </Button>
+        <h2 ref={baslik} tabIndex={-1} className="mk-baslik mk-adim-baslik">
+          {adimlar[adim - 1]} <span className="mk-serif">{metin.akis.adimSerif[adim - 1]}</span>
+        </h2>
+
+        {/* Seçim şeridi ("bilet taslağı"): seçtikçe birikir. Yalnız gösterim. */}
+        {adim > 1 && adim < 4 && berberAdi && (
+          <ul data-secim-serit aria-label={metin.akis.ozet} className="mk-secim-serit">
+            <li data-secim-oge className="mk-secim-cip">
+              {secilenBerber ? (
+                <HalkaliAvatar ad={secilenBerber.name} yol={secilenBerber.photo_path} boyut={28} id={secilenBerber.id} />
+              ) : null}
+              {berberAdi}
+            </li>
+            {adim === 3 &&
+              secimHizmetleri.map((h) => (
+                <li key={h.id} data-secim-oge className="mk-secim-cip">
+                  {h.name}
+                </li>
+              ))}
+          </ul>
         )}
       </div>
 
-      {adim === 2 && (
-        <div className="flex flex-col gap-5">
-          {bilgi && (
-            <p role="status" className="rounded-lg bg-vurgu-muted px-3 py-2 text-sm">
-              {bilgi}
-            </p>
-          )}
-          {kategoriler.map((k) => {
-            const liste = hizmetler.filter((h) => h.category_id === k.id && hizmetFiyati(h.id));
-            if (!liste.length) return null;
-            return (
-              <section key={k.id} className="flex flex-col gap-2">
-                <h3 className="text-sm text-muted-foreground">{k.name}</h3>
-                {liste.map((h) => {
-                  const secili = secilen.includes(h.id);
-                  const engel = secili ? undefined : kilitleyen(h.id);
-                  return (
-                    <Secenek key={h.id} secili={secili} kilitli={!!engel} onClick={() => sec(h.id)}>
-                      <span className="flex items-center gap-3">
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "flex size-5 shrink-0 items-center justify-center rounded border border-input text-xs",
-                            secili && "border-vurgu bg-vurgu text-vurgu-foreground",
-                          )}
-                        >
-                          {secili && "✓"}
-                        </span>
-                        <span>
-                          <span className="font-medium">{h.name}</span>
-                          {engel && (
-                            <span className="block text-xs text-muted-foreground">{metin.akis.birlikteOlmaz(engel)}</span>
-                          )}
-                        </span>
-                      </span>
-                      <span className="shrink-0 font-semibold tabular-nums">{hizmetFiyati(h.id)}</span>
-                    </Secenek>
-                  );
-                })}
-              </section>
-            );
-          })}
-          <div className="sticky bottom-0 -mx-6 flex flex-col gap-2 border-t bg-background/95 px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_-6px_rgb(0_0_0/0.12)] backdrop-blur">
-            {secilen.length > 0 && (
-              <ul className="flex flex-wrap gap-1.5" aria-label={metin.akis.ozet}>
-                {hizmetler
-                  .filter((h) => secilen.includes(h.id))
-                  .map((h) => (
-                    <li key={h.id}>
-                      <button
-                        type="button"
-                        onClick={() => sec(h.id)}
-                        aria-label={metin.akis.kaldir(h.name)}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-vurgu/50 bg-vurgu-muted py-1 pl-3 pr-2.5 text-sm hover:border-vurgu"
-                      >
-                        {h.name}
-                        <span aria-hidden className="text-muted-foreground">
-                          ✕
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            )}
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex flex-col text-sm text-muted-foreground">
-                {secilen.length > 0 && fiyatOzet && (
-                  <span className="text-base font-semibold text-foreground">
-                    {metin.akis.toplam} · {metin.akis.sure(BALONCUK_DK)}: {fiyatOzet}
-                  </span>
-                )}
-                {secilen.length > 0 && !fiyatOzet ? (
-                  <span className="text-destructive">{metin.akis.uygunBerberYok}</span>
-                ) : (
-                  (!secilen.length || secilen.length >= EN_COK_HIZMET) && (
-                    <span>{secilen.length ? metin.akis.enCokHizmet : metin.akis.hizmetSecIpucu}</span>
-                  )
-                )}
-              </span>
-              <Button size="lg" disabled={!secilen.length || !fiyatOzet} onClick={() => setAdim(3)}>
-                {metin.genel.devam}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {adim === 1 && (
-        <div className="flex flex-col gap-2">
-          <Secenek secili={berberSecim === FARK_ETMEZ} onClick={() => berberSec(FARK_ETMEZ)}>
-            <span>
-              <span className="font-medium">{metin.akis.farkEtmez}</span>
-              <span className="block text-sm text-muted-foreground">{metin.akis.farkEtmezAciklama}</span>
-            </span>
-          </Secenek>
-          {hizmetVerenler.map((b) => (
-            <Secenek key={b.id} secili={berberSecim === b.id} onClick={() => berberSec(b.id)}>
-              <span className="flex items-center gap-3">
-                <BerberAvatar ad={b.name} yol={b.photo_path} boyut={44} />
-                <span>
-                  <span className="font-medium">{b.name}</span>
-                  {b.title && <span className="block text-sm text-muted-foreground">{b.title}</span>}
-                </span>
-              </span>
-            </Secenek>
-          ))}
-          <GuvenSatiri className="mt-2" />
-        </div>
-      )}
-
-      {adim === 3 && secilen.length > 0 && (
-        <>
-          <SaatSecici
-            hizmetIdleri={secilen}
-            berberId={berberId}
-            tz={salon.timezone}
-            ufukGun={salon.booking_horizon_days}
-            simdi={simdi}
-            secili={an}
-            onSec={setAn}
-            yenile={saatYenile}
-            onOnay={() => {
-              setHata(null);
-              setAdim(4);
-            }}
-          />
-          {hata && (
-            <p role="alert" className="text-destructive">
-              {hata}
-            </p>
-          )}
-        </>
-      )}
-
-      {adim === 4 && secilen.length > 0 && an && (
-        <form onSubmit={gonder} noValidate className="flex flex-col gap-4">
-          {/* Özet: müşterinin göndermeden önce kontrol ettiği her şey tek kartta. */}
-          <section aria-label={metin.akis.ozet} className="rounded-xl border bg-card p-4">
-            <p className="text-lg font-semibold">{tamTarih(an, salon.timezone)}</p>
-            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-              <dt className="text-muted-foreground">{metin.akis.hizmet}</dt>
-              <dd>{hizmetAdlari}</dd>
-              <dt className="text-muted-foreground">{metin.akis.berber}</dt>
-              <dd>{berberAdi}</dd>
-              <dt className="text-muted-foreground">{metin.akis.sureEtiketi}</dt>
-              <dd>{metin.akis.sure(BALONCUK_DK)}</dd>
-              <dt className="text-muted-foreground">{metin.akis.fiyat}</dt>
-              <dd>
-                <span className="font-semibold">{fiyatOzet}</span>
-                {berberSecim === FARK_ETMEZ && (
-                  <span className="block text-muted-foreground">{metin.akis.fiyatNotu}</span>
-                )}
-              </dd>
-            </dl>
-          </section>
-
-          <p className="text-sm text-muted-foreground">
-            {metin.akis.kisaAydinlatma}{" "}
-            <Link href="/aydinlatma" target="_blank" className="underline">
-              {metin.genel.aydinlatmaLink}
-            </Link>
-          </p>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ad">{metin.akis.ad}</Label>
-            <Input
-              id="ad"
-              autoComplete="name"
-              required
-              maxLength={100}
-              value={ad}
-              aria-invalid={denendi && !adGecerli}
-              aria-describedby={denendi && !adGecerli ? "ad-hata" : undefined}
-              onChange={(e) => setAd(e.target.value)}
-            />
-            {denendi && !adGecerli && (
-              <p id="ad-hata" className="text-sm text-destructive">
-                {metin.akis.adHata}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="telefon">{metin.akis.telefon}</Label>
-            <Input
-              id="telefon"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              required
-              maxLength={20}
-              placeholder={metin.akis.telefonIpucu}
-              value={telefon}
-              aria-invalid={telefonHatali}
-              aria-describedby={telefonHatali ? "telefon-hata" : undefined}
-              onBlur={() => setTelefonDokunuldu(true)}
-              onChange={(e) => setTelefon(e.target.value)}
-            />
-            {telefonHatali && (
-              <p id="telefon-hata" className="text-sm text-destructive">
-                {metin.akis.telefonHata}
-              </p>
-            )}
-          </div>
-
-          <div className="flex items-start gap-3">
-            <Checkbox
-              id="riza"
-              checked={riza}
-              onCheckedChange={(v) => setRiza(v === true)}
-              aria-invalid={denendi && !riza}
-              aria-describedby={denendi && !riza ? "riza-hata" : undefined}
-              className="mt-0.5"
-            />
-            <div className="text-sm leading-snug">
-              <Label htmlFor="riza" className="inline font-normal">
-                {metin.akis.rizaOnay}
-              </Label>{" "}
-              <Link href="/aydinlatma" target="_blank" className="underline">
-                {metin.akis.aydinlatmaOkudum}
-              </Link>
-              {denendi && !riza && (
-                <p id="riza-hata" className="mt-1 text-destructive">
-                  {metin.hata.CONSENT_REQUIRED}
+      <ViewTransition key={adim} enter={YON} exit={YON} default="none">
+        <div data-adim-icerik={adim} className="mk-adim">
+          {adim === 2 && (
+            <div className="flex flex-col gap-5">
+              {bilgi && (
+                <p role="status" className="mk-bilgi">
+                  {bilgi}
                 </p>
               )}
+              {kategoriler.map((k) => {
+                const liste = hizmetler.filter((h) => h.category_id === k.id && hizmetFiyati(h.id));
+                if (!liste.length) return null;
+                return (
+                  <section key={k.id} className="mk-liste-grup">
+                    <h3 className="mk-liste-baslik mk-serif">{k.name}</h3>
+                    <div className="mk-liste">
+                      {liste.map((h) => {
+                        const secili = secilen.includes(h.id);
+                        const engel = secili ? undefined : kilitleyen(h.id);
+                        return (
+                          <Secenek key={h.id} tur="liste" secili={secili} kilitli={!!engel} onClick={() => sec(h.id)}>
+                            <span aria-hidden data-onay-isaret className="mk-onay-kutu">
+                              <svg viewBox="0 0 16 16" focusable="false">
+                                <path d="M3.5 8.5l3 3 6-7" pathLength={1} />
+                              </svg>
+                            </span>
+                            <span className="mk-liste-ad">
+                              {h.name}
+                              {engel && <span className="mk-liste-engel">{metin.akis.birlikteOlmaz(engel)}</span>}
+                            </span>
+                            <span aria-hidden="true" className="mk-liste-nokta" />
+                            <span className="mk-liste-fiyat">{hizmetFiyati(h.id)}</span>
+                          </Secenek>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
+              <div data-alt-cubuk className="mk-alt-cubuk">
+                {secilen.length > 0 && (
+                  <ul className="mk-cip-kucuk-sira" aria-label={metin.akis.ozet}>
+                    {secimHizmetleri.map((h) => (
+                      <li key={h.id}>
+                        <button
+                          type="button"
+                          onClick={() => sec(h.id)}
+                          aria-label={metin.akis.kaldir(h.name)}
+                          className="mk-cip-kucuk"
+                        >
+                          {h.name}
+                          <span aria-hidden>✕</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="mk-alt-satir">
+                  <span className="mk-alt-metin">
+                    {secilen.length > 0 && fiyatOzet && (
+                      <span className="mk-alt-toplam">
+                        <span className="mk-alt-etiket">
+                          {metin.akis.toplam} · {metin.akis.sure(BALONCUK_DK)}:
+                        </span>{" "}
+                        <span className="sr-only">{fiyatOzet}</span>
+                        <span aria-hidden="true" className="mk-alt-fiyat">
+                          {Array.from(fiyatOzet).map((ch, i) => (
+                            <span key={`${i}${ch}`} data-toplam-hane>
+                              {ch}
+                            </span>
+                          ))}
+                        </span>
+                      </span>
+                    )}
+                    {secilen.length > 0 && !fiyatOzet ? (
+                      <span className="mk-hata">{metin.akis.uygunBerberYok}</span>
+                    ) : (
+                      (!secilen.length || secilen.length >= EN_COK_HIZMET) && (
+                        <span>{secilen.length ? metin.akis.enCokHizmet : metin.akis.hizmetSecIpucu}</span>
+                      )
+                    )}
+                  </span>
+                  <MarkaDugme
+                    className="mk-devam"
+                    disabled={!secilen.length || !fiyatOzet}
+                    onClick={() => adimaGit(3, "adim-ileri")}
+                  >
+                    {metin.genel.devam}
+                  </MarkaDugme>
+                </div>
+              </div>
             </div>
-          </div>
-
-          <Turnstile key={turnstileAnahtar} siteKey={turnstileSiteKey} onJeton={setJeton} />
-
-          {hata && (
-            <p role="alert" className="text-destructive">
-              {hata}
-            </p>
           )}
-          {/* Düğme hep basılabilir: eksik varsa basınca neyin eksik olduğu alanın altında yazar. */}
-          <Button type="submit" size="lg" bekliyor={bekliyor}>
-            {bekliyor ? metin.akis.gonderiliyor : metin.akis.gonder}
-          </Button>
-          {!jeton && (
-            <p className={cn("text-sm", denendi ? "text-destructive" : "text-muted-foreground")}>
-              {denendi ? metin.akis.dogrulamaGerekli : metin.akis.dogrulamaBekleniyor}
-            </p>
-          )}
-        </form>
-      )}
 
+          {adim === 1 && (
+            <div className="flex flex-col gap-2.5">
+              <Secenek secili={berberSecim === FARK_ETMEZ} onClick={() => berberSec(FARK_ETMEZ)}>
+                <BerberDiregi boyut="mini" isik={false} className="mk-farketmez-direk" />
+                <span className="mk-secenek-metin">
+                  <span className="mk-secenek-ad">{metin.akis.farkEtmez}</span>
+                  <span className="mk-secenek-alt">{metin.akis.farkEtmezAciklama}</span>
+                </span>
+              </Secenek>
+              {hizmetVerenler.map((b) => (
+                <Secenek key={b.id} secili={berberSecim === b.id} onClick={() => berberSec(b.id)}>
+                  <HalkaliAvatar ad={b.name} yol={b.photo_path} boyut={56} id={b.id} />
+                  <span className="mk-secenek-metin">
+                    <span className="mk-secenek-ad">{b.name}</span>
+                    {b.title && <span className="mk-secenek-alt mk-serif">{b.title}</span>}
+                  </span>
+                </Secenek>
+              ))}
+              <GuvenSatiri className="mt-2" />
+            </div>
+          )}
+
+          {adim === 3 && secilen.length > 0 && (
+            <>
+              <SaatSecici
+                hizmetIdleri={secilen}
+                berberId={berberId}
+                tz={salon.timezone}
+                ufukGun={salon.booking_horizon_days}
+                simdi={simdi}
+                secili={an}
+                onSec={setAn}
+                yenile={saatYenile}
+                onOnay={() => adimaGit(4, "adim-ileri", () => setHata(null))}
+              />
+              {hata && (
+                <p role="alert" className="mk-hata">
+                  {hata}
+                </p>
+              )}
+            </>
+          )}
+
+          {adim === 4 && secilen.length > 0 && an && (
+            <form onSubmit={gonder} noValidate className="mk-form">
+              {/* Taslak bilet: göndermeden önce her şey burada; onaydan sonra aynı bilet onaylı olur. */}
+              {(() => {
+                const t = biletTarihi(an, salon.timezone);
+                // `bilet` VT adı: gönderince randevu sayfasının iskeletine, oradan gerçek bilete morf eder.
+                return (
+                  <ViewTransition name="bilet" share="bilet-morf" default="none">
+                    <Bilet
+                      durum="taslak"
+                      salonAdi={salon.name}
+                      gun={t.gun}
+                      tarih={t.tarih}
+                      saat={t.saat}
+                      berber={berberAdi ?? ""}
+                      hizmet={hizmetAdlari}
+                      sure={metin.akis.sure(BALONCUK_DK)}
+                      fiyat={fiyatOzet || null}
+                      fiyatNotu={berberSecim === FARK_ETMEZ ? metin.akis.fiyatNotu : null}
+                    />
+                  </ViewTransition>
+                );
+              })()}
+
+              <p className="mk-aydinlatma-kisa">
+                {metin.akis.kisaAydinlatma}{" "}
+                <Link href="/aydinlatma" target="_blank" className="underline">
+                  {metin.genel.aydinlatmaLink}
+                </Link>
+              </p>
+
+              <div className="mk-alan-grup">
+                <Label htmlFor="ad" className="mk-etiket">
+                  {metin.akis.ad}
+                </Label>
+                <Input
+                  id="ad"
+                  autoComplete="name"
+                  required
+                  maxLength={100}
+                  value={ad}
+                  className="mk-alan"
+                  aria-invalid={denendi && !adGecerli}
+                  aria-describedby={denendi && !adGecerli ? "ad-hata" : undefined}
+                  onChange={(e) => setAd(e.target.value)}
+                />
+                {denendi && !adGecerli && (
+                  <p id="ad-hata" className="mk-alan-hata">
+                    {metin.akis.adHata}
+                  </p>
+                )}
+              </div>
+              <div className="mk-alan-grup">
+                <Label htmlFor="telefon" className="mk-etiket">
+                  {metin.akis.telefon}
+                </Label>
+                <Input
+                  id="telefon"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  maxLength={20}
+                  placeholder={metin.akis.telefonIpucu}
+                  value={telefon}
+                  className="mk-alan"
+                  aria-invalid={telefonHatali}
+                  aria-describedby={telefonHatali ? "telefon-hata" : undefined}
+                  onBlur={() => setTelefonDokunuldu(true)}
+                  onChange={(e) => setTelefon(e.target.value)}
+                />
+                {telefonHatali && (
+                  <p id="telefon-hata" className="mk-alan-hata">
+                    {metin.akis.telefonHata}
+                  </p>
+                )}
+              </div>
+
+              <div className="mk-riza">
+                <Checkbox
+                  id="riza"
+                  checked={riza}
+                  onCheckedChange={(v) => setRiza(v === true)}
+                  aria-invalid={denendi && !riza}
+                  aria-describedby={denendi && !riza ? "riza-hata" : undefined}
+                  className="mk-kutu"
+                />
+                <div className="mk-riza-metin">
+                  <Label htmlFor="riza" className="inline font-normal">
+                    {metin.akis.rizaOnay}
+                  </Label>{" "}
+                  <Link href="/aydinlatma" target="_blank" className="underline">
+                    {metin.akis.aydinlatmaOkudum}
+                  </Link>
+                  {denendi && !riza && (
+                    <p id="riza-hata" className="mk-alan-hata">
+                      {metin.hata.CONSENT_REQUIRED}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <Turnstile key={turnstileAnahtar} siteKey={turnstileSiteKey} onJeton={setJeton} />
+
+              {hata && (
+                <p role="alert" className="mk-hata">
+                  {hata}
+                </p>
+              )}
+              {/* Düğme hep basılabilir: eksik varsa basınca neyin eksik olduğu alanın altında yazar. */}
+              <MarkaDugme type="submit" bekliyor={bekliyor}>
+                {bekliyor ? metin.akis.gonderiliyor : metin.akis.gonder}
+              </MarkaDugme>
+              {!jeton && (
+                <p className={cn("mk-kucuk", denendi ? "mk-hata" : "mk-soluk")}>
+                  {denendi ? metin.akis.dogrulamaGerekli : metin.akis.dogrulamaBekleniyor}
+                </p>
+              )}
+            </form>
+          )}
+        </div>
+      </ViewTransition>
     </div>
   );
 }
