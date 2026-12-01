@@ -106,3 +106,34 @@
   color: var(--yp-soluk);
   font-size: 0.875rem;
 }
+
+/* Salt okunur puan özeti (F7: ana sayfa kartı, salon tabelası). Hareket yok. */
+.mk-puan-ozet {
+  --yp-pirinc: var(--mk-pirinc, var(--as-pirinc, #9a6b1f));
+  --yp-soluk: var(--mk-soluk, var(--as-soluk, #565c65));
+  margin: 0;
+}
+.mk-puan-ozet-ic {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 0.375rem;
+  font-variant-numeric: tabular-nums;
+}
+.mk-puan-ozet .mk-puan-ozet-yildiz {
+  width: 1.125em;
+  height: 1.125em;
+  color: var(--yp-pirinc);
+}
+.mk-puan-ozet .mk-yildiz-dolgu {
+  opacity: 1;
+}
+.mk-puan-ozet-sayi {
+  white-space: nowrap; /* dar podyum kartında "4,7" bölünmez; ek gerekirse alt satıra iner */
+}
+.mk-puan-ozet-sayi {
+  font-weight: 700;
+}
+.mk-puan-ozet-ek {
+  color: var(--yp-soluk);
+}

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { cn } from "@/lib/utils";
 import { Randevularim } from "@/components/randevularim";
 // Ortak marka parçaları anasayfa.css'ten ÖNCE (ana sayfanın geçersiz kılmaları sonra gelir).
@@ -16,6 +17,12 @@ import { Nasil } from "@/components/anasayfa/nasil";
 import { Sahiplere } from "@/components/anasayfa/sahiplere";
 import { AltBilgi } from "@/components/anasayfa/alt-bilgi";
 import { AnasayfaHareket } from "@/components/anasayfa/hareket";
+
+// Salon kartlarında berber fotoğrafı olabilir (F5/F7, KVKK): arama motorları ana sayfa görsellerini
+// dizine eklemesin.
+export const metadata: Metadata = {
+  robots: { noimageindex: true },
+};
 
 // Bölüm sırası (Tur 1b §4): Açılış → Giriş + Dalış → Kayan şerit → Randevularım → Salonlar
 // → ayraç → Nasıl çalışır → ayraç → Salon sahiplerine → Alt bilgi.

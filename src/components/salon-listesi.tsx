@@ -1,19 +1,84 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState, ViewTransition, type CSSProperties } from "react";
 import { metin } from "@/lib/metinler";
+import { basHarfler } from "@/lib/foto";
 import { BerberDiregi } from "@/components/anasayfa/berber-diregi";
 import { RandevuDugmesi } from "@/components/anasayfa/randevu-dugmesi";
 import { SalonBasi } from "@/components/anasayfa/salon-basi";
+import { Madalyon } from "@/components/marka/madalyon";
+import { PuanOzeti } from "@/components/marka/yildiz";
 
-type SalonOzet = { id: string; slug: string; name: string; address: string | null; city: string };
+// İstemciye yalnız kartta görünen alanlar gider (veri.ts SalonKarti ile aynı biçim).
+type SalonOzet = {
+  id: string;
+  slug: string;
+  name: string;
+  city: string;
+  address: string | null;
+  kartFoto: string | null;
+  puanOrt: number | null;
+  puanSayisi: number | null;
+};
+export type PodyumOzet = { id: string; sira: number; ortalama: number; n: number };
+// ay: "YYYY-MM-01" (geçen ay); genel: tüm iller; il: yalnız bilinen iller (birden çok il varsa).
+export type Podyumlar = { ay: string; genel: PodyumOzet[]; il: Record<string, PodyumOzet[]> };
 
-// Salon bölümü: başlık + sayaç, yapışkan şehir çipleri (yalnız birden çok şehir varsa),
-// sticky panel yığını. Filtre değişiminde `as:filtre-once` (setSehir'den önce) ve
-// `as:filtre-sonra` (DOM güncellenince, useLayoutEffect) olayları window'a yayınlanır (Flip için).
-export function SalonListesiFiltreli({ salonlar }: { salonlar: SalonOzet[] }) {
-  const a = metin.anasayfa.salonlar;
+const a = metin.anasayfa.salonlar;
+
+// Kart görseli: seçilmiş berber fotoğrafı (alt="": ad zaten metinde, berber adı HTML'e girmez)
+// ya da pirinç madalyonda salonun baş harfleri.
+function KartGorsel({ foto, ad, boyut }: { foto: string | null; ad: string; boyut: number }) {
+  return (
+    <span data-kart-gorsel aria-hidden="true" className="as-kart-gorsel" style={{ "--boyut": `${boyut}px` } as CSSProperties}>
+      {foto ? (
+        // unoptimized: dosya zaten 400 px küçültülmüş (BerberAvatar ile aynı gerekçe).
+        <Image src={foto} alt="" width={boyut} height={boyut} loading="lazy" unoptimized className="as-kart-foto" />
+      ) : (
+        <span className="as-kart-harf">{basHarfler(ad)}</span>
+      )}
+    </span>
+  );
+}
+
+// Salon adı bağlantısı: ::after ile tüm kartı kaplar (randevu düğmesi üstte kalır).
+// `salon-ad-{slug}`: salon tabelasının adına morf eder (marka-hareket.css).
+function AdBaglantisi({ s }: { s: SalonOzet }) {
+  return (
+    <Link href={`/${s.slug}`} className="as-kart-bag">
+      <ViewTransition name={`salon-ad-${s.slug}`} share="ad-morf" default="none">
+        <span>{s.name}</span>
+      </ViewTransition>
+    </Link>
+  );
+}
+
+function KartPuani({ s }: { s: SalonOzet }) {
+  if (s.puanOrt != null && s.puanSayisi != null)
+    return (
+      <PuanOzeti
+        className="as-kart-puan"
+        puan={a.puan(s.puanOrt)}
+        ek={a.puanSayisi(s.puanSayisi)}
+        etiket={a.puanEtiket(s.puanOrt, s.puanSayisi)}
+      />
+    );
+  return (
+    <p className="as-kart-yeni">
+      <span aria-hidden="true">{a.yeni}</span>
+      <span className="sr-only">{a.yeniEtiket}</span>
+    </p>
+  );
+}
+
+// Salon bölümü: başlık + sayaç, yapışkan şehir çipleri (yalnız birden çok şehir varsa), geçen ayın
+// podyumu (boşsa hiç yok) ve kalan salonların kart ızgarası. Filtre değişiminde `as:filtre-once`
+// (setSehir'den önce) ve `as:filtre-sonra` (DOM güncellenince, useLayoutEffect) olayları window'a
+// yayınlanır (Flip için). Podyum ve ızgara kartları `data-salon-panel` + `data-flip-id` taşır:
+// il değişince bir salon podyumdan ızgaraya (ya da tersi) Flip ile kayar.
+export function SalonListesiFiltreli({ salonlar, podyum }: { salonlar: SalonOzet[]; podyum: Podyumlar }) {
   const sehirler = useMemo(
     () => [...new Set(salonlar.map((s) => s.city))].sort((x, y) => x.localeCompare(y, "tr")),
     [salonlar],
@@ -23,7 +88,20 @@ export function SalonListesiFiltreli({ salonlar }: { salonlar: SalonOzet[] }) {
   const [duyur, setDuyur] = useState(false);
   const gorunen = sehir ? salonlar.filter((s) => s.city === sehir) : salonlar;
   const cokSehir = sehirler.length > 1;
-  const kompakt = gorunen.length > 6;
+
+  // Seçili il bilinen bir il değilse (olmamalı) podyum gösterilmez.
+  const podyumSatirlari = sehir ? (Object.hasOwn(podyum.il, sehir) ? podyum.il[sehir] : []) : podyum.genel;
+  const kimlik = new Map(gorunen.map((s) => [s.id, s]));
+  const kursu = podyumSatirlari
+    .filter((p) => kimlik.has(p.id))
+    .sort((x, y) => x.sira - y.sira)
+    .slice(0, 3)
+    .map((p) => ({ p, s: kimlik.get(p.id)! }));
+  const podyumda = new Set(kursu.map((x) => x.s.id));
+  // Podyumdaki salonlar ızgarada tekrar edilmez (plan 5.3).
+  const izgara = gorunen.filter((s) => !podyumda.has(s.id));
+  const podyumVar = kursu.length > 0;
+  const KartAd = podyumVar ? "h4" : "h3";
 
   const ilk = useRef(true);
   useLayoutEffect(() => {
@@ -68,43 +146,112 @@ export function SalonListesiFiltreli({ salonlar }: { salonlar: SalonOzet[] }) {
         </div>
       )}
 
-      <ul className={kompakt ? "as-paneller as-paneller--kompakt" : "as-paneller"}>
-        {gorunen.map((s, i) => (
-          <li
-            key={s.id}
-            data-salon-panel
-            data-flip-id={s.id}
-            className="as-panel"
-            style={{ "--i": i } as CSSProperties}
-          >
-            <div data-panel-ic className="as-panel-ic">
-              <div className="as-panel-metin">
-                {cokSehir && (
-                  <p className="as-panel-sehir">
+      {podyumVar && (
+        <section data-podyum aria-labelledby="podyum-baslik" className="as-podyum">
+          <div data-podyum-basi data-flip-id="podyum-basi" className="as-podyum-basi">
+            <h3 id="podyum-baslik" data-podyum-baslik className="as-podyum-baslik">
+              {a.podyumBaslik(podyum.ay)} <em>{a.podyumBaslikSerif}</em>
+            </h3>
+            <p className="as-podyum-not">
+              {sehir ?? a.podyumGenel} · {a.podyumNot}
+            </p>
+          </div>
+          <ol className="as-podyum-liste" data-adet={kursu.length}>
+            {kursu.map(({ p, s }) => (
+              <li
+                key={s.id}
+                data-salon-panel
+                data-podyum-kart
+                data-flip-id={s.id}
+                data-sira={p.sira}
+                className="as-kart as-podyum-kart"
+              >
+                <div data-panel-ic className="as-kart-ic">
+                  <div className="as-podyum-ust">
+                    <span data-podyum-sira className="as-podyum-sira">
+                      <span aria-hidden="true">{a.podyumSira(p.sira)}</span>
+                      <span className="sr-only">{a.podyumSiraEtiket(p.sira)}</span>
+                    </span>
+                    {p.sira === 1 ? (
+                      <span data-podyum-rozet className="as-podyum-rozet">
+                        <Madalyon
+                          as="span"
+                          boyut="kucuk"
+                          halka={a.podyumRozetHalka(podyum.ay)}
+                          etiket={a.podyumRozetEtiket(podyum.ay)}
+                        />
+                      </span>
+                    ) : null}
+                  </div>
+                  <KartGorsel foto={s.kartFoto} ad={s.name} boyut={p.sira === 1 ? 112 : 80} />
+                  <div className="as-kart-metin">
+                    <h4 className="as-kart-ad">
+                      <AdBaglantisi s={s} />
+                    </h4>
+                    <p className="as-kart-sehir">
+                      <em>{a.sehirSerif(s.city)}</em>
+                    </p>
+                    <PuanOzeti
+                      className="as-kart-puan"
+                      puan={a.puan(p.ortalama)}
+                      ek={a.puanSayisi(p.n)}
+                      etiket={a.puanEtiket(p.ortalama, p.n)}
+                    />
+                  </div>
+                  {p.sira === 1 ? (
+                    <RandevuDugmesi href={`/${s.slug}/randevu`} className="as-kart-dugme">
+                      {metin.liste.randevuAl}
+                    </RandevuDugmesi>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {podyumVar && izgara.length > 0 && (
+        <h3 data-diger-basi data-flip-id="diger-basi" className="as-diger-baslik">
+          {a.digerBaslik}
+        </h3>
+      )}
+
+      {izgara.length > 0 && (
+        <ul className="as-kartlar">
+          {izgara.map((s, i) => (
+            <li
+              key={s.id}
+              data-salon-panel
+              data-salon-kart
+              data-flip-id={s.id}
+              className="as-kart"
+              style={{ "--i": i } as CSSProperties}
+            >
+              <div data-panel-ic className="as-kart-ic">
+                <div className="as-kart-ust">
+                  <KartGorsel foto={s.kartFoto} ad={s.name} boyut={88} />
+                  <span aria-hidden="true" className="as-kart-direk">
+                    <BerberDiregi boyut="mini" />
+                  </span>
+                </div>
+                <div className="as-kart-metin">
+                  <KartAd className="as-kart-ad">
+                    <AdBaglantisi s={s} />
+                  </KartAd>
+                  <p className="as-kart-sehir">
                     <em>{a.sehirSerif(s.city)}</em>
                   </p>
-                )}
-                <h3 className="as-panel-ad">
-                  <Link href={`/${s.slug}`} className="as-panel-ad-bag">
-                    {/* `salon-ad-{slug}`: salon tabelasının adına morf eder (marka-hareket.css). */}
-                    <ViewTransition name={`salon-ad-${s.slug}`} share="ad-morf" default="none">
-                      <span>{s.name}</span>
-                    </ViewTransition>
-                  </Link>
-                </h3>
-                {s.address ? <p className="as-panel-adres">{s.address}</p> : null}
+                  {s.address ? <p className="as-kart-adres">{s.address}</p> : null}
+                  <KartPuani s={s} />
+                </div>
+                <RandevuDugmesi href={`/${s.slug}/randevu`} className="as-kart-dugme">
+                  {metin.liste.randevuAl}
+                </RandevuDugmesi>
               </div>
-              <span aria-hidden="true" className="as-panel-direk">
-                <BerberDiregi boyut="mini" />
-              </span>
-              <RandevuDugmesi href={`/${s.slug}/randevu`} className="as-panel-dugme">
-                {metin.liste.randevuAl}
-              </RandevuDugmesi>
-            </div>
-            <span data-panel-karartma aria-hidden="true" className="as-panel-karartma" />
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -121,6 +121,31 @@
   line-height: 1.1;
   color: var(--tb-pirinc);
 }
+/* Puan özeti + geçen ayın podyum rozeti (F7). Boşsa yuva hiç çizilmez. */
+.mk-kok .mk-tabela-puan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+  padding-right: 4rem;
+  color: var(--tb-yazi);
+  font-size: 1rem;
+}
+.mk-kok .mk-tabela-puan .mk-puan-ozet {
+  --mk-pirinc: var(--tb-pirinc);
+  --mk-soluk: var(--tb-yazi-soluk);
+}
+.mk-kok .mk-tabela-podyum {
+  margin: 0;
+  padding: 0.125rem 0.75rem;
+  border: 1px solid var(--tb-pirinc);
+  border-radius: 999px;
+  color: var(--tb-pirinc);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 .mk-kok .mk-tabela-bilgi {
   display: flex;
   flex-direction: column;

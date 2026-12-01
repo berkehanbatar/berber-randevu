@@ -16,6 +16,7 @@ export function SalonTabelasi({
   geriHref,
   geriEtiket,
   lamba,
+  puan,
   cagri,
 }: {
   boyut: "buyuk" | "serit";
@@ -27,6 +28,7 @@ export function SalonTabelasi({
   geriHref?: string;
   geriEtiket?: string; // "buyuk" için bağlantı yazısı (ör. "Ana sayfa")
   lamba?: ReactNode;
+  puan?: ReactNode; // puan özeti / podyum rozeti yuvası (F7; yalnız "buyuk")
   cagri?: ReactNode; // tam genişlik birincil düğme
 }) {
   if (boyut === "serit") {
@@ -74,6 +76,7 @@ export function SalonTabelasi({
             </h1>
           </ViewTransition>
           {sehir && <p className="mk-tabela-sehir">{sehir}</p>}
+          {puan}
           {(adres || telefon) && (
             <div className="mk-tabela-bilgi">
               {adres && <p>{adres}</p>}

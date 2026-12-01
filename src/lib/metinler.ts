@@ -10,6 +10,26 @@ export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-12-01";
 export const ILETISIM_EPOSTA = "berkehanbtr@gmail.com";
 // Berber fotoğrafı onay kutusu + berber aydınlatma metni sürümü (barbers.photo_consent_version)
 export const FOTO_ONAY_SURUMU = "berber-foto-2026-11-29";
+
+// Ay anahtarı ("YYYY-MM-01") → "Kasım 2026". Podyum başlığı ve rozetleri (F7).
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+function ayAdi(ay: string): string {
+  const [y, m] = ay.split("-").map(Number);
+  return `${AYLAR[(m ?? 1) - 1] ?? ""} ${y}`;
+}
+// Yılın okunuşuna göre tamlayan eki: 2026 (altı) → 'nın, 2030 (otuz) → 'un, 2000 (bin) → 'in.
+function yilIyelik(yil: number): string {
+  const birler = ["", "in", "nin", "ün", "ün", "in", "nın", "nin", "in", "un"];
+  const onlar = ["", "un", "nin", "un", "ın", "nin", "ın", "in", "in", "ın"];
+  const ek = yil % 10 ? birler[yil % 10] : (yil % 100) / 10 ? onlar[(yil % 100) / 10] : yil % 1000 ? "ün" : "in";
+  return `'${ek}`;
+}
+// "Kasım 2026'nın"
+function ayIyelik(ay: string): string {
+  return `${ayAdi(ay)}${yilIyelik(Number(ay.slice(0, 4)))}`;
+}
+// 4.7 → "4,7" (sunucu ve istemcide aynı; Intl'e bağlı değil)
+const puanBicim = (x: number) => x.toFixed(1).replace(".", ",");
 // Ana sayfa kart fotoğrafı onayı (sahip kutusu + berberin kendi onayı). Migration 21
 // _card_consent_version() ile AYNI olmalı; metin değişirse ikisi birlikte artırılır.
 export const KART_FOTO_ONAY_SURUMU = "berber-kart-foto-2026-12-02";
@@ -64,6 +84,14 @@ export const metin = {
     berberYok: "Salon henüz berber eklemedi.",
     berberleRandevu: (ad: string) => `${ad} ile randevu al`,
     berberlerSerif: "kimle olsun?",
+    // Puan özeti (F7): yalnız en az 10 tekil puan varsa (salon_cards).
+    puanSayisi: (n: number) => `${n} değerlendirme · son 12 ay`,
+    puanEtiket: (ort: number, n: number) =>
+      `5 üzerinden ${puanBicim(ort)} puan, son 12 ayda ${n} değerlendirme`,
+    // Geçen ayın podyumundaysa: "Kasım 2026 · 1."
+    podyumRozet: (ay: string, sira: number) => `${ayAdi(ay)} · ${sira}.`,
+    podyumRozetEtiket: (ay: string, sira: number, il: string) =>
+      `${ayIyelik(ay)} en beğenilen ${il} salonları arasında ${sira}.`,
   },
   akis: {
     baslik: "Randevu al",
@@ -448,6 +476,21 @@ Berber: ${berber}`,
       dahaFazla: "+{n}",
       sayac: (n: number) => `${n} salon`,
       sehirSerif: (sehir: string) => sehir,
+      // Podyum ve kart ızgarası (F7)
+      podyumBaslik: (ay: string) => ayIyelik(ay),
+      podyumBaslikSerif: "en beğenilenleri",
+      podyumNot: "En az 5 değerlendirme ile",
+      podyumGenel: "Türkiye geneli",
+      podyumSira: (n: number) => `${n}.`,
+      podyumSiraEtiket: (n: number) => `${n}. sıra`,
+      podyumRozetHalka: (ay: string) => `AYIN BİRİNCİSİ • ${ayAdi(ay).toLocaleUpperCase("tr")} • `,
+      podyumRozetEtiket: (ay: string) => `${ayIyelik(ay)} birincisi`,
+      digerBaslik: "Diğer salonlar",
+      yeni: "Yeni",
+      puan: (ort: number) => puanBicim(ort),
+      puanSayisi: (n: number) => `(${n} değerlendirme)`,
+      puanEtiket: (ort: number, n: number) => `5 üzerinden ${puanBicim(ort)} puan, ${n} değerlendirme`,
+      yeniEtiket: "Yeni salon, henüz yeterli değerlendirme yok",
     },
     nasil: {
       baslik: "Üç adım.",

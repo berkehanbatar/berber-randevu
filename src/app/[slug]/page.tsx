@@ -14,6 +14,7 @@ import { GuvenSatiri } from "@/components/guven-satiri";
 import { Randevularim } from "@/components/randevularim";
 import { PaylasDugmesi } from "./paylas-dugmesi";
 import { SalonLamba } from "./salon-lamba";
+import { SalonPuani } from "./salon-puani";
 import { SalonSaatleri } from "./salon-saatleri";
 import { TekrarAl } from "./tekrar-al";
 import { YapiskanCagri } from "./yapiskan-cagri";
@@ -57,6 +58,11 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
         geriHref="/"
         geriEtiket={metin.genel.anaSayfa}
         lamba={saatler.length > 0 ? <SalonLamba saatler={saatler} tz={salon.timezone} /> : null}
+        puan={
+          <Suspense fallback={null}>
+            <SalonPuani salonId={salon.id} sehir={salon.city} />
+          </Suspense>
+        }
         cagri={<MarkaDugme href={randevuYolu}>{metin.salon.randevuAl}</MarkaDugme>}
       />
 

@@ -10,11 +10,10 @@ import {
 import { puanVer } from "@/app/actions";
 import { Turnstile } from "@/components/turnstile";
 import { metin } from "@/lib/metinler";
+import { Yildiz } from "./yildiz";
 import "./yildiz-puan.css";
 
 const TEST_ANAHTARI = "1x00000000000000000000AA";
-const YOL =
-  "M12 2.8l2.75 5.84 6.4.78-4.72 4.4 1.24 6.34L12 17.02 6.33 20.16l1.24-6.34-4.72-4.4 6.4-.78z";
 
 function gunAy(iso: string, tz: string) {
   return new Intl.DateTimeFormat("tr-TR", {
@@ -22,15 +21,6 @@ function gunAy(iso: string, tz: string) {
     day: "numeric",
     month: "long",
   }).format(new Date(iso));
-}
-
-function Yildiz() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="mk-yildiz-svg">
-      <path className="mk-yildiz-dolgu" d={YOL} />
-      <path className="mk-yildiz-cerceve" d={YOL} />
-    </svg>
-  );
 }
 
 // Salon puanı: yalnız 1-5 yıldız, yorum yok. Durumlar: verilebilir / verildi / pencere kapalı (yalnız puan)

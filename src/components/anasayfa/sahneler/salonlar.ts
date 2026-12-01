@@ -1,7 +1,9 @@
 import { hepsi, type Gsap, type Sahne } from "./ortak";
 
-// Salonlar (§4.3). Liste Suspense ile sonradan gelebilir: MutationObserver ile panel
-// geldiğinde kurulur. Şehir filtresi (React state) aynen çalışır; değişimde Flip.
+// Salonlar (§4.3, F7 podyum + kart ızgarası). Liste Suspense ile sonradan gelebilir: MutationObserver
+// ile kart geldiğinde kurulur. Şehir filtresi (React state) aynen çalışır; değişimde Flip (bir salon
+// podyumdan ızgaraya ya da tersi aynı data-flip-id ile kayar).
+const FLIP = "[data-salon-panel], [data-filtre-cizgi], [data-podyum-basi], [data-diger-basi]";
 export const salonlar: Sahne = ({ gsap, ScrollTrigger, SplitText, Flip, direk, ekle }, kok, k) => {
   const bolum = kok.querySelector<HTMLElement>("[data-bolum='salonlar']");
   if (!bolum) return;
@@ -9,7 +11,9 @@ export const salonlar: Sahne = ({ gsap, ScrollTrigger, SplitText, Flip, direk, e
   let kuruldu = false;
   let baslikKuruldu = false;
   let sayacKuruldu = false;
-  let yigin: ReturnType<Gsap["context"]> | null = null;
+  let giris: ReturnType<Gsap["context"]> | null = null;
+  // Girişi oynamış (ya da Flip ile gelmiş) kartlar: yeniden kurulumda canlandırılmaz.
+  const gorulen = new WeakSet<Element>();
   let durum: ReturnType<typeof Flip.getState> | null = null;
   let flipte = false;
   const dinleyiciler: [EventTarget, string, EventListener][] = [];
@@ -64,66 +68,95 @@ export const salonlar: Sahne = ({ gsap, ScrollTrigger, SplitText, Flip, direk, e
     };
   };
 
-  // Panel yığını: sonraki panel üste binerken önceki küçülür ve kararır.
-  const yiginKur = () => {
-    yigin?.revert();
-    const paneller = hepsi(bolum, "[data-salon-panel]");
-    if (!paneller.length) {
-      yigin = null;
+  // Kart girişleri (F7; eski panel yığını kaldırıldı). Podyum: 3 → 2 yükselir, birinci "yay" ile
+  // en son çıkar, rozeti döner, sıra rakamı maskeden kalkar. Izgara: görünüme girenler toplu,
+  // kademeli yükselir; madalyon/foto dönerek oturur. Bir kez giren kart (ya da Flip ile gelen)
+  // yeniden canlandırılmaz. Dokunmatikte ortaya gelen kart etkin: direği hızlanır, düğmesinde şerit
+  // süpürür (hover karşılığı).
+  const kartKur = () => {
+    giris?.revert();
+    const kartlar = hepsi(bolum, "[data-salon-panel]");
+    if (!kartlar.length) {
+      giris = null;
       return;
     }
-    yigin = gsap.context(() => {
-      const etkinYap = (p: HTMLElement | null) =>
-        paneller.forEach((q) => {
-          const evet = q === p;
-          q.toggleAttribute("data-etkin", evet);
-          direk.ayarla(q, evet ? 2.5 : 1);
-        });
+    // onEnter, bağlam kurulurken eşzamanlı da çağrılabilir: ctx henüz yoksa doğrudan çalışır.
+    let ctx: ReturnType<Gsap["context"]> | null = null;
+    ctx = gsap.context(() => {
+      const yeni = kartlar.filter((k) => !gorulen.has(k));
+      const podyumYeni = yeni.filter((k) => k.hasAttribute("data-podyum-kart"));
+      const izgaraYeni = yeni.filter((k) => !k.hasAttribute("data-podyum-kart"));
 
-      paneller.forEach((p, i) => {
-        // Giriş: içerik kayarak gelir, düğme sonra belirir
-        const ic = p.querySelector<HTMLElement>("[data-panel-ic]");
-        const dugme = p.querySelector<HTMLElement>("[data-randevu-dugme]");
-        if (ic) {
-          const tl = gsap.timeline({ scrollTrigger: { trigger: p, start: "top 92%", once: true } });
-          tl.from(ic.querySelectorAll(".as-panel-metin > *"), {
-            xPercent: 8,
-            opacity: 0,
-            duration: 0.9,
-            ease: "cikis",
-            stagger: 0.08,
-          });
-          if (dugme) tl.from(dugme, { y: 24, opacity: 0, duration: 0.7, ease: "cikis" }, 0.25);
-        }
-
-        // Ortaya gelen panel etkin: direği hızlanır, düğmesinde şerit süpürür (dokunmatik karşılığı)
-        ScrollTrigger.create({
-          trigger: p,
-          start: "top 65%",
-          end: "bottom 35%",
-          onEnter: () => etkinYap(p),
-          onEnterBack: () => etkinYap(p),
-          onLeaveBack: () => i === 0 && etkinYap(null),
-          onLeave: () => i === paneller.length - 1 && etkinYap(null),
-        });
-
-        const sonraki = paneller[i + 1];
-        if (!sonraki) return;
-        const karartma = p.querySelector<HTMLElement>("[data-panel-karartma]");
+      const podyum = bolum.querySelector<HTMLElement>("[data-podyum]");
+      if (podyum && podyumYeni.length) {
+        const birinci = podyumYeni.find((k) => k.dataset.sira === "1");
+        const digerleri = podyumYeni
+          .filter((k) => k !== birinci)
+          .sort((x, y) => Number(y.dataset.sira) - Number(x.dataset.sira));
         const tl = gsap.timeline({
-          defaults: { ease: "none" },
-          scrollTrigger: {
-            trigger: sonraki,
-            start: "top bottom",
-            end: () => `top ${parseFloat(getComputedStyle(sonraki).top) || 0}px`,
-            scrub: true,
-            invalidateOnRefresh: true,
+          scrollTrigger: { trigger: podyum, start: "top 80%", once: true },
+          onStart: () => podyumYeni.forEach((k) => gorulen.add(k)),
+        });
+        if (digerleri.length)
+          tl.from(digerleri, { y: 90, opacity: 0, duration: 0.85, ease: "cikis", stagger: 0.14 });
+        if (birinci) {
+          tl.from(
+            birinci,
+            { y: 150, scale: 0.92, opacity: 0, duration: 1.15, ease: "yay", transformOrigin: "50% 100%" },
+            digerleri.length ? "-=0.45" : 0,
+          );
+          const sira = birinci.querySelector("[data-podyum-sira]");
+          if (sira) tl.from(sira, { yPercent: 70, opacity: 0, duration: 0.7, ease: "cikis" }, "-=0.55");
+          const rozet = birinci.querySelector("[data-podyum-rozet]");
+          if (rozet) tl.from(rozet, { scale: 0, rotation: -140, duration: 1, ease: "yay" }, "<");
+        }
+      }
+
+      if (izgaraYeni.length) {
+        gsap.set(izgaraYeni, { y: 56, opacity: 0 });
+        ScrollTrigger.batch(izgaraYeni, {
+          start: "top 92%",
+          once: true,
+          onEnter: (grup) => {
+            const oynat = () => {
+              grup.forEach((k) => gorulen.add(k));
+              gsap.to(grup, { y: 0, opacity: 1, duration: 0.9, ease: "cikis", stagger: 0.09, overwrite: true });
+              const gorseller = grup.flatMap((k) => hepsi(k, "[data-kart-gorsel]"));
+              if (gorseller.length)
+                gsap.from(gorseller, { scale: 0.55, rotation: -35, duration: 1, ease: "yay", stagger: 0.09, delay: 0.15 });
+            };
+            if (ctx) ctx.add(oynat);
+            else oynat();
           },
         });
-        tl.fromTo(p, { scale: 1 }, { scale: 0.94, transformOrigin: "50% 0%" }, 0);
-        if (karartma) tl.fromTo(karartma, { opacity: 0 }, { opacity: 0.35 }, 0);
-      });
+      }
+
+      if (!k.ince) {
+        const etkinYap = (p: HTMLElement | null) =>
+          kartlar.forEach((q) => {
+            const evet = q === p;
+            q.toggleAttribute("data-etkin", evet);
+            direk.ayarla(q, evet ? 2.5 : 1);
+          });
+        kartlar.forEach((p) =>
+          ScrollTrigger.create({
+            trigger: p,
+            start: "top 65%",
+            end: "bottom 35%",
+            onEnter: () => etkinYap(p),
+            onEnterBack: () => etkinYap(p),
+            onLeave: () => p.hasAttribute("data-etkin") && etkinYap(null),
+            onLeaveBack: () => p.hasAttribute("data-etkin") && etkinYap(null),
+          }),
+        );
+        return () =>
+          kartlar.forEach((q) => {
+            q.removeAttribute("data-etkin");
+            direk.ayarla(q, 1);
+          });
+      }
     });
+    giris = ctx;
     ScrollTrigger.sort();
   };
 
@@ -147,7 +180,7 @@ export const salonlar: Sahne = ({ gsap, ScrollTrigger, SplitText, Flip, direk, e
     ekle(() => {
       baslikKur();
       const sayacTemizle = sayacKur();
-      if (!flipte) yiginKur();
+      if (!flipte) kartKur();
       return sayacTemizle;
     });
     ScrollTrigger.refresh();
@@ -170,25 +203,27 @@ export const salonlar: Sahne = ({ gsap, ScrollTrigger, SplitText, Flip, direk, e
 
   // Filtre: önce durum al, React DOM'u değiştirsin, sonra Flip
   dinle(window, "as:filtre-once", () => {
-    durum = Flip.getState(hepsi(bolum, "[data-salon-panel], [data-filtre-cizgi]"));
+    durum = Flip.getState(hepsi(bolum, FLIP));
     flipte = true;
-    yigin?.revert();
-    yigin = null;
+    giris?.revert();
+    giris = null;
   });
   dinle(window, "as:filtre-sonra", () => {
     if (!durum) return;
     const s = durum;
     durum = null;
+    // Flip ile gelen/kalan kartlar görünür sayılır: kartKur onları yeniden canlandırmaz.
+    hepsi(bolum, "[data-salon-panel]").forEach((k) => gorulen.add(k));
     ekle(() => {
       Flip.from(s, {
-        targets: hepsi(bolum, "[data-salon-panel], [data-filtre-cizgi]"),
+        targets: hepsi(bolum, FLIP),
         duration: 0.6,
         ease: "kepenk",
         onEnter: (els) =>
           gsap.fromTo(els, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, ease: "kepenk" }),
         onComplete: () => {
           flipte = false;
-          ekle(yiginKur);
+          ekle(kartKur);
           ScrollTrigger.refresh();
         },
       });
@@ -207,7 +242,7 @@ export const salonlar: Sahne = ({ gsap, ScrollTrigger, SplitText, Flip, direk, e
   return () => {
     izle.disconnect();
     clearTimeout(bekleme);
-    yigin?.revert();
+    giris?.revert();
     for (const [h, ad, f] of dinleyiciler) h.removeEventListener(ad, f);
     hepsi(bolum, "[data-salon-panel]").forEach((p) => {
       p.removeAttribute("data-etkin");
