@@ -144,10 +144,10 @@ begin
     update public.barbers set user_id = v_mehmet_uid where id = v_mehmet;
   end if;
 
-  -- 7) Pasif salonun sahibi işaretleyebilir (kasıtlı karar, panel_cancel ile aynı); berberi işaretleyemez
+  -- 7) Pasif salonun sahibi de berberi de işaretleyemez (migration 26: owns_salon aktif salon ister)
   update public.salons set active = false where id = v_salon;
   v_s1 := pg_temp.isaretle(v_owner, v_pp, true);
-  v_rapor := v_rapor || pg_temp.k('pasif salonun sahibi isaretler', v_s1 = 'completed', v_s1);
+  v_rapor := v_rapor || pg_temp.k('pasif salonun sahibi isaretleyemez', v_s1 = 'NOT_CHANGEABLE', v_s1);
   v_s1 := pg_temp.isaretle(v_mehmet_uid, v_pm, false);
   v_rapor := v_rapor || pg_temp.k('pasif salonun berberi isaretleyemez', v_s1 = 'NOT_CHANGEABLE', v_s1);
   update public.salons set active = true where id = v_salon;

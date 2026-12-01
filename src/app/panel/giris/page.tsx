@@ -9,10 +9,15 @@ export const metadata: Metadata = { title: metin.panel.giris.baslik, robots: { i
 
 async function SalonYokUyarisi({ searchParams }: { searchParams: Promise<{ salon?: string }> }) {
   const { salon } = await searchParams;
-  if (salon !== "yok") return null;
+  const mesaj =
+    salon === "yok" ? metin.panel.salonYok
+    : salon === "pasif" ? metin.panel.salonPasif
+    : salon === "pasif-berber" ? metin.panel.berberPasif
+    : null;
+  if (!mesaj) return null;
   return (
     <div className="flex flex-col gap-2 rounded-md border border-destructive/40 p-3 text-sm text-destructive">
-      <p>{metin.panel.salonYok}</p>
+      <p>{mesaj}</p>
       <form action={cikisYap}>
         <Button type="submit" variant="outline" size="sm">
           {metin.panel.cikis}

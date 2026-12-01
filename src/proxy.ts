@@ -33,8 +33,9 @@ export async function proxy(request: NextRequest) {
     return y;
   };
   if (!data.user && !girisSayfasi) return yonlendir("/panel/giris");
-  // Salonu olmayan hesap giriş sayfasında uyarı görür (yoksa /panel ile döngü olur).
-  if (data.user && girisSayfasi && request.nextUrl.searchParams.get("salon") !== "yok") {
+  // Salonu olmayan ya da pasif salonun hesabı giriş sayfasında uyarı görür (yoksa /panel ile döngü olur).
+  const uyari = request.nextUrl.searchParams.get("salon");
+  if (data.user && girisSayfasi && uyari !== "yok" && uyari !== "pasif" && uyari !== "pasif-berber") {
     return yonlendir("/panel");
   }
   yanit.headers.set("Cache-Control", "no-store");

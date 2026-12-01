@@ -24,6 +24,10 @@ export const panelOturumu = cache(async () => {
   if (error) throw new Error("panel_me: " + error.message);
   type Satir = PanelSalon & { role: "owner" | "barber"; barber_id: string | null };
   const s = ((satirlar ?? []) as Satir[])[0];
+  // Pasif salonun sahibi/berberi ya da pasif berber (migration 26): panel hiç açılmaz, hiçbir
+  // sayfa ve action çalışmaz (service role kullanan action'lar dahil). Veritabanı da reddeder
+  // (owns_salon / is_my_barber aktiflik ister). Hesap silinmez; salon açılınca giriş yeniden çalışır.
+  if (s && !s.active) redirect(s.role === "barber" ? "/panel/giris?salon=pasif-berber" : "/panel/giris?salon=pasif");
   return {
     db,
     kullaniciId: data.user.id,

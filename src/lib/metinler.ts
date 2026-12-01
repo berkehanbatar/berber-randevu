@@ -197,6 +197,9 @@ Berber: ${berber}`,
     },
     cikis: "Çıkış yap",
     salonYok: "Hesabına bağlı bir salon yok. Yöneticiyle iletişime geç.",
+    // Pasif salonun sahibi / pasif salonun ya da pasif kaydın berberi (migration 26)
+    salonPasif: "Salonun şu an pasif. Bilgi için yöneticiye yaz.",
+    berberPasif: "Panel hesabın şu an kapalı: salon ya da berber kaydın pasif. Bilgi için salon sahibine yaz.",
     menu: { takvim: "Takvim", berberler: "Berberler", hizmetler: "Hizmetler", saatler: "Saatler", salon: "Salon" },
     // Sayfa başlıkları (menüde kısa ad görünür)
     sayfa: { saatler: "Çalışma saatleri", salon: "Salon bilgileri" },

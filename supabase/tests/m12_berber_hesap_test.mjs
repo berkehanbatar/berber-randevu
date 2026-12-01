@@ -130,7 +130,8 @@ try {
   const g2 = await M.from("appointments").select("id");
   const me2 = await M.rpc("panel_me");
   kontrol("pasif berber hiçbir randevu görmez", !g2.error && g2.data.length === 0);
-  kontrol("pasif berberin paneli yok", !me2.error && me2.data.length === 0);
+  // Migration 26: pasif berber panel_me'de active=false ile döner (uygulama "pasif" uyarısı gösterir).
+  kontrol("pasif berberin paneli kapalı", !me2.error && me2.data.length === 1 && me2.data[0].active === false);
   await A.from("barbers").update({ active: true }).eq("id", mehmet.id);
 } finally {
   for (const id of olusan) await A.rpc("panel_cancel_appointment", { p_appointment_id: id });
