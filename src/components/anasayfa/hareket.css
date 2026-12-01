@@ -1,0 +1,509 @@
+/* Ana sayfa hareketi (Tur 1b): açılış perdesi + giriş koreografisi (saf CSS, JS'siz çalışır),
+   yuvarlanan yazı, düğme/rozet mikro-hareketleri, JS'siz şerit akışı, imleç stili.
+   Canlanan yalnız transform / opacity / clip-path (istisna: serif kuyruğunda stroke-dashoffset).
+   Kolaylar: kepenk (.7,0,.2,1) · cikis (.16,1,.3,1) · yay (.34,1.56,.64,1) · kalem (.65,0,.35,1). */
+
+.as-kok {
+  --kepenk: cubic-bezier(0.7, 0, 0.2, 1);
+  --cikis: cubic-bezier(0.16, 1, 0.3, 1);
+  --yay: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --kalem: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Açılışta kepengin kalktığı an (perde toplam ~2,9 sn; acilis.tsx zamanlayıcısı 2950 ms) */
+  --ak: 2s;
+}
+
+/* Büyüyen rozet, dalış katmanı, eğik şerit bantları yatay taşma yaratmasın.
+   overflow-x: clip kaydırma kabı / stacking context oluşturmaz (sticky paneller çalışır). */
+.as-kok {
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- Direk şeridi (pilot, onaylı) ----------
+     Yalnız translateY (kompozitör), sabit hızlı sonsuz döngü. Ekran dışında data-oynat="0"
+     ile durur; açılışta hızlı döner. Hız/yön değişimi hareket.tsx'te WAAPI playbackRate. */
+  .as-kok [data-direk-serit] {
+    animation: as-direk-don 2.6s linear infinite;
+  }
+  .as-kok [data-direk][data-oynat="0"] [data-direk-serit] {
+    animation-play-state: paused;
+  }
+  .as-kok [data-dalis][data-oynat="0"] [data-direk-serit] {
+    animation-play-state: paused;
+  }
+  html[data-acilis] .as-kok [data-direk-serit] {
+    animation-duration: 0.9s;
+  }
+
+  /* ---------- Açılış (§3.1, uzatılmış: direk ~2,6 sn sahnede, toplam ≤ 2,9 sn) ---------- */
+  html[data-acilis] .as-kok [data-acilis-perde] {
+    animation: as-gizle 0s linear calc(var(--ak) + 0.9s) forwards;
+  }
+  html[data-acilis] .as-kok [data-acilis-cita] {
+    /* alttaki çıta önce kalkar; her çıta perdenin tepesinden çıkacak kadar yükselir */
+    animation: as-cita-kalk 0.6s var(--kepenk) calc(var(--ak) + (8 - var(--i, 0)) * 0.035s) both;
+  }
+  html[data-acilis] .as-kok [data-acilis-harf] {
+    animation: as-yuksel-110 0.55s var(--cikis) calc(0.15s + var(--i, 0) * 0.025s) both;
+  }
+  html[data-acilis] .as-kok [data-acilis-ad] {
+    animation: as-ad-kalk 0.6s var(--kepenk) calc(var(--ak) + 0.05s) both;
+  }
+  /* Açılış direği ekran ortasında yanar; kepenkle küçülüp rozetin merkezine uçar ve söner
+     (rozet o anda belirir). Perdenin (z 60) üstünde kalması anasayfa.css'te (z 70). */
+  html[data-acilis] .as-kok [data-giris-direk] {
+    animation: as-direk-rozete 0.7s var(--kepenk) var(--ak) both;
+  }
+  html[data-acilis-oturum] .as-kok [data-rozet-giris] {
+    animation-delay: calc(var(--t0) + 0.05s);
+  }
+  html[data-acilis] .as-kok [data-giris-direk] [data-direk] {
+    animation: as-direk-belir 0.45s var(--cikis) both;
+  }
+  /* Floresan titremesi: ışıma adım adım yanar */
+  html[data-acilis] .as-kok [data-giris-direk] [data-direk-isik] {
+    animation: as-lamba 1s linear 0.1s both;
+  }
+
+  /* ---------- Giriş koreografisi (§3.3), t = --giris-t0 ---------- */
+  .as-kok {
+    --t0: var(--giris-t0, 0.05s);
+  }
+  /* Harfler: açılışlı ziyarette perde altında zaten boyalı durur (LCP); açılışsız ziyarette
+     maskeden yükselir. data-giris-bitti (hareket.tsx) gelince CSS çekilir, GSAP devralır. */
+  html:not([data-acilis-oturum]) .as-kok:not([data-giris-bitti]) [data-harf] {
+    animation: as-harf-gel 0.9s var(--cikis) both;
+    animation-delay: calc(var(--t0) + var(--i, 0) * 0.022s + (var(--satir, 1) - 1) * 0.08s);
+  }
+  html:not([data-acilis-oturum]) .as-kok:not([data-giris-bitti]) [data-satir="4"] [data-harf] {
+    animation-name: as-harf-gel-al;
+    animation-delay: calc(var(--t0) + 0.55s);
+  }
+  .as-kok [data-giris-marka] {
+    animation: as-solgun 0.5s ease-out calc(var(--t0) + 0.05s) both;
+  }
+  .as-kok [data-serif-maske] {
+    animation: as-maske-gel 0.95s var(--kalem) calc(var(--t0) + 0.35s) both;
+  }
+  .as-kok [data-serif-ic] {
+    animation: as-maske-ic 0.95s var(--kalem) calc(var(--t0) + 0.35s) both;
+  }
+  .as-kok [data-serif-ustura] {
+    animation: as-sol 0.2s ease-out calc(var(--t0) + 1.3s) both;
+  }
+  .as-kok [data-serif-kuyruk] {
+    stroke-dasharray: 1;
+    animation: as-ciz 0.6s var(--kalem) calc(var(--t0) + 1.3s) both;
+  }
+  .as-kok [data-giris-alt-ic] {
+    animation: as-yuksel-110 0.7s var(--cikis) calc(var(--t0) + 0.5s + var(--i, 0) * 0.06s) both;
+  }
+  .as-kok [data-rozet-giris] {
+    animation: as-rozet-gel 1s var(--yay) calc(var(--t0) + 0.7s) both;
+  }
+  /* Giriş düğmeleri (varsa) sırayla belirir */
+  .as-kok [data-bolum="giris"] :is([data-randevu-dugme], [data-giris-dugme]) {
+    animation: as-dugme-gel 0.8s var(--cikis) calc(var(--t0) + 0.85s + var(--i, 0) * 0.1s) both;
+  }
+  .as-kok [data-giris-direk] [data-direk-yansima] {
+    animation: as-belir 1.2s ease-out calc(var(--t0) + 0.8s) both;
+  }
+  /* Rölantide ışıma nefes alır (açılış titremesi bitince devralır) */
+  .as-kok [data-giris-direk] [data-direk-isik] {
+    animation: as-nefes 4s ease-in-out infinite alternate;
+  }
+
+  /* ---------- Madalyon rozet ---------- */
+  .as-kok [data-rozet-yazi],
+  .as-kok [data-rozet-ic] {
+    transform-box: view-box;
+    transform-origin: 100px 100px;
+  }
+  .as-kok [data-rozet-yazi] {
+    animation: as-don 18s linear infinite;
+  }
+  .as-kok [data-rozet-ic] {
+    animation: as-don 26s linear infinite reverse;
+  }
+  .as-kok [data-rozet-isik] {
+    animation: as-nefes-rozet 3.6s ease-in-out infinite alternate;
+  }
+  /* Basınca hafif göçme + parlama süpürmesi (data-parla JS ile yeniden tetiklenir;
+     JS yoksa :active yeter). Ayrı `scale` özelliği: GSAP'nin transform'uyla çakışmaz. */
+  .as-kok [data-rozet-giris] {
+    transition: scale 0.25s var(--yay);
+  }
+  .as-kok [data-rozet]:active [data-rozet-giris] {
+    scale: 0.94;
+    transition-duration: 0.08s;
+  }
+  .as-kok [data-rozet][data-parla] [data-rozet-giris]::after {
+    animation: as-parla 0.75s var(--kepenk) both;
+  }
+
+  /* ---------- Makas "çıt" (hover cihazlarda hover/odak; dokunmatikte data-parla ile) ---------- */
+  @media (hover: hover) {
+    .as-kok [data-rozet]:is(:hover, :focus-visible) [data-makas-bicak="ust"] {
+      animation: as-kes-ust 0.12s ease-in-out 2;
+    }
+    .as-kok [data-rozet]:is(:hover, :focus-visible) [data-makas-bicak="alt"] {
+      animation: as-kes-alt 0.12s ease-in-out 2;
+    }
+  }
+  .as-kok [data-rozet][data-parla] [data-makas-bicak="ust"] {
+    animation: as-kes-ust 0.12s ease-in-out 2;
+  }
+  .as-kok [data-rozet][data-parla] [data-makas-bicak="alt"] {
+    animation: as-kes-alt 0.12s ease-in-out 2;
+  }
+
+  /* ---------- Yuvarlanan yazı (kayan etiket) ---------- */
+  .as-kok [data-kayan] > * {
+    transition: transform 0.45s var(--kepenk);
+  }
+  .as-kok :is(a, button):is(:hover, :focus-visible) [data-kayan] > * {
+    transform: translateY(-100%);
+  }
+
+  /* ---------- Randevu al düğmesi: şerit süpürmesi + ok kayması + basılı geri bildirim ---------- */
+  .as-kok [data-dugme-serit] {
+    transform: translateX(-101%);
+    transition: transform 0.55s var(--kepenk);
+  }
+  .as-kok [data-randevu-dugme]:is(:hover, :focus-visible, :active) [data-dugme-serit],
+  .as-kok [data-salon-panel][data-etkin] [data-dugme-serit] {
+    transform: translateX(0);
+  }
+  .as-kok [data-randevu-dugme]:is(:hover, :focus-visible) .as-dugme-ok-ic,
+  .as-kok [data-randevu-dugme][data-bas] .as-dugme-ok-ic {
+    animation: as-ok-kay 0.55s var(--kepenk);
+  }
+  .as-kok [data-randevu-dugme] {
+    transition: scale 0.3s var(--yay);
+  }
+  .as-kok [data-randevu-dugme]:active {
+    scale: 0.97;
+    transition-duration: 0.08s;
+  }
+
+  /* ---------- JS'siz şerit akışı (JS gelince data-js-serit ile GSAP devralır) ---------- */
+  .as-kok:not([data-js-serit]) [data-serit-hat] {
+    animation: as-serit-akis 38s linear infinite;
+  }
+  .as-kok:not([data-js-serit]) [data-serit-bant="b"] [data-serit-hat] {
+    animation-direction: reverse;
+  }
+
+  /* will-change kalıcı değil: dalış katmanı ve şerit bantlarına yalnız sahneleri ekrandayken
+     JS (ScrollTrigger onToggle) verir. */
+
+  /* ---------- Keyframe'ler ---------- */
+  @keyframes as-direk-don {
+    from { transform: translateY(0); }
+    to { transform: translateY(calc(-1 * var(--direk-periyot))); }
+  }
+  @keyframes as-cita-kalk {
+    to { transform: translateY(calc(-101% * (var(--i, 0) + 1))); }
+  }
+  @keyframes as-ad-kalk {
+    to { transform: translateY(-55svh); opacity: 0; }
+  }
+  @keyframes as-direk-rozete {
+    0% { transform: none; opacity: 1; }
+    75% { opacity: 1; }
+    100% {
+      /* rozet merkezi: sağ alt köşe (giriş min-height max(600px, 100svh), alt pay 1.5rem) */
+      transform: translate(
+          calc(50vw - var(--kenar) - var(--rozet-yari)),
+          calc(max(600px, 100svh) - 1.5rem - var(--rozet-yari) - 50svh)
+        )
+        scale(0.1);
+      opacity: 0;
+    }
+  }
+  @keyframes as-direk-belir {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes as-lamba {
+    0% { opacity: 0; }
+    12% { opacity: 0.6; }
+    20% { opacity: 0.1; }
+    34% { opacity: 0.85; }
+    42% { opacity: 0.25; }
+    60% { opacity: 1; }
+    100% { opacity: 1; }
+  }
+  @keyframes as-gizle {
+    to { visibility: hidden; pointer-events: none; }
+  }
+  @keyframes as-harf-gel {
+    from { transform: translateY(115%) rotate(6deg); }
+    to { transform: none; }
+  }
+  @keyframes as-harf-gel-al {
+    from { transform: translateY(115%) scale(0.92); }
+    to { transform: none; }
+  }
+  @keyframes as-yuksel-110 {
+    from { transform: translateY(110%); }
+    to { transform: none; }
+  }
+  @keyframes as-maske-gel {
+    from { transform: translateX(-101%); }
+    to { transform: none; }
+  }
+  @keyframes as-maske-ic {
+    from { transform: translateX(101%) skewX(-10deg); }
+    to { transform: none; }
+  }
+  @keyframes as-sol {
+    to { opacity: 0; }
+  }
+  @keyframes as-ciz {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes as-solgun {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes as-belir {
+    from { opacity: 0; }
+  }
+  @keyframes as-nefes {
+    from { opacity: 0.75; }
+    to { opacity: 1; }
+  }
+  @keyframes as-nefes-rozet {
+    from { opacity: 0.55; transform: scale(0.94); }
+    to { opacity: 1; transform: scale(1.04); }
+  }
+  @keyframes as-rozet-gel {
+    from { opacity: 0; transform: scale(0.4) rotate(-120deg); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes as-dugme-gel {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes as-don {
+    from { transform: rotate(0); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes as-parla {
+    from { transform: translateX(-120%) skewX(-12deg); opacity: 1; }
+    to { transform: translateX(120%) skewX(-12deg); opacity: 1; }
+  }
+  @keyframes as-kes-ust {
+    0%, 100% { transform: rotate(0); }
+    50% { transform: rotate(-14deg); }
+  }
+  @keyframes as-kes-alt {
+    0%, 100% { transform: rotate(0); }
+    50% { transform: rotate(14deg); }
+  }
+  @keyframes as-ok-kay {
+    0% { transform: none; }
+    45% { transform: translateX(140%); }
+    46% { transform: translateX(-140%); }
+    100% { transform: none; }
+  }
+  @keyframes as-serit-akis {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+}
+
+/* ---------- Nasıl: mobil/tablet pin modu (kullanıcı kararı: mobilde de pin'li sahne) ----------
+   Masaüstü pin yerleşimi anasayfa.css'te (≥1024). Burada < 1024 için: rakam sütunu üstte,
+   adımlar aynı hücrede üst üste, direk solda boydan. data-nasil-pin yalnız JS + hareket varken. */
+@media (max-width: 1023px) {
+  .as-kok .as-nasil[data-nasil-pin] {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 2.5rem;
+  }
+  .as-kok .as-nasil[data-nasil-pin] .as-nasil-ic {
+    grid-template-rows: auto auto;
+    align-items: center;
+    margin-top: 1.5rem;
+  }
+  .as-kok .as-nasil[data-nasil-pin] .as-nasil-direk {
+    grid-row: 1 / span 2;
+    position: relative;
+    top: auto;
+  }
+  .as-kok .as-nasil[data-nasil-pin] .as-nasil-rakam {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    height: 0.8em;
+    overflow: clip;
+    font-family: var(--font-heading), var(--font-sans), sans-serif;
+    font-weight: 800;
+    font-stretch: 62%;
+    font-size: clamp(7rem, 38vw, 12rem);
+    line-height: 0.8;
+    color: var(--as-pirinc);
+  }
+  .as-kok .as-nasil[data-nasil-pin] .as-nasil-rakam-h {
+    display: block;
+    height: 0.8em;
+  }
+  .as-kok .as-nasil[data-nasil-pin] .as-adimlar {
+    grid-column: 2;
+    grid-row: 2;
+    gap: 0;
+  }
+  .as-kok .as-nasil[data-nasil-pin] .as-adim {
+    grid-area: 1 / 1;
+    border-top: 0;
+  }
+  .as-kok .as-nasil[data-nasil-pin] .as-adim-no {
+    display: none;
+  }
+}
+
+/* Mobil: salon paneli ekranın çoğunu kaplar, tek salonda tam ekran (yığın sahnesi görünür olsun). */
+@media (max-width: 767px) {
+  .as-kok .as-panel {
+    min-height: 72svh;
+  }
+  .as-kok .as-panel:only-child {
+    min-height: calc(100svh - var(--panel-ust) - 1.5rem);
+  }
+}
+
+/* Dalış bandı metni tek satır (bant ezilip ters ölçeklenince taşmasın) */
+.as-kok [data-dalis-metin] {
+  left: 50%;
+  right: auto;
+  translate: -50% -50%;
+  padding: 0.12em 0.45em 0.08em;
+  border-radius: 0.18em;
+  background: #1c2733;
+  box-shadow: 0 0 0 2px #e2b867;
+  color: #f6f6f3;
+  white-space: nowrap;
+  font-size: clamp(1.75rem, 9vw, 6rem);
+}
+
+/* Rozet parlaması katmanı (yalnız data-parla anında görünür) */
+.as-kok [data-rozet-giris] {
+  position: relative;
+}
+.as-kok [data-rozet-giris]::after {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(100deg, transparent 38%, rgb(255 241 201 / 0.6) 50%, transparent 62%);
+  clip-path: circle(50%);
+}
+
+/* ---------- Azaltılmış hareket: şerit bandı tek kopya, sarılır; her şey durgun ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .as-kok [data-serit-hat] {
+    flex-wrap: wrap;
+    width: auto;
+    transform: none;
+  }
+  .as-kok [data-serit-hat] > [aria-hidden="true"] {
+    display: none;
+  }
+}
+
+/* ---------- İmleç (yalnız ince işaretçi + JS; hareket.tsx data-imlec-aktif ekler) ---------- */
+.as-imlec {
+  display: none;
+}
+html[data-imlec-aktif] .as-imlec {
+  display: block;
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 70;
+  pointer-events: none;
+}
+html[data-imlec-aktif] [data-imlec-alan],
+html[data-imlec-aktif] [data-imlec-alan] :where(a, button, span, p, h2, h3, li, svg, div) {
+  cursor: none;
+}
+.as-imlec-nokta,
+.as-imlec-tas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.as-imlec-nokta {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: #c9963f;
+}
+.as-imlec-halka,
+.as-imlec-hap {
+  position: absolute;
+  transition:
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.3s ease-out;
+}
+.as-imlec-halka {
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border: 1px solid #c9963f;
+  border-radius: 50%;
+}
+.as-imlec-hap {
+  width: 120px;
+  height: 44px;
+  margin: -22px 0 0 -60px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #1c2733;
+  color: #f6f6f3;
+  font: 700 0.875rem/1 var(--font-archivo, system-ui);
+  font-stretch: 75%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: scale(0.3);
+}
+.as-imlec-hap-serit {
+  position: absolute;
+  inset: -50% -100%;
+  background: repeating-linear-gradient(
+    -55deg,
+    #9a6b1f 0 7px,
+    #f6f6f3 7px 14px,
+    #1c2733 14px 21px,
+    #f6f6f3 21px 28px
+  );
+  opacity: 0.28;
+  animation: as-imlec-serit 0.9s linear infinite;
+}
+.as-imlec-hap-yazi {
+  position: relative;
+}
+.as-imlec[data-durum="randevu"] .as-imlec-halka {
+  opacity: 0;
+  transform: scale(2);
+}
+.as-imlec[data-durum="randevu"] .as-imlec-hap {
+  opacity: 1;
+  transform: scale(1);
+}
+.as-imlec[data-durum="randevu"] .as-imlec-nokta {
+  opacity: 0;
+}
+@keyframes as-imlec-serit {
+  to { transform: translateX(34.2px); }
+}

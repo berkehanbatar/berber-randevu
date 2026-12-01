@@ -1,0 +1,99 @@
+import { hepsi, type Sahne } from "./ortak";
+
+const SEKIL = "path, line, polyline, polygon, circle, rect, ellipse";
+
+// Nasıl çalışır (§4.4): pin + scrub + snap; mobilde de pin'li (kullanıcı kararı).
+// data-nasil-pin adımları aynı hücreye bindirir ve odometre rakam sütununu açar.
+// Direk aşağıdan dolar (pencere clip-path), rakam sütunu kayar, adım metni maskeli değişir,
+// ikon DrawSVG ile çizilir/silinir. Gizli adımlar yalnız opacity 0 (erişilebilir ağaçta kalır).
+// Başlık: harfler yukarıdan kepenk gibi açılır.
+export const nasil: Sahne = ({ gsap, SplitText }, kok, k) => {
+  const bolum = kok.querySelector<HTMLElement>("[data-bolum='nasil']");
+  if (!bolum) return;
+  const adimEl = hepsi(bolum, "[data-adim]");
+  if (adimEl.length < 2) return;
+
+  // Pin yerleşimi bölmeden önce gerekli (satır kırılımları buna göre); kurulum yarıda
+  // hata verirse işaret kalmasın.
+  bolum.setAttribute("data-nasil-pin", "");
+  try {
+
+    // Başlık: her harf üstten alta açılır (clip-path), serif sağdan kayar
+    const baslik = bolum.querySelector<HTMLElement>("[data-nasil-baslik-ic]");
+    const serif = bolum.querySelector<HTMLElement>("[data-nasil-serif]");
+    if (baslik) {
+      const bol = SplitText.create(baslik, { type: "chars" });
+      const tl = gsap.timeline({ scrollTrigger: { trigger: bolum, start: "top 80%", once: true } });
+      tl.fromTo(
+        bol.chars,
+        { clipPath: "inset(0% 0% 100% 0%)", y: -12 },
+        { clipPath: "inset(0% 0% 0% 0%)", y: 0, duration: 0.7, ease: "kepenk", stagger: 0.045 },
+      );
+      if (serif) tl.from(serif, { xPercent: 40, opacity: 0, duration: 1, ease: "cikis" }, 0.3);
+    }
+
+    const adimlar = adimEl.map((a) => {
+      const b = a.querySelector<HTMLElement>("[data-adim-baslik]");
+      const c = a.querySelector<HTMLElement>("[data-adim-aciklama]");
+      const kelime = b ? SplitText.create(b, { type: "words", mask: "words" }).words : [];
+      const satir = c ? SplitText.create(c, { type: "lines", mask: "lines" }).lines : [];
+      const yollar = hepsi<SVGElement>(a, `[data-adim-ikon] :is(${SEKIL})`);
+      return { a, ogeler: [...kelime, ...satir], yollar };
+    });
+    adimlar.forEach((p, i) => {
+      gsap.set(p.yollar, { drawSVG: "0% 0%" });
+      if (i > 0) {
+        gsap.set(p.a, { opacity: 0 });
+        gsap.set(p.ogeler, { yPercent: 100 });
+      }
+    });
+
+    const pencere = bolum.querySelector<HTMLElement>("[data-nasil-direk] [data-direk-pencere]");
+    const sutun = bolum.querySelector<HTMLElement>("[data-nasil-rakam] > *");
+    const n = adimlar.length;
+
+    const tl = gsap.timeline({
+      defaults: { ease: "none" },
+      scrollTrigger: {
+        trigger: bolum,
+        start: "top top",
+        end: k.mobil ? "+=260%" : "+=220%",
+        pin: true,
+        scrub: 0.6,
+        anticipatePin: 1,
+        snap: { snapTo: adimlar.map((_, i) => i / (n - 1)), duration: 0.4, ease: "power2.inOut", directional: false },
+      },
+    });
+    if (pencere)
+      tl.fromTo(pencere, { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1 }, 0);
+    tl.fromTo(adimlar[0].yollar, { drawSVG: "0% 0%" }, { drawSVG: "0% 100%", duration: 0.12, stagger: 0.01 }, 0.01);
+
+    for (let i = 1; i < n; i++) {
+      const once = adimlar[i - 1];
+      const sonra = adimlar[i];
+      const T = (i - 0.5) / (n - 1); // iki durak arasının ortası
+      tl.to(once.ogeler, { yPercent: -100, duration: 0.07, stagger: 0.004, ease: "power2.in" }, T - 0.09)
+        .to(once.yollar, { drawSVG: "100% 100%", duration: 0.07 }, T - 0.09)
+        .set(once.a, { opacity: 0 }, T)
+        .set(sonra.a, { opacity: 1 }, T - 0.005)
+        .fromTo(
+          sonra.ogeler,
+          { yPercent: 100 },
+          { yPercent: 0, duration: 0.09, stagger: 0.004, ease: "power3.out", immediateRender: false },
+          T,
+        )
+        .fromTo(
+          sonra.yollar,
+          { drawSVG: "0% 0%" },
+          { drawSVG: "0% 100%", duration: 0.12, stagger: 0.01, immediateRender: false },
+          T + 0.01,
+        );
+      if (sutun) tl.to(sutun, { yPercent: (-100 * i) / n, duration: 0.12, ease: "kepenk" }, T - 0.06);
+    }
+
+  } catch (hata) {
+    bolum.removeAttribute("data-nasil-pin");
+    throw hata;
+  }
+  return () => bolum.removeAttribute("data-nasil-pin");
+};
