@@ -19,6 +19,7 @@ import { SalonSaatleri } from "./salon-saatleri";
 import { TekrarAl } from "./tekrar-al";
 import { YapiskanCagri } from "./yapiskan-cagri";
 import { whatsappAdresi, whatsappNumarasi } from "@/lib/paylasim";
+import { haritaLinkiGecerli } from "@/lib/harita-linki";
 
 async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -27,9 +28,14 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
   const { salon, kategoriler, hizmetler, berberler, fiyatlar, saatler, cakismalar } = veri;
   // Yalnız bağlantı: harita gömülmez (ziyaretçi IP'si üçüncü tarafa gitmesin), tıklayan kendisi açar.
   const waNumara = whatsappNumarasi(salon.phone);
-  const yolTarifi = salon.address
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${salon.name}, ${salon.address}, ${salon.city}`)}`
-    : null;
+  // Sahibin girdiği Haritalar linki (veritabanı CHECK'i + haritaLinkiGecerli: yalnız https Google
+  // Haritalar) varsa o, yoksa ad + adres + il araması.
+  const yolTarifi =
+    salon.maps_url && haritaLinkiGecerli(salon.maps_url)
+      ? salon.maps_url
+      : salon.address
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${salon.name}, ${salon.address}, ${salon.city}`)}`
+        : null;
   const fiyatMetni = (id: string) => {
     const a = aralik(fiyatlar.filter((f) => f.service_id === id).map((f) => f.price));
     if (!a) return "";

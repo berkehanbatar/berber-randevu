@@ -62,6 +62,14 @@ export async function salonBilgisiGetir(): Promise<{ notice: string | null; abou
   return data;
 }
 
+// Salon konumu (migration 23): adres, il, Google Haritalar linki. Yazma yalnız panel_set_salon_location.
+export async function salonKonumuGetir(): Promise<{ address: string | null; city: string; maps_url: string | null }> {
+  const { db, salon } = await sahipSalonu();
+  const { data, error } = await db.from("salons").select("address, city, maps_url").eq("id", salon.id).single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 // Ana sayfa kart fotoğrafı (migration 21). Sahip: fotoğraflı aktif berberler, seçim ve kartta
 // görünüp görünmediği. Berberin onay durumu sahibe gösterilmez (baskı riski, kvkk).
 export type KartBerberi = {

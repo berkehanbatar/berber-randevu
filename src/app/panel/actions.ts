@@ -5,7 +5,8 @@ import { refresh, updateTag } from "next/cache";
 import { panelOturumu, panelSalonu, sahipSalonu } from "@/lib/panel";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
 import { yetkiliIstemci } from "@/lib/supabase/sunucu";
-import { SALON_ETIKETI } from "@/lib/veri";
+import { PODYUM_ETIKETI, SALON_ETIKETI } from "@/lib/veri";
+import { haritaLinkiGecerli } from "@/lib/harita-linki";
 import { metin, hataMetni, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU, FOTO_ONAY_SURUMU, KART_FOTO_ONAY_SURUMU } from "@/lib/metinler";
 import { gecerliGun, gunBaslangici, gunEkle } from "@/lib/zaman";
 import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler";
@@ -220,6 +221,33 @@ export async function salonBilgiKaydet(_o: Durum, fd: FormData): Promise<Durum> 
     .select("id");
   if (error) return dbHatasi(error);
   if (!data?.length) return hata("NOT_OWNER");
+  return tamam();
+}
+
+// ------------------------------------------------------------------ salon konumu
+// Migration 23. Yalnız sahip (sahipSalonu + RPC içinde owns_salon). Boş adres/link = kaldır.
+// tamam() SALON_ETIKETI'ni temizler (salon sayfası, kartlar); il değişince podyum da yenilenir.
+export async function salonKonumKaydet(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db, salon } = await sahipSalonu();
+  const h = metin.panel.salonKonum.hata;
+  const adres = yazi(fd, "adres").replace(/\s+/g, " ");
+  const il = yazi(fd, "il").replace(/\s+/g, " ");
+  const link = yazi(fd, "harita");
+  if (il.length < 2 || il.length > 60) return { ok: false, mesaj: h.INVALID_CITY };
+  if (adres.length > 300) return { ok: false, mesaj: h.INVALID_ADDRESS };
+  if (link && !haritaLinkiGecerli(link)) return { ok: false, mesaj: h.INVALID_MAPS_URL };
+  const { data, error } = await db.rpc("panel_set_salon_location", {
+    p_salon_id: salon.id,
+    p_address: adres || null,
+    p_city: il,
+    p_maps_url: link || null,
+  });
+  if (error) {
+    const kodlar = h as Record<string, string>;
+    if (error.code === "P0001" && error.message in kodlar) return { ok: false, mesaj: kodlar[error.message]! };
+    return dbHatasi(error);
+  }
+  if (data === "city_changed") updateTag(PODYUM_ETIKETI);
   return tamam();
 }
 
