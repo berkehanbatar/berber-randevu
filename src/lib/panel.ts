@@ -257,6 +257,38 @@ export async function isaretsizRandevular(berberId: string | null) {
   return { sayi: count ?? 0, ilk: data?.[0] ? { id: data[0].id as string, starts_at: data[0].starts_at as string } : null };
 }
 
+// Berber başına kesim sayacı: "geldi" (completed) randevular, starts_at'a göre.
+// Kişisel veri çekilmez, yalnız count (head). Dönem sınırları ISO (salon saatine göre hesaplanmış).
+export type KesimDonemleri = { haftaBasi: string; oncekiHaftaBasi: string; ayBasi: string; oncekiAyBasi: string; simdi: string };
+export type KesimSayisi = { berberId: string; hafta: number; oncekiHafta: number; ay: number; oncekiAy: number };
+
+export async function kesimSayaci(berberIdleri: string[], d: KesimDonemleri): Promise<KesimSayisi[]> {
+  const { db, salon } = await panelSalonu();
+  const say = async (berberId: string, bas: string, son: string) => {
+    const { count, error } = await db
+      .from("appointments")
+      .select("id", { count: "exact", head: true })
+      .eq("salon_id", salon.id)
+      .eq("barber_id", berberId)
+      .eq("status", "completed")
+      .gte("starts_at", bas)
+      .lt("starts_at", son);
+    if (error) throw new Error(error.message);
+    return count ?? 0;
+  };
+  return Promise.all(
+    berberIdleri.map(async (berberId) => {
+      const [hafta, oncekiHafta, ay, oncekiAy] = await Promise.all([
+        say(berberId, d.haftaBasi, d.simdi),
+        say(berberId, d.oncekiHaftaBasi, d.haftaBasi),
+        say(berberId, d.ayBasi, d.simdi),
+        say(berberId, d.oncekiAyBasi, d.ayBasi),
+      ]);
+      return { berberId, hafta, oncekiHafta, ay, oncekiAy };
+    }),
+  );
+}
+
 // Güne özel düzenleme: berberin o günle kesişen izinleri ve dolu randevu aralıkları.
 export async function gunDurumu(berberId: string, basIso: string, sonIso: string) {
   const { db } = await panelSalonu();

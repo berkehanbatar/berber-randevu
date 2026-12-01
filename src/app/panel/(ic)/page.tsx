@@ -6,6 +6,7 @@ import {
   berberleriGetir,
   hizmetleriGetir,
   isaretsizRandevular,
+  kesimSayaci,
   panelSalonu,
   randevulariGetir,
   saatleriGetir,
@@ -14,6 +15,8 @@ import {
   type PanelRandevu,
 } from "@/lib/panel";
 import {
+  ayBasi,
+  oncekiAyBasi,
   fiyatEtiketi,
   gecerliGun,
   gunAnahtari,
@@ -60,6 +63,26 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
   const m = metin.panel.takvim;
   const isaretsiz = await isaretsizRandevular(berberId);
   const aktifBerberler = berberler.filter((x) => x.active);
+
+  // Kesim sayacı: dönemler salon saatine göre, bugüne (gerçek "şimdi") göre hesaplanır.
+  const bugunGercek = gunAnahtari(new Date(simdi), tz);
+  const buHaftaBasi = haftaBasi(bugunGercek);
+  const buAyBasi = ayBasi(bugunGercek);
+  const kesimler = (
+    await kesimSayaci(
+      berberler.map((x) => x.id),
+      {
+        haftaBasi: gunBaslangici(buHaftaBasi, tz),
+        oncekiHaftaBasi: gunBaslangici(gunEkle(buHaftaBasi, -7), tz),
+        ayBasi: gunBaslangici(buAyBasi, tz),
+        oncekiAyBasi: gunBaslangici(oncekiAyBasi(bugunGercek), tz),
+        simdi: gunBaslangici(gunEkle(bugunGercek, 1), tz),
+      },
+    )
+  ).filter((k) => {
+    const x = berberler.find((b) => b.id === k.berberId);
+    return x?.active || k.hafta + k.oncekiHafta + k.ay + k.oncekiAy > 0;
+  });
 
   // Izgara: gün görünümünde sütunlar berberler, tek berberin haftasında sütunlar günler.
   // Tüm berberlerin haftası ızgaraya sığmaz; o zaman yalnız liste gösterilir.
@@ -109,6 +132,34 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
   return (
     <>
       <h1>{metin.panel.menu.takvim}</h1>
+      {kesimler.length > 0 && (
+        <section aria-label={m.kesimBaslik} className="flex flex-col gap-2 rounded-xl border bg-card p-3 text-sm">
+          <p className="text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">{m.kesimBaslik}</span> · {m.kesimAciklama}
+          </p>
+          <ul className="divide-y">
+            {kesimler.map((k) => (
+              <li key={k.berberId} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:gap-4">
+                {berberId ? null : (
+                  <span className="font-medium sm:w-40 sm:shrink-0">
+                    {berberler.find((x) => x.id === k.berberId)?.name}
+                  </span>
+                )}
+                <span className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums">
+                  <span>
+                    {m.kesimHafta} <b>{k.hafta}</b>{" "}
+                    <span className="text-muted-foreground">· {m.kesimGecenHafta(k.oncekiHafta)}</span>
+                  </span>
+                  <span>
+                    {m.kesimAy} <b>{k.ay}</b>{" "}
+                    <span className="text-muted-foreground">· {m.kesimGecenAy(k.oncekiAy)}</span>
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {isaretsiz.sayi > 0 && isaretsiz.ilk && (
         <div role="status" className="flex flex-col gap-2 rounded-xl border border-warning/40 bg-warning-muted p-3 text-sm">
           <p className="font-medium">{m.isaretsizBaslik(isaretsiz.sayi)}</p>

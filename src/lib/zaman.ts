@@ -103,6 +103,17 @@ export function haftaBasi(gun: string): string {
   return gunEkle(gun, 1 - isoGun(gun));
 }
 
+// Ayın ilk günü: "2026-12-17" -> "2026-12-01"
+export function ayBasi(gun: string): string {
+  return gun.slice(0, 8) + "01";
+}
+
+// Önceki ayın ilk günü: "2026-01-17" -> "2025-12-01"
+export function oncekiAyBasi(gun: string): string {
+  const [y, a] = gun.split("-").map(Number);
+  return new Date(Date.UTC(y, a - 2, 1)).toISOString().slice(0, 10);
+}
+
 // ISO haftanın günü: Pazartesi 1 ... Pazar 7 (working_hours.weekday ile aynı)
 export function isoGun(gun: string): number {
   const [y, a, g] = gun.split("-").map(Number);
