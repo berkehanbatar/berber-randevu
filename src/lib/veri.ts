@@ -4,6 +4,7 @@ import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import type { Fiyat } from "@/lib/fiyat";
 import type { Cakisma } from "@/lib/cakisma";
 import { fotoAdresi } from "@/lib/foto";
+import { gunAnahtari } from "@/lib/zaman";
 
 export type Salon = {
   id: string;
@@ -45,9 +46,14 @@ export async function salonlariGetir(): Promise<Salon[]> {
   return data;
 }
 
-// Ana sayfa salon kartı (F5, migration 21 salon_cards). kartFoto yalnız sahip seçimi + sahibin ve
-// berberin kendi güncel kart onayı + aktif berber + fotoğraf varsa dolu; yoksa null (madalyon).
-// Onay geri çekilince/berber pasife alınınca panel eylemleri tamam() ile SALON_ETIKETI'ni temizler.
+// Aylık podyum (F6, migration 22 monthly_podium). Yalnız aylık anlık görüntüyle değişir.
+export const PODYUM_ETIKETI = "podyum-verisi";
+
+// Ana sayfa salon kartı (F5, migration 21 salon_cards; F6 migration 22 puan alanları). kartFoto
+// yalnız sahip seçimi + sahibin ve berberin kendi güncel kart onayı + aktif berber + fotoğraf varsa
+// dolu; yoksa null (madalyon). puanOrt/puanSayisi: son 12 ay, tekil telefon; en az 10 tekil puan
+// yoksa ikisi de null ("Yeni"). Veritabanında günlük yenilenir (salon_rating_stats, 03:40 İstanbul). Onay geri çekilince/berber pasife alınınca panel eylemleri tamam()
+// ile SALON_ETIKETI'ni, puan verilince puanVer PUAN_ETIKETI'ni temizler.
 export type SalonKarti = {
   id: string;
   slug: string;
@@ -55,17 +61,28 @@ export type SalonKarti = {
   city: string;
   address: string | null;
   kartFoto: string | null;
+  puanOrt: number | null;
+  puanSayisi: number | null;
 };
 
 export async function salonKartlariGetir(): Promise<SalonKarti[]> {
   "use cache";
-  cacheTag(SALON_ETIKETI);
+  cacheTag(SALON_ETIKETI, PUAN_ETIKETI);
   // Kısa ömür (KVKK): panel dışında düşen onay (ör. Supabase'de elle değişiklik) en geç birkaç
   // dakikada karttan kalksın. stale en az 30 sn olabilir (cacheLife rehberi); expire > revalidate.
   cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   const { data, error } = await anonIstemci().rpc("salon_cards");
   if (error) throw error;
-  type Satir = { id: string; slug: string; name: string; city: string; address: string | null; card_photo_path: string | null };
+  type Satir = {
+    id: string;
+    slug: string;
+    name: string;
+    city: string;
+    address: string | null;
+    card_photo_path: string | null;
+    avg_stars: number | string | null;
+    n: number | null;
+  };
   return ((data ?? []) as Satir[]).map((s) => ({
     id: s.id,
     slug: s.slug,
@@ -73,7 +90,71 @@ export async function salonKartlariGetir(): Promise<SalonKarti[]> {
     city: s.city,
     address: s.address,
     kartFoto: fotoAdresi(s.card_photo_path),
+    puanOrt: s.avg_stars == null ? null : Number(s.avg_stars),
+    puanSayisi: s.n ?? null,
   }));
+}
+
+// Geçen takvim ayının anahtarı (Europe/Istanbul): "YYYY-MM-01". Podyumun önbellek anahtarı için;
+// Date önbellekli fonksiyonun DIŞINDA (connection() sonrası) hesaplanıp podyumGetir'e geçirilir.
+export function gecenAyAnahtari(simdi: Date): string {
+  const [y, m] = gunAnahtari(simdi, "Europe/Istanbul").split("-").map(Number);
+  const gy = m === 1 ? y - 1 : y;
+  const gm = m === 1 ? 12 : m - 1;
+  return `${gy}-${String(gm).padStart(2, "0")}-01`;
+}
+
+// Podyum satırı: geçen ayın (İstanbul) dondurulmuş sıralamasından bugün aktif salonların ilk 3'ü.
+// ortalama 1 ondalık, n tekil puan sayısı, ay "YYYY-MM-01" (başlık: "Kasım 2026'nın ...").
+export type PodyumSatiri = {
+  id: string;
+  slug: string;
+  name: string;
+  city: string;
+  sira: number;
+  ortalama: number;
+  n: number;
+  ay: string;
+};
+
+// sehir boş/null = tüm iller (genel ilk 3); dolu = o ilin ilk 3'ü. ay (gecenAyAnahtari) verilirse
+// önbellek anahtarına girer: ay değişince yeni girdi oluşur; dönen satırların ayı bununla
+// uyuşmazsa (görüntü henüz yazılmamış) boş sayılır. Boş sonuç kısa (minutes), dolu sonuç uzun
+// (days) önbelleklenir: ay başında görüntü yazılmadan gelen istek boşu günlerce tutmasın (plan 3.3).
+export async function podyumGetir(sehir?: string | null, ay?: string): Promise<PodyumSatiri[]> {
+  "use cache";
+  // SALON_ETIKETI: salon pasife alınınca/adı değişince podyum da hemen yenilensin.
+  cacheTag(PODYUM_ETIKETI, SALON_ETIKETI);
+  const { data, error } = await anonIstemci().rpc("monthly_podium", { p_city: sehir || null });
+  if (error) throw error;
+  type Satir = {
+    id: string;
+    slug: string;
+    name: string;
+    city: string;
+    sira: number;
+    ortalama: number | string;
+    n: number;
+    ay: string;
+  };
+  const satirlar = ((data ?? []) as Satir[])
+    .filter((s) => !ay || s.ay === ay)
+    .map((s) => ({
+      id: s.id,
+      slug: s.slug,
+      name: s.name,
+      city: s.city,
+      sira: s.sira,
+      ortalama: Number(s.ortalama),
+      n: s.n,
+      ay: s.ay,
+    }));
+  if (satirlar.length === 0) {
+    cacheLife("minutes");
+    return [];
+  }
+  cacheLife("days");
+  return satirlar;
 }
 
 export async function salonGetir(

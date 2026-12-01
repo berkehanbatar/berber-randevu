@@ -202,7 +202,7 @@ begin
   v_rapor := v_rapor || pg_temp.k('salon_cards donus alanlari',
     (select array_agg(a order by a)::text from unnest(
        (select p.proargnames from pg_proc p where p.oid = 'public.salon_cards()'::regprocedure)) a)
-    = '{address,card_photo_path,city,id,name,slug}');
+    = '{address,avg_stars,card_photo_path,city,id,n,name,slug}');
 
   v_kaldi := (length(v_rapor) - length(replace(v_rapor, ' KALDI ', ''))) / length(' KALDI ');
   raise exception 'TEST % KALDI |%', v_kaldi, case when v_rapor = '' then ' hepsi gecti' else v_rapor end;

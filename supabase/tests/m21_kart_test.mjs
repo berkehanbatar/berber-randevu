@@ -79,7 +79,7 @@ try {
   const { r: c0 } = await kartYolu();
   kontrol("anon salon_cards çağırır", !c0.error && Array.isArray(c0.data), js(c0));
   const anahtarlar = Object.keys(c0.data?.[0] ?? {}).sort().join(",");
-  kontrol("salon_cards yalnız vitrin alanları döner", anahtarlar === "address,card_photo_path,city,id,name,slug", anahtarlar);
+  kontrol("salon_cards yalnız vitrin alanları döner", anahtarlar === "address,avg_stars,card_photo_path,city,id,n,name,slug", anahtarlar);
 
   // 2) photo_consent_* ve card_* sütunları oturumlara kapalı
   for (const sutun of ["photo_consent_at", "photo_consent_version", "photo_consent_by", "card_self_consent_version", "card_self_consent_at"]) {
