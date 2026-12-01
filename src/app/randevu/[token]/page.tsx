@@ -37,8 +37,8 @@ async function Icerik({
 
 export default function RandevuYonetSayfasi({ params, searchParams }: PageProps<"/randevu/[token]">) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 p-6">
-      <Link href="/" className="text-sm text-muted-foreground hover:underline">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 p-6 pt-4">
+      <Link href="/" className="-ml-1 inline-flex min-h-11 items-center self-start px-1 text-sm text-muted-foreground hover:text-foreground">
         ← {metin.genel.anaSayfa}
       </Link>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>

@@ -43,7 +43,7 @@ export function SalonSaatleri({ saatler, tz }: { saatler: SalonSaati[]; tz: stri
           <span
             className={cn(
               "rounded-full px-2 py-0.5 text-xs font-medium",
-              acik ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300" : "bg-muted text-muted-foreground",
+              acik ? "bg-success-muted text-success" : "bg-muted text-muted-foreground",
             )}
           >
             {acik ? m.acik : m.kapali}

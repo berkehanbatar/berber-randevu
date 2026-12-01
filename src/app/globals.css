@@ -25,6 +25,9 @@
   --vurgu: #9a6b1f;
   --vurgu-foreground: #ffffff;
   --vurgu-muted: #f4ead7;
+  /* Koyu zemin (tabela) üstündeki pirinç: iki temada da aynı. */
+  --vurgu-parlak: #d4a24c;
+  --vurgu-parlak-foreground: #12161b;
   --destructive: #b3261e;
   --destructive-foreground: #ffffff;
   --success: #2e7d4f;
@@ -87,6 +90,8 @@
   --color-vurgu: var(--vurgu);
   --color-vurgu-foreground: var(--vurgu-foreground);
   --color-vurgu-muted: var(--vurgu-muted);
+  --color-vurgu-parlak: var(--vurgu-parlak);
+  --color-vurgu-parlak-foreground: var(--vurgu-parlak-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);

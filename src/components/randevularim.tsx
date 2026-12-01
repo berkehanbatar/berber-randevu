@@ -28,7 +28,7 @@ export function Randevularim({ salonSlug }: { salonSlug?: string }) {
   const liste = salonSlug ? tum.filter((r) => r.salonSlug === salonSlug) : tum;
   if (!liste.length) return null;
   return (
-    <section aria-labelledby="randevularim" className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+    <section aria-labelledby="randevularim" className="rounded-xl border border-vurgu/40 bg-vurgu-muted p-4">
       <h2 id="randevularim" className="font-semibold">
         {liste.length > 1 ? metin.randevularim.cogul : metin.randevularim.tekil}
       </h2>
@@ -37,13 +37,13 @@ export function Randevularim({ salonSlug }: { salonSlug?: string }) {
           <li key={r.jeton} className="flex flex-col items-end gap-1">
             <Link
               href={`/randevu/${r.jeton}`}
-              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-background px-3 py-2 hover:bg-muted"
+              className="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-2 hover:border-foreground/30"
             >
               <span>
                 <span className="font-medium">{tamTarih(r.baslangic, r.tz)}</span>
                 {!salonSlug && <span className="text-muted-foreground"> · {r.salon}</span>}
               </span>
-              <span className="text-sm text-primary underline-offset-4 hover:underline">
+              <span className="text-sm font-medium underline underline-offset-4">
                 {metin.randevularim.yonet}
               </span>
             </Link>
@@ -51,7 +51,7 @@ export function Randevularim({ salonSlug }: { salonSlug?: string }) {
             <button
               type="button"
               onClick={() => randevuUnut(r.jeton)}
-              className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+              className="min-h-10 px-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
               {metin.randevularim.kaldir}
             </button>

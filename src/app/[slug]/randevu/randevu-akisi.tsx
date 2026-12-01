@@ -68,6 +68,7 @@ export function RandevuAkisi({
   cakismalar,
   simdi,
   turnstileSiteKey,
+  ilkBerber = null,
 }: {
   salon: Salon;
   kategoriler: Kategori[];
@@ -77,11 +78,17 @@ export function RandevuAkisi({
   cakismalar: Cakisma[];
   simdi: number;
   turnstileSiteKey: string;
+  ilkBerber?: string | null; // bağlantıyla seçili gelen berber: akış hizmet adımından başlar
 }) {
   const router = useRouter();
-  const [adim, setAdim] = useState<Adim>(1);
+  // Geçerli bir berberle gelindiyse (hizmet veren, aktif) ilk adım atlanır.
+  const baslangicBerber =
+    ilkBerber && berberler.some((b) => b.id === ilkBerber) && fiyatlar.some((f) => f.barber_id === ilkBerber)
+      ? ilkBerber
+      : null;
+  const [adim, setAdim] = useState<Adim>(baslangicBerber ? 2 : 1);
   const [secilen, setSecilen] = useState<string[]>([]);
-  const [berberSecim, setBerberSecim] = useState<string | null>(null); // id ya da FARK_ETMEZ
+  const [berberSecim, setBerberSecim] = useState<string | null>(baslangicBerber); // id ya da FARK_ETMEZ
   const [an, setAn] = useState<string | null>(null);
   const [ad, setAd] = useState("");
   const [telefon, setTelefon] = useState("");

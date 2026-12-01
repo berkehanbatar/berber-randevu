@@ -53,6 +53,9 @@ export const metin = {
     paylas: "Paylaş",
     kopyalandi: "Bağlantı kopyalandı",
     guven: ["Ücretsiz iptal", "Ödeme salonda, hizmetten sonra"],
+    hizmetYok: "Salon henüz hizmet eklemedi.",
+    berberYok: "Salon henüz berber eklemedi.",
+    berberleRandevu: (ad: string) => `${ad} ile randevu al`,
   },
   akis: {
     baslik: "Randevu al",

@@ -32,7 +32,13 @@ export function RandevuYonet({
   const aktif = d.status === "confirmed" && Date.parse(d.starts_at) > simdi;
   useEffect(() => {
     if (aktif) {
-      randevuKaydet({ jeton, salon: d.salon_name, salonSlug: d.salon_slug, baslangic: d.starts_at, tz: d.salon_timezone });
+      randevuKaydet({
+        jeton,
+        salon: d.salon_name,
+        salonSlug: d.salon_slug,
+        baslangic: d.starts_at,
+        tz: d.salon_timezone,
+      });
     } else {
       randevuUnut(jeton);
     }
@@ -71,16 +77,29 @@ export function RandevuYonet({
   return (
     <div className="flex flex-col gap-5">
       {bildirim && !iptalMi && (
-        <div role="status" className="rounded-xl border border-primary/30 bg-primary/5 p-4">
-          {bildirim === "yeni" && <p className="font-medium">{metin.yonet.basarili}</p>}
-          <p className="text-sm">{bildirim === "yeni" ? metin.yonet.cihazaKaydedildi : metin.yonet.degisti}</p>
+        <div
+          role="status"
+          className="rounded-xl border border-success/40 bg-success-muted p-4"
+        >
+          {bildirim === "yeni" && (
+            <p className="font-semibold text-success">
+              ✓ {metin.yonet.basarili}
+            </p>
+          )}
+          <p className="text-sm">
+            {bildirim === "yeni"
+              ? metin.yonet.cihazaKaydedildi
+              : metin.yonet.degisti}
+          </p>
         </div>
       )}
 
-      <h1 className="text-2xl font-semibold">{metin.yonet.baslik}</h1>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border p-4 text-sm">
+      <h1>{metin.yonet.baslik}</h1>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border bg-card p-4 text-sm">
         <dt className="text-muted-foreground">{metin.akis.zaman}</dt>
-        <dd className="font-medium">{tamTarih(d.starts_at, d.salon_timezone)}</dd>
+        <dd className="font-semibold">
+          {tamTarih(d.starts_at, d.salon_timezone)}
+        </dd>
         <dt className="text-muted-foreground">{metin.akis.hizmet}</dt>
         <dd>{d.service_name}</dd>
         <dt className="text-muted-foreground">{metin.akis.berber}</dt>
@@ -103,14 +122,27 @@ export function RandevuYonet({
           <>
             <dt className="text-muted-foreground">{metin.yonet.telefon}</dt>
             <dd>
-              <a href={`tel:${d.salon_phone.replace(/\s/g, "")}`} className="underline">
+              <a
+                href={`tel:${d.salon_phone.replace(/\s/g, "")}`}
+                className="tabular-nums underline underline-offset-4"
+              >
                 {d.salon_phone}
               </a>
             </dd>
           </>
         )}
         <dt className="text-muted-foreground">{metin.yonet.durumEtiket}</dt>
-        <dd className={iptalMi ? "text-destructive" : undefined}>{metin.yonet.durum[d.status]}</dd>
+        <dd
+          className={
+            iptalMi
+              ? "font-medium text-destructive"
+              : d.status === "confirmed"
+                ? "font-medium text-success"
+                : undefined
+          }
+        >
+          {metin.yonet.durum[d.status]}
+        </dd>
       </dl>
 
       {hata && (
@@ -119,22 +151,26 @@ export function RandevuYonet({
         </p>
       )}
 
-      {!d.changeable && !iptalMi && <p className="text-muted-foreground">{metin.yonet.degistirilemez}</p>}
+      {!d.changeable && !iptalMi && (
+        <p className="text-muted-foreground">{metin.yonet.degistirilemez}</p>
+      )}
 
       {d.changeable && mod === "gor" && (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setMod("degistir")}>{metin.yonet.degistir}</Button>
-          <Button variant="outline" onClick={() => setMod("iptal")}>
+          <Button onClick={() => setMod("degistir")}>
+            {metin.yonet.degistir}
+          </Button>
+          <Button variant="destructive-outline" onClick={() => setMod("iptal")}>
             {metin.yonet.iptalEt}
           </Button>
         </div>
       )}
 
       {d.changeable && mod === "iptal" && (
-        <div className="flex flex-col gap-3 rounded-xl border border-destructive/40 p-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-destructive/40 bg-card p-4">
           <p>{metin.yonet.iptalOnay}</p>
           <div className="flex gap-2">
-            <Button variant="destructive" disabled={bekliyor} onClick={iptalEt}>
+            <Button variant="destructive" bekliyor={bekliyor} onClick={iptalEt}>
               {metin.yonet.evetIptal}
             </Button>
             <Button variant="ghost" onClick={() => setMod("gor")}>
@@ -146,18 +182,25 @@ export function RandevuYonet({
 
       {d.changeable && mod === "degistir" && (
         <div className="flex flex-col gap-4">
-          <SaatSecici
-            hizmetIdleri={d.service_ids}
-            berberId={d.barber_id}
-            tz={d.salon_timezone}
-            ufukGun={30}
-            simdi={simdi}
-            secili={an}
-            onSec={setAn}
-            yenile={yenile}
-            onOnay={(yeni) => degistir(yeni)}
-          />
-          {bekliyor && <p className="text-muted-foreground">{metin.akis.gonderiliyor}</p>}
+          {/* Değişiklik gönderilirken saatler kilitli: çift dokunma ikinci isteği başlatmasın. */}
+          <fieldset disabled={bekliyor} className="contents">
+            <SaatSecici
+              hizmetIdleri={d.service_ids}
+              berberId={d.barber_id}
+              tz={d.salon_timezone}
+              ufukGun={30}
+              simdi={simdi}
+              secili={an}
+              onSec={setAn}
+              yenile={yenile}
+              onOnay={(yeni) => degistir(yeni)}
+            />
+          </fieldset>
+          {bekliyor && (
+            <p role="status" className="text-muted-foreground">
+              {metin.akis.gonderiliyor}
+            </p>
+          )}
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => setMod("gor")}>
               {metin.yonet.vazgec}

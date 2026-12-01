@@ -5,7 +5,7 @@ import { metin } from "@/lib/metinler";
 import { Button } from "@/components/ui/button";
 
 // Telefonda sistemin paylaş menüsü; yoksa bağlantı panoya kopyalanır.
-export function PaylasDugmesi({ baslik }: { baslik: string }) {
+export function PaylasDugmesi({ baslik, className }: { baslik: string; className?: string }) {
   const [kopyalandi, setKopyalandi] = useState(false);
   async function paylas() {
     const url = window.location.href;
@@ -26,7 +26,7 @@ export function PaylasDugmesi({ baslik }: { baslik: string }) {
     }
   }
   return (
-    <Button type="button" variant="outline" size="lg" onClick={paylas} aria-live="polite">
+    <Button type="button" variant="outline" size="lg" className={className} onClick={paylas} aria-live="polite">
       {kopyalandi ? metin.salon.kopyalandi : metin.salon.paylas}
     </Button>
   );
