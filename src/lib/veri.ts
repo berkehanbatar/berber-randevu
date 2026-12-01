@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import type { Fiyat } from "@/lib/fiyat";
 import type { Cakisma } from "@/lib/cakisma";
+import { fotoAdresi } from "@/lib/foto";
 
 export type Salon = {
   id: string;
@@ -42,6 +43,37 @@ export async function salonlariGetir(): Promise<Salon[]> {
     .order("name");
   if (error) throw error;
   return data;
+}
+
+// Ana sayfa salon kartı (F5, migration 21 salon_cards). kartFoto yalnız sahip seçimi + sahibin ve
+// berberin kendi güncel kart onayı + aktif berber + fotoğraf varsa dolu; yoksa null (madalyon).
+// Onay geri çekilince/berber pasife alınınca panel eylemleri tamam() ile SALON_ETIKETI'ni temizler.
+export type SalonKarti = {
+  id: string;
+  slug: string;
+  name: string;
+  city: string;
+  address: string | null;
+  kartFoto: string | null;
+};
+
+export async function salonKartlariGetir(): Promise<SalonKarti[]> {
+  "use cache";
+  cacheTag(SALON_ETIKETI);
+  // Kısa ömür (KVKK): panel dışında düşen onay (ör. Supabase'de elle değişiklik) en geç birkaç
+  // dakikada karttan kalksın. stale en az 30 sn olabilir (cacheLife rehberi); expire > revalidate.
+  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
+  const { data, error } = await anonIstemci().rpc("salon_cards");
+  if (error) throw error;
+  type Satir = { id: string; slug: string; name: string; city: string; address: string | null; card_photo_path: string | null };
+  return ((data ?? []) as Satir[]).map((s) => ({
+    id: s.id,
+    slug: s.slug,
+    name: s.name,
+    city: s.city,
+    address: s.address,
+    kartFoto: fotoAdresi(s.card_photo_path),
+  }));
 }
 
 export async function salonGetir(

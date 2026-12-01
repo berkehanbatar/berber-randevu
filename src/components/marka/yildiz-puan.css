@@ -1,0 +1,108 @@
+/* Yıldız puanı (F4). Statik stil; hareket marka-hareket.css'te (no-preference altında). */
+.mk-puan {
+  --yp-pirinc: var(--mk-pirinc, var(--as-pirinc, #9a6b1f));
+  --yp-soluk: var(--mk-soluk, var(--as-soluk, #565c65));
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.mk-puan-baslik {
+  margin: 0;
+  font-family: var(--font-serif-italik), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  color: var(--yp-pirinc);
+}
+.mk-yildizlar {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.mk-yildiz {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem; /* 44px */
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--yp-pirinc);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mk-yildiz:disabled {
+  cursor: default;
+}
+.mk-yildiz:focus-visible {
+  outline: 2px solid var(--yp-pirinc);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+.mk-yildiz-svg {
+  width: 2.25rem;
+  height: 2.25rem;
+  overflow: visible;
+}
+.mk-yildiz-cerceve {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.mk-yildiz-dolgu {
+  fill: currentColor;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mk-yildiz[data-dolu] .mk-yildiz-dolgu {
+  opacity: 1;
+}
+/* Parıltı halkası: yalnız hareket katmanında canlanır. */
+.mk-yildiz::after {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--yp-pirinc) 55%, transparent) 0%, transparent 65%);
+  opacity: 0;
+  pointer-events: none;
+}
+.mk-puan-gonder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.mk-puan-dugme {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--yp-pirinc);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--yp-pirinc);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mk-puan-dugme:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.mk-puan-dugme:focus-visible {
+  outline: 2px solid var(--yp-pirinc);
+  outline-offset: 2px;
+}
+.mk-puan-hata {
+  margin: 0;
+  color: var(--destructive, #b3261e);
+  font-size: 0.9375rem;
+}
+.mk-puan-not {
+  margin: 0;
+  color: var(--yp-soluk);
+  font-size: 0.875rem;
+}

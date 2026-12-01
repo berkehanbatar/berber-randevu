@@ -123,7 +123,7 @@ export async function randevuDegistir(
 // okunamayan (geçici hata) jeton listede hiç yer almaz, cihazda olduğu gibi kalır.
 export type RandevuOzeti =
   | { jeton: string; gecersiz: true }
-  | { jeton: string; gecersiz?: false; salon: string; salonSlug: string; baslangic: string; tz: string };
+  | { jeton: string; gecersiz?: false; salon: string; salonSlug: string; baslangic: string; tz: string; puanSon?: string };
 
 export async function randevuOzetleri(jetonlar: string[]): Promise<RandevuOzeti[]> {
   if (!Array.isArray(jetonlar)) return [];
@@ -137,7 +137,15 @@ export async function randevuOzetleri(jetonlar: string[]): Promise<RandevuOzeti[
       } catch {
         return null;
       }
-      if (!d || d.status !== "confirmed" || Date.parse(d.starts_at) <= simdi) return { jeton, gecersiz: true };
+      if (!d) return { jeton, gecersiz: true };
+      const yaklasan = d.status === "confirmed" && Date.parse(d.starts_at) > simdi;
+      // Geçmiş ama puan penceresi açık ve değişiklik hakkı kalmış: rate_until'a kadar cihazda kalır.
+      const puanlanabilir =
+        !yaklasan && !!d.rate_until && Date.parse(d.rate_until) > simdi && (d.edits_left ?? 0) > 0;
+      if (!yaklasan && !puanlanabilir) return { jeton, gecersiz: true };
+      if (puanlanabilir) {
+        return { jeton, salon: d.salon_name, salonSlug: d.salon_slug, baslangic: d.starts_at, tz: d.salon_timezone, puanSon: d.rate_until! };
+      }
       return { jeton, salon: d.salon_name, salonSlug: d.salon_slug, baslangic: d.starts_at, tz: d.salon_timezone };
     }),
   );

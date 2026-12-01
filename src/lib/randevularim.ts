@@ -6,6 +6,7 @@ export type KayitliRandevu = {
   salonSlug: string;
   baslangic: string; // ISO
   tz: string;
+  puanSon?: string; // puan penceresinin bitişi (ISO); geçmiş randevu o zamana kadar cihazda kalır
 };
 
 const ANAHTAR = "randevularim";
@@ -32,9 +33,9 @@ function yaz(liste: KayitliRandevu[]) {
   window.dispatchEvent(new Event(OLAY));
 }
 
-// Geçmiş randevular listede tutulmaz.
+// Geçmiş randevular listede tutulmaz; yalnız puan penceresi (puanSon) hâlâ açık olanlar kalır.
 function gelecek(liste: KayitliRandevu[], simdi = Date.now()) {
-  return liste.filter((r) => Date.parse(r.baslangic) > simdi);
+  return liste.filter((r) => Date.parse(r.baslangic) > simdi || (!!r.puanSon && Date.parse(r.puanSon) > simdi));
 }
 
 export function randevuKaydet(r: KayitliRandevu) {
@@ -51,7 +52,9 @@ export function randevulariEsitle(guncel: ({ jeton: string; gecersiz: true } | (
     const g = harita.get(r.jeton);
     if (!g) return [r];
     if (g.gecersiz) return [];
-    return [{ jeton: g.jeton, salon: g.salon, salonSlug: g.salonSlug, baslangic: g.baslangic, tz: g.tz }];
+    const y: KayitliRandevu = { jeton: g.jeton, salon: g.salon, salonSlug: g.salonSlug, baslangic: g.baslangic, tz: g.tz };
+    if (g.puanSon) y.puanSon = g.puanSon;
+    return [y];
   });
   liste.sort((a, b) => Date.parse(a.baslangic) - Date.parse(b.baslangic));
   if (JSON.stringify(liste) !== JSON.stringify(oku())) yaz(liste);

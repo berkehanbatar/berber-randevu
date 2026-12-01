@@ -622,3 +622,31 @@
     to { clip-path: inset(0); }
   }
 }
+
+/* ---------- Yıldız puanı (F4): dolgu + küçük pirinç parıltı; yalnız transform/opacity ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .mk-yildiz-dolgu {
+    transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform: scale(0.6);
+  }
+  .mk-yildiz[data-dolu] .mk-yildiz-dolgu {
+    transform: scale(1);
+  }
+  /* a/b dönüşümlü: tekrar puanlamada animasyon adı değişince yeniden oynar. */
+  .mk-yildiz[data-parilti="a"]::after {
+    animation: mk-yildiz-parilti-a 0.6s ease-out both;
+    animation-delay: calc(var(--n) * 60ms);
+  }
+  .mk-yildiz[data-parilti="b"]::after {
+    animation: mk-yildiz-parilti-b 0.6s ease-out both;
+    animation-delay: calc(var(--n) * 60ms);
+  }
+  @keyframes mk-yildiz-parilti-a {
+    from { transform: scale(0.4); opacity: 0.9; }
+    to { transform: scale(1.7); opacity: 0; }
+  }
+  @keyframes mk-yildiz-parilti-b {
+    from { transform: scale(0.4); opacity: 0.9; }
+    to { transform: scale(1.7); opacity: 0; }
+  }
+}

@@ -10,6 +10,9 @@ export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-12-01";
 export const ILETISIM_EPOSTA = "berkehanbtr@gmail.com";
 // Berber fotoğrafı onay kutusu + berber aydınlatma metni sürümü (barbers.photo_consent_version)
 export const FOTO_ONAY_SURUMU = "berber-foto-2026-11-29";
+// Ana sayfa kart fotoğrafı onayı (sahip kutusu + berberin kendi onayı). Migration 21
+// _card_consent_version() ile AYNI olmalı; metin değişirse ikisi birlikte artırılır.
+export const KART_FOTO_ONAY_SURUMU = "berber-kart-foto-2026-12-02";
 
 export const metin = {
   site: {
@@ -487,6 +490,69 @@ Berber: ${berber}`,
       TOO_FAST: "Puanını az önce değiştirdin. Bir dakika sonra tekrar dene.",
       DOGRULAMA: "Güvenlik doğrulaması başarısız. Sayfayı yenileyip tekrar dene.",
       GENEL: "Puan kaydedilemedi. Birkaç saniye sonra tekrar dene.",
+    },
+    // Yıldız bileşeni (F4).
+    baslik: "Salonu değerlendir",
+    yildizEtiket: (n: number) => `${n} yıldız`,
+    grupEtiket: "Salon puanı, 1 ile 5 yıldız",
+    gonder: "Puanı gönder",
+    degistir: "Puanı değiştir",
+    gonderiliyor: "Gönderiliyor…",
+    dogrulaniyor: "Güvenlik doğrulaması bekleniyor…",
+    verildi: (n: number) => `Puanın: ${n} yıldız`,
+    haklar: (hak: number, tarih: string) => `${hak} değişiklik hakkın kaldı · son gün ${tarih}`,
+    sonTarih: (tarih: string) => `Son gün ${tarih}`,
+    kapaliVerildi: (n: number) => `Verdiğin puan: ${n} yıldız`,
+    kocanLink: "Puan ver",
+    kocanBaslik: "Puan verebileceğin randevun",
+  },
+  // Ana sayfa kart fotoğrafı (F5, migration 21). Sahip: Salon sayfası; berber: Hesabım.
+  // Onay ve aydınlatma metinleri TASLAKTIR; aydınlatma güncellemesiyle (F8) birlikte hukukçuya gösterilir.
+  kartFoto: {
+    baslik: "Ana sayfa kart fotoğrafı",
+    aciklama:
+      "Ana sayfadaki salon kartında bir berberinin fotoğrafı görünebilir. Seçmezsen kartta salon adının baş harfi görünür.",
+    kosul:
+      "Fotoğraf kartta yalnız berber kendi panel hesabından (Hesabım) onay verirse görünür. Panel hesabı olmayan berberin fotoğrafı kartta görünmez.",
+    fotografliYok: "Fotoğraflı berberin yok. Önce Berberler sayfasından bir fotoğraf yükle.",
+    secimYok: "Fotoğraf gösterme (baş harf)",
+    // Sahip nedenini görmez (berbere baskı olmasın): yalnız görünüyor / görünmüyor.
+    durumGorunuyor: "Kartta fotoğraf görünüyor",
+    durumGorunmuyor: "Kartta şu an baş harf görünüyor",
+    sahipOnay:
+      "Seçtiğim berberi aşağıdaki metinle bilgilendirdim; fotoğrafının ana sayfadaki salon kartında herkese açık görünmesine onay verdi. Onayını geri alırsa seçimi kaldıracağım.",
+    secildi: "Kaydedildi. Fotoğraf, berberin kendi onayı da varsa kartta görünür.",
+    kaldirildi: "Kaydedildi. Kartta salon adının baş harfi görünecek.",
+    // Sahip ve berber ekranında aynı metin
+    aydinlatmaBaslik: "Ana sayfa kartı aydınlatma metni",
+    aydinlatma: [
+      `Veri sorumlusu: Berber Randevu platformu. İletişim: ${ILETISIM_EPOSTA}`,
+      "İşlenen veri: yalnız berberin fotoğrafı. Amaç: herkese açık ana sayfadaki salon kartında salonu tanıtmak. Kartta berberin adı gösterilmez.",
+      "Hukuki sebep: açık rıza (KVKK m.5/1). Salon sahibinin işareti ve berberin kendi panel hesabından verdiği onay ayrı ayrı gerekir.",
+      "Fotoğraf Supabase (Frankfurt/AB) üzerinde saklanır ve Cloudflare ağı üzerinden yayınlanır; bu yurt dışına aktarım demektir.",
+      "Saklama: onay geri alınana, fotoğraf değişene, berber pasife alınana ya da panel hesabı kapanana kadar. Onayın verildiği ve geri alındığı an (kim, hangi metin sürümü) kayıt altında tutulur.",
+      "Onay her zaman Hesabım sayfasından geri alınabilir; fotoğraf karttan birkaç dakika içinde kalkar. Salon sayfasındaki fotoğraf ayrı bir onaya bağlıdır ve bundan etkilenmez.",
+      "Herkese açık yayında fotoğraf başkalarınca kopyalanabilir ya da arama motorlarının önbelleğinde bir süre kalabilir; bunlar bizim denetimimizde değildir.",
+      "KVKK m.11 kapsamındaki hakların için yukarıdaki adrese yazabilirsin (en geç 30 gün içinde yanıtlanır). Panel hesabın kapandıysa onayını geri almak için de bu adrese e-posta gönder.",
+    ],
+    // Berberin Hesabım sayfası
+    berberBaslik: "Ana sayfa kartında fotoğrafım",
+    berberAciklama:
+      "Salonun, fotoğrafını ana sayfadaki salon kartında göstermek isteyebilir. Bu isteğe bağlıdır; onay vermezsen fotoğrafın yalnız salon sayfasında görünür.",
+    etkilemez: "Onay vermemen çalışma ilişkini etkilemez. Salon sahibi yalnız kartta fotoğraf görünüp görünmediğini görür; nedenini görmez.",
+    berberSecildi: "Salonun seni kart fotoğrafı olarak seçti.",
+    simdilikVerme: "Şimdilik onay verme",
+    berberOnay:
+      "Fotoğrafımın ana sayfadaki salon kartında herkese açık görünmesine onay veriyorum. Bu onayı istediğim zaman geri alabilirim.",
+    onayGeriAl: "Onayımı geri al",
+    berberOnayVar: "Onay verdin. Salonun seni seçerse fotoğrafın ana sayfa kartında görünür.",
+    onayVerildi: "Onayın kaydedildi.",
+    onayYok: "Kaydedildi. Fotoğrafın ana sayfa kartında görünmez (verilmiş onay varsa birkaç dakika içinde kalkar).",
+    hata: {
+      CARD_CONSENT: "Kart fotoğrafı için onay kutusunu işaretle.",
+      PHOTO_REQUIRED: "Bu berberin fotoğrafı yok. Önce Berberler sayfasından fotoğraf yükle.",
+      BARBER_NOT_FOUND: "Berber bulunamadı ya da pasif.",
+      NOT_OWNER: "Bu işlemi yapma yetkin yok.",
     },
   },
 } as const;

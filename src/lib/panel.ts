@@ -62,6 +62,31 @@ export async function salonBilgisiGetir(): Promise<{ notice: string | null; abou
   return data;
 }
 
+// Ana sayfa kart fotoğrafı (migration 21). Sahip: fotoğraflı aktif berberler, seçim ve kartta
+// görünüp görünmediği. Berberin onay durumu sahibe gösterilmez (baskı riski, kvkk).
+export type KartBerberi = {
+  barber_id: string;
+  name: string;
+  photo_path: string;
+  is_selected: boolean;
+  card_visible: boolean;
+};
+export async function kartBerberleriGetir(): Promise<KartBerberi[]> {
+  const { db, salon } = await sahipSalonu();
+  const { data, error } = await db.rpc("panel_card_barbers", { p_salon_id: salon.id });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as KartBerberi[];
+}
+
+// Berberin kendi kart onayı (Hesabım). Berber hesabı değilse null.
+export async function kartOnayimGetir(): Promise<{ has_photo: boolean; consented: boolean; is_selected: boolean } | null> {
+  const { db, rol } = await panelOturumu();
+  if (rol !== "berber") return null;
+  const { data, error } = await db.rpc("panel_my_card_consent");
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { has_photo: boolean; consented: boolean; is_selected: boolean }[])[0] ?? null;
+}
+
 export type PanelHizmet = { id: string; name: string; category_id: number; active: boolean; sort_order: number };
 export type Kategori = { id: number; name: string };
 

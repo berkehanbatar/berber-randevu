@@ -4,6 +4,7 @@ import { panelOturumu } from "@/lib/panel";
 import { sifreDegistir } from "../../actions";
 import { GonderDugmesi, PanelForm } from "../../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
+import { KartOnayim } from "./kart-onayim";
 
 async function Form() {
   const { eposta, rol, sifreDegismeli } = await panelOturumu();
@@ -66,6 +67,9 @@ export default function HesapSayfasi() {
       <h1>{metin.panel.hesap.baslik}</h1>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <Form />
+      </Suspense>
+      <Suspense fallback={null}>
+        <KartOnayim />
       </Suspense>
     </>
   );

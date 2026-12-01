@@ -14,6 +14,7 @@ import "@/components/marka/bilet-modlar.css";
 import { TakvimDugmeleri } from "./takvim-dugmeleri";
 import { WhatsappDugmeleri } from "./whatsapp-dugmeleri";
 import { OnayAni } from "@/components/marka/onay-ani";
+import { YildizPuan } from "@/components/marka/yildiz-puan";
 
 export function RandevuYonet({
   jeton,
@@ -38,8 +39,19 @@ export function RandevuYonet({
 
   // Yaklaşan randevu bu cihaza kaydedilir; iptal/geçmiş olan listeden düşer.
   const aktif = d.status === "confirmed" && Date.parse(d.starts_at) > simdi;
+  // Puanlanabilir geçmiş randevu rate_until'a kadar cihazda kalır (koçanda "Puan ver").
+  const puanSon = !aktif && d.rate_until && Date.parse(d.rate_until) > simdi ? d.rate_until : null;
   useEffect(() => {
-    if (aktif) {
+    if (puanSon) {
+      randevuKaydet({
+        jeton,
+        salon: d.salon_name,
+        salonSlug: d.salon_slug,
+        baslangic: d.starts_at,
+        tz: d.salon_timezone,
+        puanSon,
+      });
+    } else if (aktif) {
       randevuKaydet({
         jeton,
         salon: d.salon_name,
@@ -52,7 +64,7 @@ export function RandevuYonet({
     } else {
       randevuUnut(jeton);
     }
-  }, [aktif, jeton, d.salon_name, d.salon_slug, d.starts_at, d.salon_timezone, d.barber_id, d.service_ids, bildirim]);
+  }, [aktif, puanSon, jeton, d.salon_name, d.salon_slug, d.starts_at, d.salon_timezone, d.barber_id, d.service_ids, bildirim]);
 
   function iptalEt() {
     setHata(null);
@@ -211,6 +223,20 @@ export function RandevuYonet({
           )}
         </div>
       </div>
+
+      {d.rate_until && (
+        <div className="mk-randevu-puan">
+          <YildizPuan
+            jeton={jeton}
+            tz={d.salon_timezone}
+            simdi={simdi}
+            rateUntil={d.rate_until}
+            myStars={d.my_stars}
+            editsLeft={d.edits_left}
+            canRate={d.can_rate}
+          />
+        </div>
+      )}
     </div>
   );
 }

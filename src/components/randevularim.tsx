@@ -41,7 +41,11 @@ export function Randevularim({ salonSlug }: { salonSlug?: string }) {
   return (
     <section aria-labelledby="randevularim" data-kocan-bolum className="mk-kocan-bolum">
       <h2 id="randevularim" className="mk-kocan-baslik">
-        {liste.length > 1 ? metin.randevularim.cogul : metin.randevularim.tekil}
+        {/* puanSon yalnız geçmiş, puanlanabilir randevuda dolu (randevuOzetleri) */ liste.every((r) => r.puanSon)
+          ? metin.puan.kocanBaslik
+          : liste.length > 1
+            ? metin.randevularim.cogul
+            : metin.randevularim.tekil}
       </h2>
       <ul className="mk-kocan-liste">
         {liste.map((r) => (
@@ -57,7 +61,7 @@ export function Randevularim({ salonSlug }: { salonSlug?: string }) {
                 <span aria-hidden="true" data-kocan-ikon className="mk-kocan-ok">
                   <OkIkonu />
                 </span>
-                {metin.randevularim.yonet}
+                {r.puanSon ? metin.puan.kocanLink : metin.randevularim.yonet}
               </span>
             </Link>
             {/* Ortak cihazda başkası görmesin: randevu iptal olmaz, yalnız bu cihazdaki kayıt silinir. */}

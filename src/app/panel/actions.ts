@@ -6,7 +6,7 @@ import { panelOturumu, panelSalonu, sahipSalonu } from "@/lib/panel";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
 import { yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { SALON_ETIKETI } from "@/lib/veri";
-import { metin, hataMetni, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU, FOTO_ONAY_SURUMU } from "@/lib/metinler";
+import { metin, hataMetni, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU, FOTO_ONAY_SURUMU, KART_FOTO_ONAY_SURUMU } from "@/lib/metinler";
 import { gecerliGun, gunBaslangici, gunEkle } from "@/lib/zaman";
 import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler";
 import { EN_COK_HIZMET } from "@/lib/fiyat";
@@ -108,6 +108,9 @@ export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
     .select("id, photo_path");
   if (error) return dbHatasi(error);
   if (!data?.length) return hata("NOT_OWNER");
+  // Aktiflik yazıldı: aşağıdaki adımlar hata verse de vitrin/kart önbelleği hemen temizlensin
+  // (pasif berberin fotoğrafı ana sayfa kartında kalmasın; migration 21).
+  updateTag(SALON_ETIKETI);
   // Pasife alınan berberin fotoğrafı ve panel hesabı silinir (erişimi zaten pasif olunca kesilir).
   if (!aktif) {
     const e = await fotoyuKaldir(db, data[0] as { id: string; photo_path: string | null });
@@ -218,6 +221,45 @@ export async function salonBilgiKaydet(_o: Durum, fd: FormData): Promise<Durum> 
   if (error) return dbHatasi(error);
   if (!data?.length) return hata("NOT_OWNER");
   return tamam();
+}
+
+// ------------------------------------------------------------------ ana sayfa kart fotoğrafı
+// Migration 21. Kartta fotoğraf için hem sahibin (seçim + kutu) hem berberin kendi onayı gerekir.
+// tamam() SALON_ETIKETI'ni temizler: salonKartlariGetir (lib/veri.ts) hemen yenilenir.
+function kartHatasi(e: { code?: string; message?: string }): Durum {
+  const h = metin.kartFoto.hata as Record<string, string>;
+  if (e.code === "P0001" && e.message && e.message in h) return { ok: false, mesaj: h[e.message]! };
+  return dbHatasi(e);
+}
+
+// Sahip: kart berberini seçer ya da seçimi kaldırır (berber = "yok").
+export async function kartBerberiKaydet(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db, salon } = await sahipSalonu();
+  const secim = yazi(fd, "berber");
+  const berber = secim === "yok" ? null : kimlik(fd, "berber");
+  if (secim !== "yok" && !berber) return hata("INVALID_INPUT");
+  if (berber && yazi(fd, "onay") !== "1") return { ok: false, mesaj: metin.kartFoto.hata.CARD_CONSENT };
+  const { error } = await db.rpc("panel_set_card_barber", {
+    p_salon_id: salon.id,
+    p_barber_id: berber,
+    p_consent_version: berber ? KART_FOTO_ONAY_SURUMU : null,
+  });
+  if (error) return kartHatasi(error);
+  return tamam(berber ? metin.kartFoto.secildi : metin.kartFoto.kaldirildi);
+}
+
+// Berber: kendi hesabından kart onayını verir ya da vermez/geri alır (karar = "ver" | "verme").
+// "verme" onay yoksa no-op, varsa geri alır (RPC p_consent_version NULL).
+export async function kartOnayimKaydet(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db, rol } = await panelOturumu();
+  if (rol !== "berber") return hata("NOT_OWNER");
+  const karar = yazi(fd, "karar");
+  if (karar !== "ver" && karar !== "verme") return hata("INVALID_INPUT");
+  const { error } = await db.rpc("panel_set_my_card_consent", {
+    p_consent_version: karar === "ver" ? KART_FOTO_ONAY_SURUMU : null,
+  });
+  if (error) return kartHatasi(error);
+  return tamam(karar === "ver" ? metin.kartFoto.onayVerildi : metin.kartFoto.onayYok);
 }
 
 // ------------------------------------------------------------------ berber fotoğrafı
