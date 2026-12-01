@@ -12,6 +12,7 @@ import { GuvenSatiri } from "@/components/guven-satiri";
 import { Randevularim } from "@/components/randevularim";
 import { PaylasDugmesi } from "./paylas-dugmesi";
 import { SalonSaatleri } from "./salon-saatleri";
+import { whatsappAdresi, whatsappNumarasi } from "@/lib/paylasim";
 
 async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -19,6 +20,7 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
   if (!veri) notFound();
   const { salon, kategoriler, hizmetler, berberler, fiyatlar, saatler } = veri;
   // Yalnız bağlantı: harita gömülmez (ziyaretçi IP'si üçüncü tarafa gitmesin), tıklayan kendisi açar.
+  const waNumara = whatsappNumarasi(salon.phone);
   const yolTarifi = salon.address
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${salon.name}, ${salon.address}, ${salon.city}`)}`
     : null;
@@ -60,7 +62,7 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
       </header>
 
       <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-2 sm:flex">
+        <div className="grid grid-cols-2 gap-2 sm:flex [&>*:last-child:nth-child(odd)]:col-span-2">
           <PaylasDugmesi baslik={salon.name} className="w-full sm:w-auto" />
           {yolTarifi && (
             <a
@@ -70,6 +72,16 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
               className={buttonVariants({ variant: "outline", size: "lg", className: "w-full sm:w-auto" })}
             >
               {metin.salon.yolTarifi}
+            </a>
+          )}
+          {waNumara && (
+            <a
+              href={whatsappAdresi(waNumara, metin.salon.whatsappMesaji)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ variant: "outline", size: "lg", className: "w-full sm:w-auto" })}
+            >
+              {metin.salon.whatsapp}
             </a>
           )}
         </div>

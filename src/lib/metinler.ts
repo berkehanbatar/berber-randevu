@@ -50,6 +50,8 @@ export const metin = {
     gunler: ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"],
     saatNotu: "Berberlerin izin günleri bu listede görünmez; boş saatler randevu adımında gösterilir.",
     yolTarifi: "Yol tarifi al",
+    whatsapp: "WhatsApp’tan yaz",
+    whatsappMesaji: "Merhaba, randevu hakkında bilgi almak istiyorum.",
     paylas: "Paylaş",
     kopyalandi: "Bağlantı kopyalandı",
     guven: ["Ücretsiz iptal", "Ödeme salonda, hizmetten sonra"],
@@ -133,6 +135,15 @@ export const metin = {
     takvimBaslik: (salon: string) => `Berber randevusu – ${salon}`,
     takvimAciklama: (hizmet: string, berber: string) => `${hizmet}
 Berber: ${berber}`,
+    whatsappBaslik: "WhatsApp",
+    salonaYaz: "Salona yaz",
+    gecikiyorum: "Gecikiyorum",
+    paylas: "Paylaş",
+    yazMesaji: (tarih: string) => `Merhaba, ${tarih} randevum hakkında yazıyorum.`,
+    gecikmeMesaji: (tarih: string, ad: string | null) =>
+      `Merhaba, ${tarih} randevum var${ad ? ` (${ad})` : ""}. Yaklaşık 10 dakika gecikeceğim.`,
+    paylasMesaji: (salon: string, tarih: string, berber: string, hizmet: string) =>
+      `${salon}: ${tarih} randevum var. Berber: ${berber}, ${hizmet}.`,
   },
   panel: {
     baslik: "Salon paneli",

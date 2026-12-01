@@ -1,5 +1,7 @@
 // Randevuyu müşterinin kendi takvimine/WhatsApp'ına taşıyan saf yardımcılar (sunucuya bir şey gitmez).
-// Takvim kaydına müşterinin adı, telefonu ve randevu yönetim bağlantısı (jeton) KONMAZ.
+// Takvim kaydına ve WhatsApp mesajlarına randevu yönetim bağlantısı (jeton) KONMAZ.
+import { telefonuNormalle } from "@/lib/zaman";
+
 export type TakvimRandevusu = {
   kimlik: string; // appointment_id: aynı randevu tekrar eklenince takvim güncellesin
   baslik: string;
@@ -74,4 +76,15 @@ export function googleTakvimAdresi(r: TakvimRandevusu): string {
   });
   if (r.konum) p.set("location", r.konum);
   return `https://calendar.google.com/calendar/render?${p}`;
+}
+
+// Salon numarası cep telefonuysa wa.me için "905321234567"; sabit hat ya da geçersizse null.
+export function whatsappNumarasi(telefon: string | null): string | null {
+  const n = telefon ? telefonuNormalle(telefon) : null;
+  return n && n.startsWith("+905") ? n.slice(1) : null;
+}
+
+// numara yoksa WhatsApp kişi seçtirir (paylaşım).
+export function whatsappAdresi(numara: string | null, mesaj: string): string {
+  return `https://wa.me/${numara ?? ""}?text=${encodeURIComponent(mesaj)}`;
 }

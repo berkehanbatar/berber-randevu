@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { googleTakvimAdresi, icsMetni, type TakvimRandevusu } from "@/lib/paylasim";
+import { googleTakvimAdresi, icsMetni, whatsappAdresi, whatsappNumarasi, type TakvimRandevusu } from "@/lib/paylasim";
 
 const r: TakvimRandevusu = {
   kimlik: "11111111-2222-3333-4444-555555555555",
@@ -45,5 +45,24 @@ describe("googleTakvimAdresi", () => {
     expect(u.hostname).toBe("calendar.google.com");
     expect(u.searchParams.get("dates")).toBe("20261202T113000Z/20261202T120000Z");
     expect(u.searchParams.get("location")).toBe("Moda Cad. 1, Kadıköy");
+  });
+});
+
+describe("whatsappNumarasi", () => {
+  it("cep numarasını wa.me biçimine çevirir", () => {
+    expect(whatsappNumarasi("0532 123 45 67")).toBe("905321234567");
+    expect(whatsappNumarasi("+90 532 123 4567")).toBe("905321234567");
+  });
+  it("sabit hat ve geçersiz numarada null", () => {
+    expect(whatsappNumarasi("0216 123 45 67")).toBeNull();
+    expect(whatsappNumarasi("123")).toBeNull();
+    expect(whatsappNumarasi(null)).toBeNull();
+  });
+});
+
+describe("whatsappAdresi", () => {
+  it("mesajı kodlar; numara yoksa kişi seçtirir", () => {
+    expect(whatsappAdresi("905321234567", "Merhaba & selam")).toBe("https://wa.me/905321234567?text=Merhaba%20%26%20selam");
+    expect(whatsappAdresi(null, "a")).toBe("https://wa.me/?text=a");
   });
 });

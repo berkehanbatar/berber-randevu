@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { SaatSecici } from "@/components/saat-secici";
 import { randevuKaydet, randevuUnut } from "@/lib/randevularim";
 import { TakvimDugmeleri } from "./takvim-dugmeleri";
+import { WhatsappDugmeleri } from "./whatsapp-dugmeleri";
 
 export function RandevuYonet({
   jeton,
@@ -168,6 +169,7 @@ export function RandevuYonet({
       )}
 
       {aktif && mod === "gor" && <TakvimDugmeleri detay={d} />}
+      {aktif && mod === "gor" && <WhatsappDugmeleri detay={d} />}
 
       {d.changeable && mod === "iptal" && (
         <div className="flex flex-col gap-3 rounded-xl border border-destructive/40 bg-card p-4">
