@@ -1210,7 +1210,7 @@ html[data-acilis] .as-kok .as-giris-direk {
     padding-top: 8rem;
   }
   .as-kok .as-alt-dev {
-    --as-alt-dev: calc((100vw - 2 * var(--kenar)) / 2.95);
+    --as-alt-dev: calc((100vw - 2 * var(--icerik-kenar)) / 2.95);
   }
 }
 

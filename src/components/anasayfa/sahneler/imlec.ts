@@ -11,10 +11,10 @@ export const imlec: Sahne = ({ gsap }, kok, k) => {
   if (!imlecKok || !nokta || !tas) return;
 
   const html = document.documentElement;
-  const nx = gsap.quickTo(nokta, "x", { duration: 0.12, ease: "power3" });
-  const ny = gsap.quickTo(nokta, "y", { duration: 0.12, ease: "power3" });
-  const tx = gsap.quickTo(tas, "x", { duration: 0.45, ease: "power3" });
-  const ty = gsap.quickTo(tas, "y", { duration: 0.45, ease: "power3" });
+  const nx = gsap.quickTo(nokta, "x", { duration: 0.04, ease: "power3" });
+  const ny = gsap.quickTo(nokta, "y", { duration: 0.04, ease: "power3" });
+  const tx = gsap.quickTo(tas, "x", { duration: 0.16, ease: "power3" });
+  const ty = gsap.quickTo(tas, "y", { duration: 0.16, ease: "power3" });
   gsap.set([nokta, tas], { opacity: 0 });
 
   let gorunur = false;

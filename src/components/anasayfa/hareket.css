@@ -429,10 +429,6 @@ html[data-imlec-aktif] .as-imlec {
   z-index: 70;
   pointer-events: none;
 }
-html[data-imlec-aktif] [data-imlec-alan],
-html[data-imlec-aktif] [data-imlec-alan] :where(a, button, span, p, h2, h3, li, svg, div) {
-  cursor: none;
-}
 .as-imlec-nokta,
 .as-imlec-tas {
   position: absolute;
