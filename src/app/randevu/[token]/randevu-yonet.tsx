@@ -1,28 +1,33 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type CSSProperties, type ReactNode } from "react";
+import { CalendarClock, X } from "lucide-react";
 import { randevuDegistir, randevuIptal } from "@/app/actions";
 import { metin, hataMetni } from "@/lib/metinler";
 import type { RandevuDetay } from "@/lib/veri";
-import { tamTarih, fiyatEtiketi } from "@/lib/zaman";
 import { Button } from "@/components/ui/button";
 import { SaatSecici } from "@/components/saat-secici";
 import { randevuKaydet, randevuUnut } from "@/lib/randevularim";
 import { sonSecimKaydet } from "@/lib/son-secim";
+import "@/components/marka/bilet-modlar.css";
 import { TakvimDugmeleri } from "./takvim-dugmeleri";
 import { WhatsappDugmeleri } from "./whatsapp-dugmeleri";
+import { OnayAni } from "@/components/marka/onay-ani";
 
 export function RandevuYonet({
   jeton,
   detay: d,
   simdi,
   bildirim,
+  bilet,
 }: {
   jeton: string;
   detay: RandevuDetay;
   simdi: number;
   bildirim: "yeni" | "degisti" | null;
+  // Sunucuda çizilen bilet (marka/bilet.tsx); burada yalnız yerleştirilir.
+  bilet: ReactNode;
 }) {
   const router = useRouter();
   const [mod, setMod] = useState<"gor" | "iptal" | "degistir">("gor");
@@ -54,6 +59,8 @@ export function RandevuYonet({
     baslat(async () => {
       const s = await randevuIptal(jeton);
       if (!s.ok) return setHata(hataMetni(s.hata));
+      // Aynı oturumda iptal: bilet "İptal edildi" damgasını bir kez vurur (marka-hareket.css).
+      document.querySelector("[data-bilet]")?.setAttribute("data-iptal-an", "");
       setMod("gor");
       router.replace(`/randevu/${jeton}`);
       router.refresh();
@@ -79,143 +86,131 @@ export function RandevuYonet({
 
   const iptalMi = d.status === "cancelled";
 
+  // Eylem düğmelerinin sırası (`--i`): hareket katmanı (F3) belirme gecikmesini buradan alır.
+  const degistirilebilir = d.changeable && mod === "gor";
+  const takvimIlk = degistirilebilir ? 2 : 0;
+
+  // Onay anı yalnız yaklaşan, onaylı randevuda (sunucu bileti de aynı koşulla data-onay alır).
+  const onay = aktif ? bildirim : null;
+
   return (
-    <div className="flex flex-col gap-5">
-      {bildirim && !iptalMi && (
-        <div
-          role="status"
-          className="rounded-xl border border-success/40 bg-success-muted p-4"
-        >
-          {bildirim === "yeni" && (
-            <p className="font-semibold text-success">
-              ✓ {metin.yonet.basarili}
-            </p>
-          )}
-          <p className="text-sm">
-            {bildirim === "yeni"
-              ? metin.yonet.cihazaKaydedildi
-              : metin.yonet.degisti}
+    <div className="mk-randevu" data-onay-kok={onay ?? undefined}>
+      {onay && <OnayAni tur={onay} />}
+      <div className="mk-randevu-ust">
+        {bildirim === "yeni" && !iptalMi && (
+          <p role="status" className="mk-alindi">
+            <span aria-hidden="true" className="mk-alindi-isaret">
+              ✓
+            </span>
+            {metin.yonet.basarili}
           </p>
-        </div>
-      )}
-
-      <h1>{metin.yonet.baslik}</h1>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border bg-card p-4 text-sm">
-        <dt className="text-muted-foreground">{metin.akis.zaman}</dt>
-        <dd className="font-semibold">
-          {tamTarih(d.starts_at, d.salon_timezone)}
-        </dd>
-        <dt className="text-muted-foreground">{metin.akis.hizmet}</dt>
-        <dd>{d.service_name}</dd>
-        <dt className="text-muted-foreground">{metin.akis.berber}</dt>
-        <dd>{d.barber_name}</dd>
-        {d.price !== null && (
-          <>
-            <dt className="text-muted-foreground">{metin.akis.fiyat}</dt>
-            <dd>{fiyatEtiketi(Number(d.price))}</dd>
-          </>
         )}
-        <dt className="text-muted-foreground">{metin.yonet.salon}</dt>
-        <dd>{d.salon_name}</dd>
-        {d.salon_address && (
-          <>
-            <dt className="text-muted-foreground">{metin.yonet.adres}</dt>
-            <dd>{d.salon_address}</dd>
-          </>
-        )}
-        {d.salon_phone && (
-          <>
-            <dt className="text-muted-foreground">{metin.yonet.telefon}</dt>
-            <dd>
-              <a
-                href={`tel:${d.salon_phone.replace(/\s/g, "")}`}
-                className="tabular-nums underline underline-offset-4"
-              >
-                {d.salon_phone}
-              </a>
-            </dd>
-          </>
-        )}
-        <dt className="text-muted-foreground">{metin.yonet.durumEtiket}</dt>
-        <dd
-          className={
-            iptalMi
-              ? "font-medium text-destructive"
-              : d.status === "confirmed"
-                ? "font-medium text-success"
-                : undefined
-          }
-        >
-          {metin.yonet.durum[d.status]}
-        </dd>
-      </dl>
+        <h1 className="mk-baslik">
+          {metin.yonet.baslik}
+          {aktif && (
+            <>
+              {" "}
+              <span className="mk-serif">{metin.yonet.biletSerif}</span>
+            </>
+          )}
+        </h1>
+      </div>
 
-      {hata && (
-        <p role="alert" className="text-destructive">
-          {hata}
-        </p>
-      )}
-
-      {!d.changeable && !iptalMi && (
-        <p className="text-muted-foreground">{metin.yonet.degistirilemez}</p>
-      )}
-
-      {d.changeable && mod === "gor" && (
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setMod("degistir")}>
-            {metin.yonet.degistir}
-          </Button>
-          <Button variant="destructive-outline" onClick={() => setMod("iptal")}>
-            {metin.yonet.iptalEt}
-          </Button>
-        </div>
-      )}
-
-      {aktif && mod === "gor" && <TakvimDugmeleri detay={d} />}
-      {aktif && mod === "gor" && <WhatsappDugmeleri detay={d} />}
-
-      {d.changeable && mod === "iptal" && (
-        <div className="flex flex-col gap-3 rounded-xl border border-destructive/40 bg-card p-4">
-          <p>{metin.yonet.iptalOnay}</p>
-          <div className="flex gap-2">
-            <Button variant="destructive" bekliyor={bekliyor} onClick={iptalEt}>
-              {metin.yonet.evetIptal}
-            </Button>
-            <Button variant="ghost" onClick={() => setMod("gor")}>
-              {metin.yonet.vazgec}
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {d.changeable && mod === "degistir" && (
+      <div className="mk-randevu-izgara flex flex-col gap-5">
         <div className="flex flex-col gap-4">
-          {/* Değişiklik gönderilirken saatler kilitli: çift dokunma ikinci isteği başlatmasın. */}
-          <fieldset disabled={bekliyor} className="contents">
-            <SaatSecici
-              hizmetIdleri={d.service_ids}
-              berberId={d.barber_id}
-              tz={d.salon_timezone}
-              ufukGun={30}
-              simdi={simdi}
-              secili={an}
-              onSec={setAn}
-              yenile={yenile}
-              onOnay={(yeni) => degistir(yeni)}
-            />
-          </fieldset>
-          {bekliyor && (
-            <p role="status" className="text-muted-foreground">
-              {metin.akis.gonderiliyor}
+          {bilet}
+          {bildirim && !iptalMi && (
+            <p
+              data-bilet-bilgi
+              role={bildirim === "degisti" ? "status" : undefined}
+              className="mk-bilgi"
+            >
+              {bildirim === "yeni" ? metin.yonet.cihazaKaydedildi : metin.yonet.degisti}
             </p>
           )}
-          <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => setMod("gor")}>
-              {metin.yonet.vazgec}
-            </Button>
-          </div>
         </div>
-      )}
+
+        <div className="mk-eylemler">
+          {hata && (
+            <p role="alert" className="text-destructive">
+              {hata}
+            </p>
+          )}
+
+          {!d.changeable && !iptalMi && (
+            <p className="mk-soluk">{metin.yonet.degistirilemez}</p>
+          )}
+
+          {degistirilebilir && (
+            <div className="mk-hap-sira">
+              <button
+                type="button"
+                data-bilet-eylem
+                style={{ "--i": 0 } as CSSProperties}
+                className="mk-hap"
+                onClick={() => setMod("degistir")}
+              >
+                <CalendarClock aria-hidden />
+                {metin.yonet.degistir}
+              </button>
+              <button
+                type="button"
+                data-bilet-eylem
+                style={{ "--i": 1 } as CSSProperties}
+                className="mk-hap mk-hap--tehlike"
+                onClick={() => setMod("iptal")}
+              >
+                <X aria-hidden />
+                {metin.yonet.iptalEt}
+              </button>
+            </div>
+          )}
+
+          {aktif && mod === "gor" && <TakvimDugmeleri detay={d} ilk={takvimIlk} />}
+          {aktif && mod === "gor" && <WhatsappDugmeleri detay={d} ilk={takvimIlk + 2} />}
+
+          {d.changeable && mod === "iptal" && (
+            <div data-iptal-panel className="mk-iptal">
+              <p className="mk-iptal-metin">{metin.yonet.iptalOnay}</p>
+              <div className="mk-iptal-eylem">
+                <Button variant="destructive" size="lg" className="mk-iptal-evet" bekliyor={bekliyor} onClick={iptalEt}>
+                  {metin.yonet.evetIptal}
+                </Button>
+                <button type="button" className="mk-iptal-vazgec" onClick={() => setMod("gor")}>
+                  {metin.yonet.vazgec}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {d.changeable && mod === "degistir" && (
+            <div data-degistir className="mk-degistir">
+              {/* Değişiklik gönderilirken saatler kilitli: çift dokunma ikinci isteği başlatmasın. */}
+              <fieldset disabled={bekliyor} className="contents">
+                <SaatSecici
+                  hizmetIdleri={d.service_ids}
+                  berberId={d.barber_id}
+                  tz={d.salon_timezone}
+                  ufukGun={30}
+                  simdi={simdi}
+                  secili={an}
+                  onSec={setAn}
+                  yenile={yenile}
+                  onOnay={(yeni) => degistir(yeni)}
+                />
+              </fieldset>
+              {bekliyor && (
+                <p role="status" className="mk-soluk">
+                  {metin.akis.gonderiliyor}
+                </p>
+              )}
+              <button type="button" className="mk-hap" onClick={() => setMod("gor")}>
+                {metin.yonet.vazgec}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

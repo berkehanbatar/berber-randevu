@@ -1,0 +1,72 @@
+/* Randevu sayfası modları (§3.5): iptal onayı, saat değiştirme, bulunamadı. Statik stil; hareket B'nin. */
+.mk-kok .mk-iptal {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  border-top: 2px solid #b3261e;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 6px, rgb(246 246 243 / 0.035) 6px 7px),
+    #1c2733;
+  color: #ecebe6;
+}
+.dark .mk-kok .mk-iptal {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 6px, rgb(246 246 243 / 0.035) 6px 7px),
+    #16202b;
+}
+.mk-kok .mk-iptal-metin {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.mk-kok .mk-iptal-eylem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.mk-kok .mk-iptal-evet {
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 999px;
+  background: #b3261e;
+  color: #fff;
+  font-weight: 700;
+}
+.mk-kok .mk-iptal-vazgec {
+  min-height: 3rem;
+  border: 0;
+  background: none;
+  color: #ecebe6;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mk-kok .mk-iptal :focus-visible {
+  outline-color: #e2b867;
+}
+.mk-kok .mk-degistir {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Bulunamadı: soluk, kesik kenarlı boş bilet */
+.mk-kok .mk-bulunamadi {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 27rem;
+  min-height: 11rem;
+  padding: 1.5rem;
+  border: 2px dashed var(--mk-cizgi-guclu);
+  border-radius: 0.875rem;
+  color: var(--mk-soluk);
+  text-align: center;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.mk-kok .mk-bulunamadi p {
+  margin: 0;
+}

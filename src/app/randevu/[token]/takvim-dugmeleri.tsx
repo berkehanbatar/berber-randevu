@@ -1,14 +1,14 @@
 "use client";
 
-import { CalendarPlus } from "lucide-react";
+import type { CSSProperties } from "react";
+import { CalendarDays, CalendarPlus } from "lucide-react";
 import { metin } from "@/lib/metinler";
 import type { RandevuDetay } from "@/lib/veri";
 import { googleTakvimAdresi, icsMetni, type TakvimRandevusu } from "@/lib/paylasim";
-import { buttonVariants } from "@/components/ui/button";
-import { Button } from "@/components/ui/button";
 
 // Telefonun kendi takvimi hatırlatıcı olur (SMS/e-posta yok). Dosya cihazda üretilir.
-export function TakvimDugmeleri({ detay: d }: { detay: RandevuDetay }) {
+// `ilk`: eylem düğmelerinin sayfadaki sıra başlangıcı (`--i`, hareket katmanı için).
+export function TakvimDugmeleri({ detay: d, ilk = 0 }: { detay: RandevuDetay; ilk?: number }) {
   const r: TakvimRandevusu = {
     kimlik: d.appointment_id,
     baslik: metin.yonet.takvimBaslik(d.salon_name),
@@ -30,19 +30,29 @@ export function TakvimDugmeleri({ detay: d }: { detay: RandevuDetay }) {
   }
 
   return (
-    <section className="flex flex-col gap-2">
-      <p className="text-sm text-muted-foreground">{metin.yonet.takvimIpucu}</p>
-      <div className="grid grid-cols-2 gap-2 sm:flex">
-        <Button variant="outline" size="lg" onClick={indir} className="w-full sm:w-auto">
+    <section className="mk-bolum">
+      <p className="mk-bolum-baslik">{metin.yonet.takvimIpucu}</p>
+      <div className="mk-hap-izgara">
+        <button
+          type="button"
+          onClick={indir}
+          data-bilet-eylem
+          data-eylem-vurgu
+          style={{ "--i": ilk } as CSSProperties}
+          className="mk-hap"
+        >
           <CalendarPlus aria-hidden />
           {metin.yonet.takvimeEkle}
-        </Button>
+        </button>
         <a
           href={googleTakvimAdresi(r)}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonVariants({ variant: "outline", size: "lg", className: "w-full sm:w-auto" })}
+          data-bilet-eylem
+          style={{ "--i": ilk + 1 } as CSSProperties}
+          className="mk-hap"
         >
+          <CalendarDays aria-hidden />
           {metin.yonet.googleTakvim}
         </a>
       </div>
