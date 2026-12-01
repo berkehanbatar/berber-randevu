@@ -405,7 +405,7 @@ begin
   v_s1 := pg_temp.rolle('anon',
     format('select coalesce(avg_stars::text, ''null'') || ''|'' || coalesce(n::text, ''null'')
               from public.salon_cards() where id = %L', sR));
-  v_rapor := v_rapor || pg_temp.k('kart: 9 tekil -> ikisi de null', v_s1 = 'null|null', v_s1);
+  v_rapor := v_rapor || pg_temp.k('kart: 9 tekil -> gosterilir (m24 esigi 5)', v_s1 like '%|9', v_s1);
   update public.salons set active = false where id = sQ;
   v_s1 := pg_temp.rolle('anon',
     format('select count(*)::text from public.salon_cards() where id = %L', sQ));

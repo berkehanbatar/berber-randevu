@@ -52,7 +52,7 @@ export const PODYUM_ETIKETI = "podyum-verisi";
 
 // Ana sayfa salon kartı (F5, migration 21 salon_cards; F6 migration 22 puan alanları). kartFoto
 // yalnız sahip seçimi + sahibin ve berberin kendi güncel kart onayı + aktif berber + fotoğraf varsa
-// dolu; yoksa null (madalyon). puanOrt/puanSayisi: son 12 ay, tekil telefon; en az 10 tekil puan
+// dolu; yoksa null (madalyon). puanOrt/puanSayisi: son 12 ay, tekil telefon; en az 5 tekil puan
 // yoksa ikisi de null ("Yeni"). Veritabanında günlük yenilenir (salon_rating_stats, 03:40 İstanbul). Onay geri çekilince/berber pasife alınınca panel eylemleri tamam()
 // ile SALON_ETIKETI'ni, puan verilince puanVer PUAN_ETIKETI'ni temizler.
 export type SalonKarti = {

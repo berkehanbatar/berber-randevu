@@ -3,7 +3,7 @@ import { metin } from "@/lib/metinler";
 import { gecenAyAnahtari, podyumGetir, salonKartlariGetir } from "@/lib/veri";
 import { PuanOzeti } from "@/components/marka/yildiz";
 
-// Tabela altında puan özeti (plan 5.4): yalnız en az 10 tekil puan varsa (salon_cards eşiği), ve
+// Tabela altında puan özeti (plan 5.4): yalnız en az 5 tekil puan varsa (salon_cards eşiği), ve
 // salon geçen ayın il podyumundaysa "Kasım 2026 · 1." rozeti. İkisi de yoksa hiçbir şey çizilmez.
 // Ay anahtarı tarihe bağlı: connection() sonrası hesaplanır (prerender'a girmez); Suspense içinde.
 export async function SalonPuani({ salonId, sehir }: { salonId: string; sehir: string }) {

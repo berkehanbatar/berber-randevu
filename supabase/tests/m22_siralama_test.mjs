@@ -81,11 +81,11 @@ kontrol("anon salon_cards çağırır", !k.error && Array.isArray(k.data), js(k)
 if (!k.error) {
   kontrol("kart alanları", k.data.every((s) => alanlar(s) === KART_ALANLARI.join(",")), js(k));
   kontrol(
-    "kart puanı: ya ikisi null ya n >= 10 ve 1–5 arası",
+    "kart puanı: ya ikisi null ya n >= 5 ve 1–5 arası",
     k.data.every(
       (s) =>
         (s.avg_stars === null && s.n === null) ||
-        (s.n >= 10 && Number(s.avg_stars) >= 1 && Number(s.avg_stars) <= 5),
+        (s.n >= 5 && Number(s.avg_stars) >= 1 && Number(s.avg_stars) <= 5),
     ),
     js(k),
   );
