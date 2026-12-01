@@ -3,52 +3,73 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Renk sistemi: "klasik berber dükkânı" — gece mavisi mürekkep, pirinç vurgu, soğuk kırık beyaz.
+   Vurgu (pirinç) yalnız seçili öğe, odak halkası ve önemli anlar içindir; dekor için kullanma.
+   Durum renkleri (success/warning/destructive) bileşenlere sabit yazılmaz, buradan gelir. */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --radius: 0.5rem;
+  --background: #f6f6f3;
+  --foreground: #1a1f26;
+  --card: #ffffff;
+  --card-foreground: #1a1f26;
+  --popover: #ffffff;
+  --popover-foreground: #1a1f26;
+  --primary: #1c2733;
+  --primary-foreground: #f6f6f3;
+  --secondary: #ebebe5;
+  --secondary-foreground: #1c2733;
+  --muted: #ebebe5;
+  --muted-foreground: #565c65;
+  --accent: #ebebe5;
+  --accent-foreground: #1c2733;
+  --vurgu: #9a6b1f;
+  --vurgu-foreground: #ffffff;
+  --vurgu-muted: #f4ead7;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --success: #2e7d4f;
+  --success-foreground: #ffffff;
+  --success-muted: #e2f0e7;
+  --warning: #8a5a00;
+  --warning-muted: #fbefd6;
+  --border: #dcdcd4;
+  --input: #8d939b;
+  --ring: #9a6b1f;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: #12161b;
+  --foreground: #ecebe6;
+  --card: #1a2028;
+  --card-foreground: #ecebe6;
+  --popover: #1a2028;
+  --popover-foreground: #ecebe6;
+  --primary: #e8e5dc;
+  --primary-foreground: #12161b;
+  --secondary: #252c36;
+  --secondary-foreground: #ecebe6;
+  --muted: #252c36;
+  --muted-foreground: #a6acb4;
+  --accent: #252c36;
+  --accent-foreground: #ecebe6;
+  --vurgu: #d4a24c;
+  --vurgu-foreground: #12161b;
+  --vurgu-muted: #3a2f1a;
+  --destructive: #f07a6e;
+  --destructive-foreground: #12161b;
+  --success: #62c08b;
+  --success-foreground: #12161b;
+  --success-muted: #173322;
+  --warning: #e5b350;
+  --warning-muted: #35290f;
+  --border: #2d3540;
+  --input: #5d6672;
+  --ring: #d4a24c;
 }
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-archivo);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -63,7 +84,16 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-vurgu: var(--vurgu);
+  --color-vurgu-foreground: var(--vurgu-foreground);
+  --color-vurgu-muted: var(--vurgu-muted);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -75,10 +105,47 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Klavye odağı her etkileşimli öğede aynı: pirinç halka. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Başlıklar: dar Archivo, dükkân tabelası havası. Sayfalar boyutu kendisi verirse o geçer. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading), var(--font-sans), sans-serif;
+    font-stretch: 85%;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: 1.75rem;
+    line-height: 1.15;
+    font-weight: 700;
+  }
+  h2 {
+    font-size: 1.125rem;
+    line-height: 1.3;
+    font-weight: 650;
+  }
+  h3 {
+    font-size: 1rem;
+    line-height: 1.35;
+    font-weight: 600;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
   /* Büyük yazıda uzun kelimeler (e-posta adresi gibi) dar ekranı taşırmasın. */
   p,
