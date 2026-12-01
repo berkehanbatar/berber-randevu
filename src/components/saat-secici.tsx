@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { bosSaatler } from "@/app/actions";
 import { metin, hataMetni } from "@/lib/metinler";
-import { gunEtiketi, gunListesi, saatEtiketi } from "@/lib/zaman";
+import { gunAnahtari, gunEtiketi, gunListesi, saatEtiketi } from "@/lib/zaman";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -43,7 +43,16 @@ export function SaatSecici({
     onOnay?.(aday);
   };
   const gunler = useMemo(() => gunListesi(new Date(simdi), tz, ufukGun), [simdi, tz, ufukGun]);
-  const [gun, setGun] = useState(gunler[0]);
+  // Seçili saat varsa (geri dönülünce) onun günüyle açılır; yoksa bugünle.
+  const [gun, setGun] = useState(() => {
+    const g = secili ? gunAnahtari(new Date(secili), tz) : null;
+    return g && gunler.includes(g) ? g : gunler[0];
+  });
+  const gunSec = (g: string) => {
+    setGun(g);
+    onSec(null);
+  };
+  const sonrakiGun = gunler[gunler.indexOf(gun) + 1];
   // Sonuç, hangi istek için geldiğiyle birlikte tutulur; anahtar değişince "yükleniyor" türetilir.
   const hizmetAnahtari = hizmetIdleri.join(",");
   const anahtar = `${hizmetAnahtari}|${gun}|${berberId}|${yenile}`;
@@ -69,7 +78,11 @@ export function SaatSecici({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" role="listbox" aria-label={metin.akis.adimSaat}>
+      {/* Gün şeridi: yana kaydırılır; kenarlarda solma, kaydırma çubuğu gizli. */}
+      <div
+        className="kaydirma-gizli -mx-6 flex snap-x scroll-px-6 gap-2 overflow-x-auto px-6 pb-1 [mask-image:linear-gradient(to_right,transparent,black_1.5rem,black_calc(100%-1.5rem),transparent)]"
+        aria-label={metin.akis.adimSaat}
+      >
         {gunler.map((g) => {
           const e = gunEtiketi(g);
           const aktif = g === gun;
@@ -77,66 +90,86 @@ export function SaatSecici({
             <button
               key={g}
               type="button"
-              role="option"
-              aria-selected={aktif}
-              onClick={() => {
-                setGun(g);
-                onSec(null);
-              }}
+              aria-pressed={aktif}
+              onClick={() => gunSec(g)}
               className={cn(
-                "flex min-w-16 shrink-0 flex-col items-center rounded-lg border px-3 py-2 text-sm transition-colors",
-                aktif ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
+                "flex min-h-14 min-w-16 shrink-0 snap-start flex-col items-center justify-center rounded-lg border px-3 py-1.5 text-sm transition-colors",
+                aktif ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted",
               )}
             >
-              <span className="text-xs opacity-80">{e.gun}</span>
-              <span className="font-medium">{e.tarih}</span>
+              <span className="text-xs">{e.gun}</span>
+              <span className="font-semibold">{e.tarih}</span>
             </button>
           );
         })}
       </div>
 
-      {durum.tur === "yukleniyor" && <p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}
-      {durum.tur === "hata" && <p className="text-destructive">{durum.mesaj}</p>}
-      {durum.tur === "hazir" && durum.saatler.length === 0 && (
-        <p className="text-muted-foreground">{metin.akis.saatYok}</p>
-      )}
-      {durum.tur === "hazir" && durum.saatler.length > 0 && (
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-          {durum.saatler.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={s === secili}
-              onClick={() => sec(s)}
-              className={cn(
-                "min-h-11 rounded-full border text-sm tabular-nums transition-colors",
-                s === secili ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
-              )}
-            >
-              {saatEtiketi(s, tz)}
-            </button>
-          ))}
-        </div>
-      )}
+      <div aria-live="polite" aria-busy={durum.tur === "yukleniyor"}>
+        {durum.tur === "yukleniyor" && (
+          // İskelet: saatlerin geleceği yeri tutar, sayfa zıplamaz.
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" aria-hidden>
+            {Array.from({ length: 8 }, (_, i) => (
+              <span key={i} className="h-11 animate-pulse rounded-full bg-muted" />
+            ))}
+            <span className="sr-only">{metin.genel.yukleniyor}</span>
+          </div>
+        )}
+        {durum.tur === "hata" && <p role="alert" className="text-destructive">{durum.mesaj}</p>}
+        {durum.tur === "hazir" && durum.saatler.length === 0 && (
+          <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-4">
+            <p className="text-muted-foreground">{metin.akis.saatYok}</p>
+            {sonrakiGun && (
+              <Button variant="outline" size="sm" onClick={() => gunSec(sonrakiGun)}>
+                {metin.akis.sonrakiGun}
+              </Button>
+            )}
+          </div>
+        )}
+        {durum.tur === "hazir" && durum.saatler.length > 0 && (
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+            {durum.saatler.map((s) => {
+              const isaretli = s === secili || s === aday;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={s === secili}
+                  onClick={() => sec(s)}
+                  className={cn(
+                    "min-h-11 rounded-full border text-sm font-medium tabular-nums transition-colors",
+                    isaretli
+                      ? "border-vurgu bg-vurgu text-vurgu-foreground"
+                      : "bg-card hover:border-foreground/40 hover:bg-muted",
+                  )}
+                >
+                  {saatEtiketi(s, tz)}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <dialog
         ref={pencere}
         onClose={() => setAday(null)}
+        // Karartılmış alana dokununca kapanır.
+        onClick={(e) => {
+          if (e.target === e.currentTarget) pencere.current?.close();
+        }}
         aria-labelledby="saat-onay-baslik"
-        className="m-auto w-[min(22rem,calc(100%-2rem))] rounded-xl border bg-background p-5 text-foreground shadow-lg backdrop:bg-black/40"
+        className="m-auto w-[min(22rem,calc(100%-2rem))] rounded-xl border bg-card p-5 text-card-foreground shadow-xl backdrop:bg-black/50"
       >
-        <h3 id="saat-onay-baslik" className="font-medium">
-          {metin.akis.saatOnayBaslik}
-        </h3>
+        <h2 id="saat-onay-baslik">{metin.akis.saatOnayBaslik}</h2>
         {aday && (
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-2 text-lg font-semibold tabular-nums">
             {(() => {
               const e = gunEtiketi(gun);
               return `${e.tarih} ${e.gun}, ${saatEtiketi(aday, tz)}`;
             })()}
           </p>
         )}
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="mt-5 flex justify-end gap-2">
           <Button variant="outline" onClick={() => pencere.current?.close()}>
             {metin.akis.hayir}
           </Button>

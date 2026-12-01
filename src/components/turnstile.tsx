@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
 
 type TurnstileApi = {
   render: (el: HTMLElement, o: Record<string, unknown>) => string;
@@ -40,6 +41,9 @@ export function Turnstile({
 }) {
   const kutu = useRef<HTMLDivElement>(null);
   const geriCagir = useRef(onJeton);
+  // Widget sitenin temasına uyar (koyu temada beyaz kutu kalmasın); tema değişince yeniden çizilir.
+  const { resolvedTheme } = useTheme();
+  const tema = resolvedTheme === "dark" ? "dark" : resolvedTheme === "light" ? "light" : "auto";
   useEffect(() => {
     geriCagir.current = onJeton;
   });
@@ -53,6 +57,7 @@ export function Turnstile({
         id = ts.render(kutu.current, {
           sitekey: siteKey,
           language: "tr",
+          theme: tema,
           callback: (j: string) => geriCagir.current(j),
           "expired-callback": () => geriCagir.current(null),
           "error-callback": () => geriCagir.current(null),
@@ -63,7 +68,7 @@ export function Turnstile({
       iptal = true;
       if (id) window.turnstile?.remove(id);
     };
-  }, [siteKey]);
+  }, [siteKey, tema]);
 
   return <div ref={kutu} className="min-h-[65px]" />;
 }
