@@ -204,7 +204,7 @@ function RandevuSatiri({
   const m = metin.panel.takvim;
   const iptal = r.status === "cancelled";
   return (
-    <li id={`r-${r.id}`} className={cn("flex scroll-mt-4 flex-col gap-2 p-3 target:bg-red-50", iptal && "opacity-60")}>
+    <li id={`r-${r.id}`} className={cn("flex scroll-mt-4 flex-col gap-2 p-3 target:bg-red-50 dark:target:bg-red-950/40", iptal && "opacity-60")}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className={cn("font-medium tabular-nums", iptal && "line-through")}>
           {saatEtiketi(r.starts_at, tz)}–{saatEtiketi(r.ends_at, tz)}

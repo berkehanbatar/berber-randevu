@@ -12,7 +12,7 @@ async function Form() {
   return (
     <PanelForm action={sifreDegistir} sifirla className="flex max-w-xl flex-col gap-4">
       {sifreDegismeli && (
-        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100">
           {m.geciciUyari}
         </p>
       )}

@@ -250,7 +250,7 @@ export function HaftalikDuzen({ berberId, kayitli }: { berberId: string; kayitli
         ) : anahtar !== kaydedilen ? (
           <span className="text-muted-foreground">{m.kaydediliyor}</span>
         ) : (
-          <span className="text-green-700">{m.otomatikKayit}</span>
+          <span className="text-green-700 dark:text-green-400">{m.otomatikKayit}</span>
         )}
         <span className="text-xs text-muted-foreground">{m.kaydetUyari}</span>
       </div>

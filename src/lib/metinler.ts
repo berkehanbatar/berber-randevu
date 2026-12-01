@@ -23,6 +23,11 @@ export const metin = {
     anaSayfa: "Ana sayfa",
     aydinlatmaLink: "KVKK Aydınlatma Metni",
   },
+  tema: {
+    system: "Tema: sistem",
+    light: "Tema: açık",
+    dark: "Tema: koyu",
+  },
   liste: {
     baslik: "Salonlar",
     bos: "Henüz listelenen salon yok.",

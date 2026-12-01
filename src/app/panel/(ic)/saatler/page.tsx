@@ -142,7 +142,7 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
                       title={d}
                       className={cn(
                         temel,
-                        dolu ? "border-amber-500 bg-amber-100 text-amber-900" : "text-muted-foreground opacity-50",
+                        dolu ? "border-amber-500 bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100" : "text-muted-foreground opacity-50",
                       )}
                     >
                       {saat}

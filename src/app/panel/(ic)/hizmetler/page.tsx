@@ -92,7 +92,7 @@ function Satir({
           {h.active ? m.pasifeAl : m.aktifEt}
         </Button>
       </PanelForm>
-      {fiyatsiz && h.active && <p className="basis-full text-xs text-amber-700">{m.hizmet.fiyatsiz}</p>}
+      {fiyatsiz && h.active && <p className="basis-full text-xs text-amber-700 dark:text-amber-400">{m.hizmet.fiyatsiz}</p>}
       {digerleri.length > 0 && <Cakismalar h={h} digerleri={digerleri} cakisanlar={cakisanlar} />}
     </li>
   );

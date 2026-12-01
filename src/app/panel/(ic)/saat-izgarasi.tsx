@@ -55,7 +55,7 @@ export function SaatIzgarasi({ sutunlar }: { sutunlar: Sutun[] }) {
               }
               if (h.gecmis) {
                 return (
-                  <span key={h.dk} className={cn(baloncuk, "bg-green-200 text-green-900 opacity-40")}>
+                  <span key={h.dk} className={cn(baloncuk, "bg-green-200 text-green-900 opacity-40 dark:bg-green-900 dark:text-green-100")}>
                     {saat}
                   </span>
                 );
@@ -65,7 +65,7 @@ export function SaatIzgarasi({ sutunlar }: { sutunlar: Sutun[] }) {
                   key={h.dk}
                   href={s.yeniAdres(saat)}
                   aria-label={`${s.baslik} ${saat}: ${m.bosHucre}`}
-                  className={cn(baloncuk, "bg-green-200 text-green-900 hover:bg-green-300")}
+                  className={cn(baloncuk, "bg-green-200 text-green-900 hover:bg-green-300 dark:bg-green-900 dark:text-green-100 dark:hover:bg-green-800")}
                 >
                   {saat}
                 </Link>

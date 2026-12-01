@@ -150,7 +150,7 @@ export function BerberFoto({ berberId, ad, yol }: { berberId: string; ad: string
           </div>
         )}
         {mesaj && (
-          <p role={mesaj.ok ? "status" : "alert"} className={cn(mesaj.ok ? "text-green-700" : "text-destructive")}>
+          <p role={mesaj.ok ? "status" : "alert"} className={cn(mesaj.ok ? "text-green-700 dark:text-green-400" : "text-destructive")}>
             {mesaj.mesaj}
           </p>
         )}

@@ -5,6 +5,7 @@ import { metin } from "@/lib/metinler";
 import { panelOturumu } from "@/lib/panel";
 import { cikisYap } from "../actions";
 import { Button } from "@/components/ui/button";
+import { TemaDugmesi } from "@/components/tema";
 
 export const metadata: Metadata = { title: metin.panel.baslik, robots: { index: false } };
 
@@ -47,11 +48,14 @@ export default function PanelDuzeni({ children }: LayoutProps<"/panel">) {
           <Suspense fallback={<span className="truncate font-semibold">{metin.panel.baslik}</span>}>
             <SalonAdi />
           </Suspense>
-          <form action={cikisYap} className="sm:order-last sm:ml-auto">
-            <Button type="submit" variant="ghost" size="sm">
-              {metin.panel.cikis}
-            </Button>
-          </form>
+          <div className="flex items-center gap-1 sm:order-last sm:ml-auto">
+            <TemaDugmesi />
+            <form action={cikisYap}>
+              <Button type="submit" variant="ghost" size="sm">
+                {metin.panel.cikis}
+              </Button>
+            </form>
+          </div>
           <nav className="kaydirma-gizli col-span-2 -mx-4 flex min-w-0 gap-1 overflow-x-auto px-4 text-sm sm:mx-0 sm:px-0">
             <Suspense>
               <Menu />

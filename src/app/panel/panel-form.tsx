@@ -47,7 +47,7 @@ export function PanelForm({
       {durum && !(durum.ok && mesajGizle) && (
         <p
           role={durum.ok ? "status" : "alert"}
-          className={cn("basis-full text-sm", durum.ok ? "text-green-700" : "text-destructive")}
+          className={cn("basis-full text-sm", durum.ok ? "text-green-700 dark:text-green-400" : "text-destructive")}
         >
           {durum.mesaj}
         </p>

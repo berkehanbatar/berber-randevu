@@ -37,8 +37,8 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
         )}
       </header>
       {salon.notice && (
-        <aside className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
-          <p className="text-xs font-medium uppercase tracking-wide text-amber-800">{metin.salon.salondanNot}</p>
+        <aside className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100">
+          <p className="text-xs font-medium uppercase tracking-wide text-amber-800 dark:text-amber-400">{metin.salon.salondanNot}</p>
           <p className="mt-0.5">{salon.notice}</p>
         </aside>
       )}
