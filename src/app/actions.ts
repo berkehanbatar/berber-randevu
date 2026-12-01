@@ -36,20 +36,20 @@ export async function bosSaatler(
   hizmetIdleri: string[],
   gun: string,
   berberId: string | null,
-): Promise<Sonuc<{ saatler: string[] }>> {
+): Promise<Sonuc<{ saatler: { an: string; bos: boolean }[] }>> {
   const idler = hizmetListesi(hizmetIdleri);
   if (!idler || !GUN.test(gun) || (berberId !== null && !UUID.test(berberId))) {
     return { ok: false, hata: "GENEL" };
   }
-  const { data, error } = await anonIstemci().rpc("available_slots", {
+  // Çalışma saatindeki her saat, boş/dolu bilgisiyle (dolu saatler seçicide üstü çizili görünür).
+  const { data, error } = await anonIstemci().rpc("slot_grid", {
     p_service_ids: idler,
     p_date: gun,
     p_barber_id: berberId,
   });
   if (error) return { ok: false, hata: error.message === "SERVICE_CONFLICT" ? "SERVICE_CONFLICT" : "GENEL" };
-  // "Fark etmez"de aynı saat birden çok berberde olabilir: tekilleştir.
-  const saatler = [...new Set((data as { starts_at: string }[]).map((r) => r.starts_at))];
-  saatler.sort((a, b) => Date.parse(a) - Date.parse(b));
+  const saatler = (data as { starts_at: string; available: boolean }[]).map((r) => ({ an: r.starts_at, bos: r.available }));
+  saatler.sort((a, b) => Date.parse(a.an) - Date.parse(b.an));
   return { ok: true, saatler };
 }
 

@@ -58,9 +58,10 @@ export function SaatSecici({
   const anahtar = `${hizmetAnahtari}|${gun}|${berberId}|${yenile}`;
   const [sonuc, setSonuc] = useState<{
     anahtar: string;
-    deger: { tur: "hazir"; saatler: string[] } | { tur: "hata"; mesaj: string };
+    deger: { tur: "hazir"; saatler: { an: string; bos: boolean }[] } | { tur: "hata"; mesaj: string };
   } | null>(null);
   const durum = sonuc?.anahtar === anahtar ? sonuc.deger : { tur: "yukleniyor" as const };
+  const bosVar = durum.tur === "hazir" && durum.saatler.some((x) => x.bos);
 
   useEffect(() => {
     let iptal = false;
@@ -115,9 +116,12 @@ export function SaatSecici({
           </div>
         )}
         {durum.tur === "hata" && <p role="alert" className="text-destructive">{durum.mesaj}</p>}
-        {durum.tur === "hazir" && durum.saatler.length === 0 && (
-          <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-4">
-            <p className="text-muted-foreground">{metin.akis.saatYok}</p>
+        {/* Hiç boş saat yoksa (gün kapalı ya da tamamen dolu) sonraki güne yönlendir. */}
+        {durum.tur === "hazir" && !bosVar && (
+          <div className="mb-3 flex flex-col items-start gap-3 rounded-xl border border-dashed p-4">
+            <p className="text-muted-foreground">
+              {durum.saatler.length ? metin.akis.gunDolu : metin.akis.saatYok}
+            </p>
             {sonrakiGun && (
               <Button variant="outline" size="sm" onClick={() => gunSec(sonrakiGun)}>
                 {metin.akis.sonrakiGun}
@@ -127,19 +131,24 @@ export function SaatSecici({
         )}
         {durum.tur === "hazir" && durum.saatler.length > 0 && (
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-            {durum.saatler.map((s) => {
+            {durum.saatler.map(({ an: s, bos }) => {
               const isaretli = s === secili || s === aday;
               return (
                 <button
                   key={s}
                   type="button"
-                  aria-pressed={s === secili}
+                  aria-pressed={bos ? s === secili : undefined}
+                  disabled={!bos}
                   onClick={() => sec(s)}
+                  // Dolu saat: üstü çizili, zeminsiz, seçilemez; ekran okuyucu "dolu" der.
+                  aria-label={bos ? undefined : metin.akis.saatDolu(saatEtiketi(s, tz))}
                   className={cn(
                     "min-h-11 rounded-full border text-sm font-medium tabular-nums transition-colors",
-                    isaretli
-                      ? "border-vurgu bg-vurgu text-vurgu-foreground"
-                      : "bg-card hover:border-foreground/40 hover:bg-muted",
+                    !bos
+                      ? "cursor-not-allowed border-dashed bg-transparent text-muted-foreground line-through decoration-1"
+                      : isaretli
+                        ? "border-vurgu bg-vurgu text-vurgu-foreground"
+                        : "bg-card hover:border-foreground/40 hover:bg-muted",
                   )}
                 >
                   {saatEtiketi(s, tz)}

@@ -97,6 +97,8 @@ export const metin = {
     adimSayac: (i: number, n: number) => `Adım ${i}/${n}`,
     sureEtiketi: "Süre",
     sonrakiGun: "Sonraki güne bak",
+    gunDolu: "Bu günün bütün saatleri dolu. Başka bir gün seç.",
+    saatDolu: (saat: string) => `${saat}, dolu`,
     secimSifirlandi: "Berber değişti, hizmet seçimin sıfırlandı.",
     adHata: "Adını ve soyadını yaz (en az 2 harf).",
     telefonHata: "Telefon numarasını 0532 123 45 67 biçiminde yaz.",
