@@ -1,0 +1,77 @@
+// Randevuyu müşterinin kendi takvimine/WhatsApp'ına taşıyan saf yardımcılar (sunucuya bir şey gitmez).
+// Takvim kaydına müşterinin adı, telefonu ve randevu yönetim bağlantısı (jeton) KONMAZ.
+export type TakvimRandevusu = {
+  kimlik: string; // appointment_id: aynı randevu tekrar eklenince takvim güncellesin
+  baslik: string;
+  aciklama: string;
+  konum: string | null;
+  baslangic: string; // ISO
+  bitis: string; // ISO
+};
+
+// 2026-12-02T11:30:00.000Z -> 20261202T113000Z
+function utc(iso: string): string {
+  return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+
+// RFC 5545 metin kaçışı
+function kac(s: string): string {
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+}
+
+// RFC 5545: satırlar 75 sekizliyi geçmez; devam satırı boşlukla başlar (UTF-8 karakter bölünmez).
+function katla(satir: string): string {
+  const parcalar: string[] = [];
+  let parca = "";
+  let bayt = 0;
+  for (const ch of satir) {
+    const b = new TextEncoder().encode(ch).length;
+    if (bayt + b > (parcalar.length ? 74 : 75)) {
+      parcalar.push(parca);
+      parca = "";
+      bayt = 0;
+    }
+    parca += ch;
+    bayt += b;
+  }
+  parcalar.push(parca);
+  return parcalar.join("\r\n ");
+}
+
+// .ics dosyası: randevudan 1 saat önce telefonun kendi hatırlatması çalar.
+export function icsMetni(r: TakvimRandevusu, simdi: Date = new Date()): string {
+  const satirlar = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Berber Randevu//TR",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${r.kimlik}@berber-randevu`,
+    `DTSTAMP:${utc(simdi.toISOString())}`,
+    `DTSTART:${utc(r.baslangic)}`,
+    `DTEND:${utc(r.bitis)}`,
+    `SUMMARY:${kac(r.baslik)}`,
+    `DESCRIPTION:${kac(r.aciklama)}`,
+    ...(r.konum ? [`LOCATION:${kac(r.konum)}`] : []),
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${kac(r.baslik)}`,
+    "TRIGGER:-PT1H",
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return satirlar.map(katla).join("\r\n") + "\r\n";
+}
+
+export function googleTakvimAdresi(r: TakvimRandevusu): string {
+  const p = new URLSearchParams({
+    action: "TEMPLATE",
+    text: r.baslik,
+    dates: `${utc(r.baslangic)}/${utc(r.bitis)}`,
+    details: r.aciklama,
+  });
+  if (r.konum) p.set("location", r.konum);
+  return `https://calendar.google.com/calendar/render?${p}`;
+}

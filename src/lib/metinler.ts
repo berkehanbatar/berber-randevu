@@ -127,6 +127,12 @@ export const metin = {
     salon: "Salon",
     durumEtiket: "Durum",
     telefon: "Telefon",
+    takvimeEkle: "Takvime ekle",
+    googleTakvim: "Google Takvim",
+    takvimIpucu: "Takvimine ekle; randevudan 1 saat önce telefonun hatırlatsın.",
+    takvimBaslik: (salon: string) => `Berber randevusu – ${salon}`,
+    takvimAciklama: (hizmet: string, berber: string) => `${hizmet}
+Berber: ${berber}`,
   },
   panel: {
     baslik: "Salon paneli",

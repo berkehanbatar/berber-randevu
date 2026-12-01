@@ -9,6 +9,7 @@ import { tamTarih, fiyatEtiketi } from "@/lib/zaman";
 import { Button } from "@/components/ui/button";
 import { SaatSecici } from "@/components/saat-secici";
 import { randevuKaydet, randevuUnut } from "@/lib/randevularim";
+import { TakvimDugmeleri } from "./takvim-dugmeleri";
 
 export function RandevuYonet({
   jeton,
@@ -165,6 +166,8 @@ export function RandevuYonet({
           </Button>
         </div>
       )}
+
+      {aktif && mod === "gor" && <TakvimDugmeleri detay={d} />}
 
       {d.changeable && mod === "iptal" && (
         <div className="flex flex-col gap-3 rounded-xl border border-destructive/40 bg-card p-4">
