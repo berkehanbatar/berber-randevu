@@ -17,19 +17,18 @@ async function Form() {
         </p>
       )}
       <p className="text-sm text-muted-foreground">{eposta}</p>
-      {rol === "berber" && (
-        <details className="group rounded-xl border bg-card p-3 text-sm" open={sifreDegismeli}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden font-medium">
-            <span aria-hidden className="transition-transform group-open:rotate-90">▸</span>
-            {m.berberAydinlatmaBaslik}
-          </summary>
-          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
-            {m.berberAydinlatma.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-        </details>
-      )}
+      {/* Rolüne göre kendi verisi için aydınlatma: berber ya da salon sahibi */}
+      <details className="group rounded-xl border bg-card p-3 text-sm" open={sifreDegismeli}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden font-medium">
+          <span aria-hidden className="transition-transform group-open:rotate-90">▸</span>
+          {rol === "berber" ? m.berberAydinlatmaBaslik : m.sahipAydinlatmaBaslik}
+        </summary>
+        <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
+          {(rol === "berber" ? m.berberAydinlatma : m.sahipAydinlatma).map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
+      </details>
       <h2>{m.sifreBaslik}</h2>
       <label className="flex flex-col gap-1 text-sm">
         {m.yeniSifre}
