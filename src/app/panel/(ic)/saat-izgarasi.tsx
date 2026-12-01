@@ -13,8 +13,8 @@ export type Sutun = {
 };
 
 // Takvim saatleri: randevu ekranındaki gibi yuvarlak saat baloncukları. Gün görünümünde her berber,
-// tek berberin haftasında her gün bir grup. Yeşil boş (dokununca yeni randevu formu dolu gelir),
-// kırmızı dolu (dokununca randevu kartına iner). Geçmiş saatler soluk ve tıklanmaz.
+// tek berberin haftasında her gün bir grup. Açık yeşil boş (dokununca yeni randevu formu dolu gelir),
+// dolu kırmızı (● işaretli) (dokununca randevu kartına iner). Geçmiş saatler soluk ve tıklanmaz.
 export function SaatIzgarasi({ sutunlar }: { sutunlar: Sutun[] }) {
   const m = metin.panel.takvim;
   const gruplar = sutunlar.filter((s) => s.hucreler.length > 0);
@@ -24,18 +24,18 @@ export function SaatIzgarasi({ sutunlar }: { sutunlar: Sutun[] }) {
     <div className="flex flex-col gap-4">
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="size-3 rounded-full bg-green-500" />
+          <span aria-hidden className="size-3 rounded-sm border border-success/30 bg-success-muted" />
           {m.renkBos}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="size-3 rounded-full bg-red-500" />
+          <span aria-hidden className="size-3 rounded-sm bg-destructive" />
           {m.renkDolu}
         </span>
         <span>{m.izgaraIpucu}</span>
       </p>
       {gruplar.map((s) => (
-        <section key={s.anahtar} className="flex flex-col gap-2 rounded-xl border p-3">
-          <h3 className={cn("font-medium", s.vurgu && "text-primary")}>{s.baslik}</h3>
+        <section key={s.anahtar} className="flex flex-col gap-2 rounded-xl border bg-card p-3">
+          <h3 className={cn(s.vurgu && "text-primary")}>{s.baslik}</h3>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
             {s.hucreler.map((h) => {
               const saat = saatMetni(h.dk);
@@ -47,15 +47,20 @@ export function SaatIzgarasi({ sutunlar }: { sutunlar: Sutun[] }) {
                     href={`#r-${h.randevuId}`}
                     title={ad}
                     aria-label={`${s.baslik} ${saat}: ${ad}`}
-                    className={cn(baloncuk, "bg-red-500 font-medium text-white hover:bg-red-600", h.gecmis && "opacity-40")}
+                    className={cn(
+                      baloncuk,
+                      "gap-1.5 font-medium",
+                      h.gecmis ? "bg-muted text-muted-foreground" : "bg-destructive text-destructive-foreground hover:bg-destructive/88",
+                    )}
                   >
+                    <span aria-hidden>●</span>
                     {saat}
                   </a>
                 );
               }
               if (h.gecmis) {
                 return (
-                  <span key={h.dk} className={cn(baloncuk, "bg-green-200 text-green-900 opacity-40 dark:bg-green-900 dark:text-green-100")}>
+                  <span key={h.dk} className={cn(baloncuk, "bg-muted text-muted-foreground")}>
                     {saat}
                   </span>
                 );
@@ -65,7 +70,7 @@ export function SaatIzgarasi({ sutunlar }: { sutunlar: Sutun[] }) {
                   key={h.dk}
                   href={s.yeniAdres(saat)}
                   aria-label={`${s.baslik} ${saat}: ${m.bosHucre}`}
-                  className={cn(baloncuk, "bg-green-200 text-green-900 hover:bg-green-300 dark:bg-green-900 dark:text-green-100 dark:hover:bg-green-800")}
+                  className={cn(baloncuk, "border border-success/30 bg-success-muted text-success hover:border-success")}
                 >
                   {saat}
                 </Link>

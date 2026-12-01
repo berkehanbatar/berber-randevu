@@ -2,9 +2,8 @@ import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
 import { panelOturumu } from "@/lib/panel";
 import { sifreDegistir } from "../../actions";
-import { PanelForm } from "../../panel-form";
+import { GonderDugmesi, PanelForm } from "../../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
-import { Button } from "@/components/ui/button";
 
 async function Form() {
   const { eposta, rol, sifreDegismeli } = await panelOturumu();
@@ -12,14 +11,17 @@ async function Form() {
   return (
     <PanelForm action={sifreDegistir} sifirla className="flex max-w-xl flex-col gap-4">
       {sifreDegismeli && (
-        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100">
+        <p role="status" className="rounded-xl border border-warning bg-warning-muted px-4 py-3 text-sm text-foreground">
           {m.geciciUyari}
         </p>
       )}
       <p className="text-sm text-muted-foreground">{eposta}</p>
       {rol === "berber" && (
-        <details className="rounded-xl border p-3 text-sm" open={sifreDegismeli}>
-          <summary className="cursor-pointer font-medium">{m.berberAydinlatmaBaslik}</summary>
+        <details className="group rounded-xl border bg-card p-3 text-sm" open={sifreDegismeli}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden font-medium">
+            <span aria-hidden className="transition-transform group-open:rotate-90">▸</span>
+            {m.berberAydinlatmaBaslik}
+          </summary>
           <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
             {m.berberAydinlatma.map((s) => (
               <li key={s}>{s}</li>
@@ -27,7 +29,7 @@ async function Form() {
           </ul>
         </details>
       )}
-      <h2 className="font-medium">{m.sifreBaslik}</h2>
+      <h2>{m.sifreBaslik}</h2>
       <label className="flex flex-col gap-1 text-sm">
         {m.yeniSifre}
         <input
@@ -53,9 +55,7 @@ async function Form() {
           className={girdiSinifi}
         />
       </label>
-      <Button type="submit" className="self-start">
-        {m.degistir}
-      </Button>
+      <GonderDugmesi className="self-start">{m.degistir}</GonderDugmesi>
     </PanelForm>
   );
 }
@@ -63,7 +63,7 @@ async function Form() {
 export default function HesapSayfasi() {
   return (
     <>
-      <h1 className="text-xl font-semibold">{metin.panel.hesap.baslik}</h1>
+      <h1>{metin.panel.hesap.baslik}</h1>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <Form />
       </Suspense>

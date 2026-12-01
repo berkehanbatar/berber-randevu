@@ -14,7 +14,8 @@ import {
 } from "@/lib/zaman";
 import { BALONCUK_DK, araliklariBaloncuga, baloncukSaati } from "@/lib/saatler";
 import { baloncukKapat, izinEkle, izinSil } from "../../actions";
-import { PanelForm } from "../../panel-form";
+import { GonderDugmesi, PanelForm } from "../../panel-form";
+import { OnayPenceresi } from "../../onay-penceresi";
 import { girdiSinifi } from "@/lib/stiller";
 import { HaftalikDuzen } from "./haftalik-duzen";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -84,16 +85,16 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
         ))}
       </nav>
 
-      <section className="flex flex-col gap-3 rounded-xl border p-4">
-        <h2 className="text-lg font-medium">
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+        <h2>
           {m.haftalik} · {berber.name}
         </h2>
         <p className="text-sm text-muted-foreground">{m.aciklama}</p>
         <HaftalikDuzen key={berber.id} berberId={berber.id} kayitli={kayitli} />
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border p-4">
-        <h2 className="text-lg font-medium">{m.ozelBaslik}</h2>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+        <h2>{m.ozelBaslik}</h2>
         <p className="text-sm text-muted-foreground">{m.ozelAciklama}</p>
         <div className="flex flex-wrap items-center gap-2">
           {gun > bugun && (
@@ -131,7 +132,7 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
                 const izinde = !tekKapatma && gunIzinleri.some((x) => x.bas < b && x.son > a);
                 const dolu = randevular.some(([rb, rs]) => rb < b && rs > a);
                 const gecti = a <= simdi;
-                const temel = "flex min-h-11 w-full items-center justify-center rounded-full border text-sm tabular-nums sm:min-h-8 sm:text-xs";
+                const temel = "flex min-h-11 w-full items-center justify-center rounded-full border text-sm tabular-nums sm:min-h-10";
                 const saat = baloncukSaati(i);
 
                 if (gecti || dolu || izinde) {
@@ -142,7 +143,7 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
                       title={d}
                       className={cn(
                         temel,
-                        dolu ? "border-amber-500 bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100" : "text-muted-foreground opacity-50",
+                        dolu ? "border-warning bg-warning-muted text-foreground" : "bg-muted text-muted-foreground",
                       )}
                     >
                       {saat}
@@ -158,7 +159,7 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
                         type="submit"
                         aria-pressed={false}
                         title={m.durum.kapali}
-                        className={cn(temel, "border-dashed text-muted-foreground line-through hover:bg-muted")}
+                        className={cn(temel, "border-dashed bg-muted text-muted-foreground line-through hover:bg-muted/70")}
                       >
                         {saat}
                       </button>
@@ -174,7 +175,7 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
                       type="submit"
                       aria-pressed={true}
                       title={m.durum.acik}
-                      className={cn(temel, "border-primary bg-primary text-primary-foreground hover:opacity-80")}
+                      className={cn(temel, "border-success/30 bg-success-muted text-success hover:border-success")}
                     >
                       {saat}
                     </button>
@@ -182,20 +183,30 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
                 );
               })}
             </div>
-            <p className="text-xs text-muted-foreground">{m.lejant}</p>
-            <PanelForm action={izinEkle} onayMetni={`${m.gunuKapat}?`}>
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              {[
+                [m.durum.acik, "border-success/30 bg-success-muted text-success"],
+                [m.durum.kapali, "border-dashed bg-muted text-muted-foreground"],
+                [m.durum.dolu, "border-warning bg-warning-muted"],
+                [m.durum.gecmis, "bg-muted"],
+              ].map(([ad, sinif]) => (
+                <li key={ad} className="inline-flex items-center gap-1.5">
+                  <span aria-hidden className={cn("size-3 rounded-sm border", sinif)} />
+                  {ad}
+                </li>
+              ))}
+            </ul>
+            <PanelForm action={izinEkle}>
               <input type="hidden" name="berber" value={berber.id} />
               <input type="hidden" name="ilk" value={gun} />
-              <Button type="submit" variant="outline" size="sm">
-                {m.gunuKapat}
-              </Button>
+              <OnayPenceresi etiket={m.gunuKapat} metni={`${m.gunuKapat}?`} onayEtiketi={m.gunuKapat} />
             </PanelForm>
           </>
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border p-4">
-        <h2 className="text-lg font-medium">{m.izinler}</h2>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+        <h2>{m.izinler}</h2>
         <p className="text-sm text-muted-foreground">{m.izinAciklama}</p>
         {uzunIzinler.length === 0 ? (
           <p className="text-sm text-muted-foreground">{m.izinYok}</p>
@@ -212,12 +223,12 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
                 : `${gunMetni(ilk)} ${saatEtiketi(new Date(i.bas).toISOString(), tz)}–${saatEtiketi(new Date(i.son).toISOString(), tz)}`;
               return (
                 <li key={i.id}>
-                  <PanelForm action={izinSil} mesajGizle className="flex items-center gap-1 rounded border pl-2">
+                  <PanelForm action={izinSil} mesajGizle className="flex items-center gap-2 rounded-lg border bg-card pl-3">
                     <input type="hidden" name="id" value={i.id} />
                     <span>{metni}</span>
-                    <Button type="submit" variant="ghost" size="sm" aria-label={`${metin.panel.sil}: ${metni}`}>
-                      ✕
-                    </Button>
+                    <GonderDugmesi variant="destructive-outline" size="sm" aria-label={`${metin.panel.sil}: ${metni}`}>
+                      {metin.panel.sil}
+                    </GonderDugmesi>
                   </PanelForm>
                 </li>
               );
@@ -234,7 +245,7 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
             {m.izinSon}
             <input type="date" name="son" min={bugun} className={girdiSinifi} />
           </label>
-          <Button type="submit">{metin.panel.ekle}</Button>
+          <GonderDugmesi>{metin.panel.ekle}</GonderDugmesi>
         </PanelForm>
       </section>
     </>
@@ -244,7 +255,7 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
 export default function SaatlerSayfasi({ searchParams }: PageProps<"/panel/saatler">) {
   return (
     <>
-      <h1 className="text-xl font-semibold">{metin.panel.sayfa.saatler}</h1>
+      <h1>{metin.panel.sayfa.saatler}</h1>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <Icerik searchParams={searchParams as Promise<Arama>} />
       </Suspense>

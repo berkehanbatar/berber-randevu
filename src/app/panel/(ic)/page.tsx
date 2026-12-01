@@ -26,9 +26,10 @@ import {
 import { gunHucreleri, takvimAdresi } from "@/lib/takvim";
 import { cn } from "@/lib/utils";
 import { randevuDegistir, randevuEkle, randevuIptal } from "../actions";
-import { PanelForm } from "../panel-form";
+import { GonderDugmesi, PanelForm } from "../panel-form";
+import { OnayPenceresi } from "../onay-penceresi";
 import { girdiSinifi } from "@/lib/stiller";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { SaatIzgarasi, type Sutun } from "./saat-izgarasi";
 import { TakvimSecici } from "./takvim-secici";
 
@@ -105,6 +106,7 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
 
   return (
     <>
+      <h1>{metin.panel.menu.takvim}</h1>
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={takvimAdresi({ g: gunEkle(bas, -gunSayisi), v, b })}
@@ -148,9 +150,12 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
         key={yeni ? `${yeni.berber}${yeni.gun}${yeni.saat}` : "kapali"}
         id="yeni"
         open={!!yeni}
-        className="scroll-mt-4 rounded-xl border p-4"
+        className="group scroll-mt-4 rounded-xl border bg-card p-4"
       >
-        <summary className="cursor-pointer font-medium">{m.yeniBaslik}</summary>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
+          <span aria-hidden className="transition-transform group-open:rotate-90">▸</span>
+          {m.yeniBaslik}
+        </summary>
         <YeniRandevu
           hizmetler={hizmetler.filter((h) => h.active)}
           berberler={aktifBerberler}
@@ -160,18 +165,18 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
         />
       </details>
 
-      <h2 className="text-lg font-medium">{m.randevular}</h2>
+      <h2>{m.randevular}</h2>
       {gunler.map((gun) => {
         const liste = randevular.filter((r) => gunAnahtari(new Date(r.starts_at), tz) === gun);
         return (
           <section key={gun} className="flex flex-col gap-2">
             {v === "hafta" && (
-              <h3 className={cn("font-medium", gun === bugun && "text-primary")}>{etiket(gun)}</h3>
+              <h3 className={cn(gun === bugun && "text-primary")}>{etiket(gun)}</h3>
             )}
             {liste.length === 0 ? (
               <p className="text-sm text-muted-foreground">{m.bos}</p>
             ) : (
-              <ul className="divide-y rounded-xl border">
+              <ul className="divide-y rounded-xl border bg-card">
                 {liste.map((r) => (
                   <RandevuSatiri
                     key={r.id}
@@ -204,7 +209,7 @@ function RandevuSatiri({
   const m = metin.panel.takvim;
   const iptal = r.status === "cancelled";
   return (
-    <li id={`r-${r.id}`} className={cn("flex scroll-mt-4 flex-col gap-2 p-3 target:bg-red-50 dark:target:bg-red-950/40", iptal && "opacity-60")}>
+    <li id={`r-${r.id}`} className={cn("flex scroll-mt-4 flex-col gap-2 p-3 target:bg-vurgu-muted", iptal && "opacity-60")}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className={cn("font-medium tabular-nums", iptal && "line-through")}>
           {saatEtiketi(r.starts_at, tz)}–{saatEtiketi(r.ends_at, tz)}
@@ -230,14 +235,12 @@ function RandevuSatiri({
       </div>
       {degistirilebilir && (
         <div className="flex flex-wrap items-start gap-2">
-          <PanelForm action={randevuIptal} onayMetni={m.iptalOnay} className="flex flex-wrap gap-2">
+          <PanelForm action={randevuIptal} className="flex flex-wrap gap-2">
             <input type="hidden" name="id" value={r.id} />
-            <Button type="submit" variant="outline" size="sm">
-              {m.iptalEt}
-            </Button>
+            <OnayPenceresi etiket={m.iptalEt} metni={m.iptalOnay} onayEtiketi={metin.yonet.evetIptal} />
           </PanelForm>
           <details className="flex-1">
-            <summary className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer list-none")}>
+            <summary className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
               {m.degistir}
             </summary>
             <PanelForm action={randevuDegistir} className="mt-2 flex flex-wrap items-end gap-2">
@@ -273,9 +276,7 @@ function RandevuSatiri({
                   ))}
                 </select>
               </label>
-              <Button type="submit" size="sm">
-                {metin.panel.kaydet}
-              </Button>
+              <GonderDugmesi size="sm">{metin.panel.kaydet}</GonderDugmesi>
             </PanelForm>
           </details>
         </div>
@@ -307,8 +308,8 @@ function YeniRandevu({
         <legend className="mb-1">{metin.akis.hizmet}</legend>
         <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
           {hizmetler.map((h) => (
-            <label key={h.id} className="flex items-center gap-2 rounded-md border px-3 py-2">
-              <input type="checkbox" name="hizmet" value={h.id} />
+            <label key={h.id} className="flex min-h-11 items-center gap-2 rounded-md border px-3 py-2">
+              <input type="checkbox" name="hizmet" value={h.id} className="size-5 shrink-0 accent-[var(--vurgu)]" />
               <span>{h.name}</span>
             </label>
           ))}
@@ -342,12 +343,10 @@ function YeniRandevu({
         <p className="mt-1">{m.sozluMetin}</p>
       </div>
       <label className="flex items-start gap-2 text-sm sm:col-span-2">
-        <input type="checkbox" name="onay" required className="mt-1" />
+        <input type="checkbox" name="onay" required className="mt-0.5 size-5 shrink-0 accent-[var(--vurgu)]" />
         <span>{m.sozluOnay}</span>
       </label>
-      <Button type="submit" className="sm:col-span-2 sm:justify-self-start">
-        {metin.panel.ekle}
-      </Button>
+      <GonderDugmesi className="sm:col-span-2 sm:justify-self-start">{metin.panel.ekle}</GonderDugmesi>
     </PanelForm>
   );
 }

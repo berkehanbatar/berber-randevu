@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { metin } from "@/lib/metinler";
@@ -6,6 +5,7 @@ import { panelOturumu } from "@/lib/panel";
 import { cikisYap } from "../actions";
 import { Button } from "@/components/ui/button";
 import { TemaDugmesi } from "@/components/tema";
+import { MenuBaglantilari } from "./menu-baglantilari";
 
 export const metadata: Metadata = { title: metin.panel.baslik, robots: { index: false } };
 
@@ -32,17 +32,13 @@ async function Menu() {
     ...(rol === "sahip" ? [{ href: "/panel/salon", ad: m.salon }] : []),
     { href: "/panel/hesap", ad: metin.panel.hesap.menu },
   ];
-  return baglantilar.map((b) => (
-    <Link key={b.href} href={b.href} className="shrink-0 rounded-md px-3 py-2 hover:bg-muted">
-      {b.ad}
-    </Link>
-  ));
+  return <MenuBaglantilari baglantilar={baglantilar} />;
 }
 
 export default function PanelDuzeni({ children }: LayoutProps<"/panel">) {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b">
+      <header className="border-b bg-card">
         {/* Mobilde: 1. satır salon adı + çıkış, 2. satır yana kaydırılan menü. Genişte tek satır. */}
         <div className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2 sm:flex">
           <Suspense fallback={<span className="truncate font-semibold">{metin.panel.baslik}</span>}>
@@ -51,12 +47,12 @@ export default function PanelDuzeni({ children }: LayoutProps<"/panel">) {
           <div className="flex items-center gap-1 sm:order-last sm:ml-auto">
             <TemaDugmesi />
             <form action={cikisYap}>
-              <Button type="submit" variant="ghost" size="sm">
+              <Button type="submit" variant="ghost" size="sm" className="min-h-10">
                 {metin.panel.cikis}
               </Button>
             </form>
           </div>
-          <nav className="kaydirma-gizli col-span-2 -mx-4 flex min-w-0 gap-1 overflow-x-auto px-4 text-sm sm:mx-0 sm:px-0">
+          <nav className="kaydirma-gizli col-span-2 -mx-4 flex min-w-0 gap-1 overflow-x-auto pl-4 pr-10 text-sm [mask-image:linear-gradient(to_right,black_88%,transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]">
             <Suspense>
               <Menu />
             </Suspense>

@@ -5,9 +5,10 @@ import { BerberFiyatlari } from "./berber-fiyatlari";
 import { BerberFoto } from "./berber-foto";
 import { BerberAvatar } from "@/components/berber-avatar";
 import { berberAktiflik, berberHesapAc, berberHesapKapat, berberKaydet } from "../../actions";
-import { PanelForm } from "../../panel-form";
+import { GonderDugmesi, PanelForm } from "../../panel-form";
+import { OnayPenceresi } from "../../onay-penceresi";
 import { girdiSinifi } from "@/lib/stiller";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 async function Liste() {
@@ -29,18 +30,18 @@ async function Liste() {
     Object.fromEntries(fiyatlar.filter((f) => f.barber_id === id).map((f) => [f.service_id, f.price]));
   return (
     <>
-      <ul className="divide-y rounded-xl border">
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {berberler.map((b) => (
-          <li key={b.id} className={cn(!b.active && "bg-muted/50")}>
+          <li key={b.id} className={cn(!b.active && "bg-muted/60")}>
             {/* Kapalıyken yalnız foto, ad, unvan; düzenleme satıra dokununca açılır. */}
             <details className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-3 p-3 [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 p-3 [&::-webkit-details-marker]:hidden">
                 <BerberAvatar ad={b.name} yol={b.photo_path} boyut={40} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium">{b.name}</span>
                   {b.title && <span className="truncate text-sm text-muted-foreground">{b.title}</span>}
                 </span>
-                {!b.active && <span className="rounded border px-1.5 py-0.5 text-xs">{m.pasif}</span>}
+                {!b.active && <span className="rounded-full border border-foreground/30 px-2 text-xs font-medium text-foreground/70">{m.pasif}</span>}
                 <span className={buttonVariants({ variant: "outline", size: "sm" })}>
                   <span className="group-open:hidden">{m.berber.duzenle}</span>
                   <span className="hidden group-open:inline">{m.berber.kapat}</span>
@@ -64,17 +65,17 @@ async function Liste() {
                     />
                   </label>
                   <input type="hidden" name="sira" value={b.sort_order} />
-                  <Button type="submit">{m.kaydet}</Button>
+                  <GonderDugmesi>{m.kaydet}</GonderDugmesi>
                 </PanelForm>
                 {b.active && (
                   <section className="flex flex-col gap-2">
-                    <h3 className="font-medium">{m.berber.foto}</h3>
+                    <h3>{m.berber.foto}</h3>
                     <BerberFoto berberId={b.id} ad={b.name} yol={b.photo_path} />
                   </section>
                 )}
                 {b.active && (
                   <section className="flex flex-col gap-2">
-                    <h3 className="font-medium">{m.berber.fiyatlar}</h3>
+                    <h3>{m.berber.fiyatlar}</h3>
                     {gruplar.length ? (
                       <BerberFiyatlari berberId={b.id} gruplar={gruplar} fiyatlar={berberFiyati(b.id)} />
                     ) : (
@@ -84,19 +85,13 @@ async function Liste() {
                 )}
                 {(b.active || hesaplar[b.id]) && (
                   <section className="flex flex-col gap-2">
-                    <h3 className="font-medium">{m.hesap.bolum}</h3>
+                    <h3>{m.hesap.bolum}</h3>
                     <p className="text-sm text-muted-foreground">{m.hesap.aciklama}</p>
                     {hesaplar[b.id] ? (
-                      <PanelForm
-                        action={berberHesapKapat}
-                        onayMetni={m.hesap.kapatOnay}
-                        className="flex flex-wrap items-center gap-2"
-                      >
+                      <PanelForm action={berberHesapKapat} className="flex flex-wrap items-center gap-2">
                         <input type="hidden" name="id" value={b.id} />
                         <span className="text-sm">{m.hesap.var(hesaplar[b.id])}</span>
-                        <Button type="submit" variant="outline" size="sm">
-                          {m.hesap.kapat}
-                        </Button>
+                        <OnayPenceresi etiket={m.hesap.kapat} metni={m.hesap.kapatOnay} onayEtiketi={m.hesap.kapat} />
                       </PanelForm>
                     ) : (
                       b.active && <PanelForm action={berberHesapAc} sifirla className="flex flex-wrap items-end gap-2">
@@ -124,7 +119,7 @@ async function Liste() {
                             className={girdiSinifi}
                           />
                         </label>
-                        <Button type="submit">{m.hesap.ac}</Button>
+                        <GonderDugmesi>{m.hesap.ac}</GonderDugmesi>
                         <p className="basis-full text-xs text-muted-foreground">
                           {m.hesap.geciciIpucu} {m.hesap.aydinlatma}
                         </p>
@@ -135,9 +130,9 @@ async function Liste() {
                 )}
                 <PanelForm action={berberAktiflik} mesajGizle className="border-t pt-3">                  <input type="hidden" name="id" value={b.id} />
                   <input type="hidden" name="aktif" value={b.active ? "0" : "1"} />
-                  <Button type="submit" variant="outline" size="sm">
+                  <GonderDugmesi variant={b.active ? "destructive-outline" : "outline"} size="sm">
                     {b.active ? m.pasifeAl : m.aktifEt}
-                  </Button>
+                  </GonderDugmesi>
                 </PanelForm>
               </div>
             </details>
@@ -150,7 +145,7 @@ async function Liste() {
           <input name="ad" required minLength={2} maxLength={60} className={girdiSinifi} />
         </label>
         <input type="hidden" name="sira" value={berberler.length} />
-        <Button type="submit">{m.ekle}</Button>
+        <GonderDugmesi>{m.ekle}</GonderDugmesi>
       </PanelForm>
     </>
   );
@@ -159,7 +154,7 @@ async function Liste() {
 export default function BerberlerSayfasi() {
   return (
     <>
-      <h1 className="text-xl font-semibold">{metin.panel.menu.berberler}</h1>
+      <h1>{metin.panel.menu.berberler}</h1>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <Liste />
       </Suspense>

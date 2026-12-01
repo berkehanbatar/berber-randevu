@@ -68,8 +68,8 @@ function Baloncuklar({
                 degistir(sirala(y));
               }}
               className={cn(
-                "min-h-11 rounded-full border text-sm tabular-nums transition-colors sm:min-h-8 sm:text-xs",
-                acik ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+                "min-h-11 rounded-full border text-sm tabular-nums transition-colors sm:min-h-10",
+                acik ? "border-success/30 bg-success-muted text-success" : "border-dashed bg-muted text-muted-foreground hover:bg-muted/70",
               )}
             >
               {baloncukSaati(i)}
@@ -178,8 +178,8 @@ export function HaftalikDuzen({ berberId, kayitli }: { berberId: string; kayitli
                       dokun();
                     }}
                     className={cn(
-                      "rounded-md border px-3 py-1.5 text-sm transition-colors",
-                      acik ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
+                      "min-h-10 rounded-md border px-3 py-1.5 text-sm transition-colors",
+                      acik ? "border-success/30 bg-success-muted text-success" : "bg-card hover:bg-muted",
                     )}
                   >
                     {adlar[g - 1]}
@@ -204,10 +204,13 @@ export function HaftalikDuzen({ berberId, kayitli }: { berberId: string; kayitli
         <ul className="flex flex-col gap-2">
           {GUNLER.map((g) => (
             <li key={g}>
-              <details className="rounded-lg border p-3">
-                <summary className="cursor-pointer text-sm">
-                  <span className="font-medium">{adlar[g - 1]}</span>{" "}
-                  <span className="text-muted-foreground">· {ozet(gunluk[g])}</span>
+              <details className="group rounded-lg border bg-card p-3">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm [&::-webkit-details-marker]:hidden">
+                  <span aria-hidden className="transition-transform group-open:rotate-90">▸</span>
+                  <span>
+                    <span className="font-medium">{adlar[g - 1]}</span>{" "}
+                    <span className="text-muted-foreground">· {ozet(gunluk[g])}</span>
+                  </span>
                 </summary>
                 <div className="mt-3 flex flex-col gap-2">
                   <Baloncuklar
@@ -250,7 +253,7 @@ export function HaftalikDuzen({ berberId, kayitli }: { berberId: string; kayitli
         ) : anahtar !== kaydedilen ? (
           <span className="text-muted-foreground">{m.kaydediliyor}</span>
         ) : (
-          <span className="text-green-700 dark:text-green-400">{m.otomatikKayit}</span>
+          <span className="text-success">{m.otomatikKayit}</span>
         )}
         <span className="text-xs text-muted-foreground">{m.kaydetUyari}</span>
       </div>

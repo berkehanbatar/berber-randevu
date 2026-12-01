@@ -36,7 +36,7 @@ export function GirisFormu({ siteKey }: { siteKey: string }) {
           <input name="sifre" type="password" autoComplete="current-password" required className={girdiSinifi} />
         </label>
         <Turnstile key={anahtar} siteKey={siteKey} onJeton={setJeton} />
-        <Button type="submit" disabled={!jeton}>
+        <Button type="submit" disabled={!jeton} bekliyor={bekliyor}>
           {m.gonder}
         </Button>
       </fieldset>

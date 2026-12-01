@@ -194,6 +194,8 @@ export const metin = {
     kaydet: "Kaydet",
     ekle: "Ekle",
     sil: "Sil",
+    onayBaslik: "Emin misin?",
+    vazgec: "Vazgeç",
     kaydedildi: "Kaydedildi.",
     aktif: "Aktif",
     pasif: "Pasif",

@@ -27,7 +27,7 @@ export default function GirisSayfasi({ searchParams }: PageProps<"/panel/giris">
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-5 p-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.baslik}</h1>
+        <h1>{m.baslik}</h1>
         <p className="text-sm text-muted-foreground">{m.aciklama}</p>
       </header>
       <Suspense fallback={null}>

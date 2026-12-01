@@ -2,9 +2,8 @@ import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
 import { salonBilgisiGetir } from "@/lib/panel";
 import { salonBilgiKaydet } from "../../actions";
-import { PanelForm } from "../../panel-form";
+import { GonderDugmesi, PanelForm } from "../../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 async function Form() {
@@ -36,9 +35,7 @@ async function Form() {
           className={cn(girdiSinifi, "h-auto py-2")}
         />
       </label>
-      <Button type="submit" className="self-start">
-        {metin.panel.kaydet}
-      </Button>
+      <GonderDugmesi className="self-start">{metin.panel.kaydet}</GonderDugmesi>
     </PanelForm>
   );
 }
@@ -46,7 +43,7 @@ async function Form() {
 export default function SalonBilgiSayfasi() {
   return (
     <>
-      <h1 className="text-xl font-semibold">{metin.panel.sayfa.salon}</h1>
+      <h1>{metin.panel.sayfa.salon}</h1>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <Form />
       </Suspense>

@@ -6,6 +6,7 @@ import { FOTO_BOYUT, FOTO_EN_COK_BAYT } from "@/lib/foto";
 import { berberFotoKaydet, berberFotoSil, type Durum } from "../../actions";
 import { BerberAvatar } from "@/components/berber-avatar";
 import { Button } from "@/components/ui/button";
+import { OnayPenceresi } from "../../onay-penceresi";
 import { cn } from "@/lib/utils";
 
 // Seçilen resim tarayıcıda ortadan kare kırpılıp FOTO_BOYUT px'e küçültülür ve yeniden kodlanır:
@@ -76,7 +77,6 @@ export function BerberFoto({ berberId, ad, yol }: { berberId: string; ad: string
   }
 
   function kaldir() {
-    if (!window.confirm(m.fotoKaldirOnay)) return;
     const fd = new FormData();
     fd.set("berber", berberId);
     startTransition(() => sil(fd));
@@ -105,7 +105,7 @@ export function BerberFoto({ berberId, ad, yol }: { berberId: string; ad: string
         />
         {blob ? (
           <>
-            <div className="rounded-lg border bg-muted/40 p-3">
+            <div className="rounded-lg border bg-card p-3">
               <p className="font-medium">{m.fotoAydinlatmaBaslik}</p>
               <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">
                 {m.fotoAydinlatma.map((p) => (
@@ -118,12 +118,12 @@ export function BerberFoto({ berberId, ad, yol }: { berberId: string; ad: string
                 type="checkbox"
                 checked={onay}
                 onChange={(e) => setOnay(e.target.checked)}
-                className="mt-0.5 size-4"
+                className="mt-0.5 size-5 shrink-0 accent-[var(--vurgu)]"
               />
               <span>{m.fotoOnay}</span>
             </label>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" disabled={!onay || bekliyor} onClick={gonder}>
+              <Button type="button" size="sm" disabled={!onay || bekliyor} bekliyor={yukleniyor} onClick={gonder}>
                 {m.fotoYukle}
               </Button>
               <Button
@@ -143,14 +143,19 @@ export function BerberFoto({ berberId, ad, yol }: { berberId: string; ad: string
               {hazirlaniyor ? m.fotoHazirlaniyor : yol ? m.fotoDegistir : m.fotoSec}
             </Button>
             {yol && (
-              <Button type="button" size="sm" variant="ghost" disabled={bekliyor} onClick={kaldir}>
-                {m.fotoKaldir}
-              </Button>
+              <OnayPenceresi
+                etiket={m.fotoKaldir}
+                metni={m.fotoKaldirOnay}
+                onayEtiketi={m.fotoKaldir}
+                disabled={bekliyor}
+                bekliyor={siliniyor}
+                onOnay={kaldir}
+              />
             )}
           </div>
         )}
         {mesaj && (
-          <p role={mesaj.ok ? "status" : "alert"} className={cn(mesaj.ok ? "text-green-700 dark:text-green-400" : "text-destructive")}>
+          <p role={mesaj.ok ? "status" : "alert"} className={cn("rounded-lg px-3 py-2", mesaj.ok ? "bg-success-muted text-success" : "bg-destructive/10 text-destructive")}>
             {mesaj.mesaj}
           </p>
         )}
