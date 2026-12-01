@@ -4,12 +4,10 @@ import { cn } from "@/lib/utils";
 // "✓ Ücretsiz iptal · Ödeme salonda": platform ödeme/kapora almaz.
 export function GuvenSatiri({ className }: { className?: string }) {
   return (
-    <p className={cn("flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground", className)}>
+    <p data-guven className={cn("mk-guven", className)}>
       {metin.salon.guven.map((g) => (
-        <span key={g} className="inline-flex items-center gap-1">
-          <span aria-hidden className="text-success">
-            ✓
-          </span>
+        <span key={g}>
+          <span aria-hidden>✓</span>
           {g}
         </span>
       ))}
