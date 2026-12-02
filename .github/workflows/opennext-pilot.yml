@@ -12,6 +12,10 @@ permissions:
 jobs:
   onizleme:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        varyant: [tam, proxy-yok, cc-kapali]
     timeout-minutes: 25
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
@@ -27,6 +31,15 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Varyant ${{ matrix.varyant }}
+        run: |
+          case "${{ matrix.varyant }}" in
+            proxy-yok) rm src/proxy.ts ;;
+            cc-kapali)
+              sed -i -e 's/cacheComponents: true/cacheComponents: false/' -e '/partialPrefetching/d' next.config.ts
+              sed -i -E -e '/"use cache";/d' -e '/^\s*cacheTag\(/d' -e '/^\s*cacheLife\(/d' -e 's/import \{ cacheLife, cacheTag \} from "next\/cache";//' src/lib/veri.ts
+              grep -n -E 'cache' src/lib/veri.ts | head ;;
+          esac
       - name: OpenNext derlemesi
         run: npx opennextjs-cloudflare build
       - name: Worker boyutu (gzip)
