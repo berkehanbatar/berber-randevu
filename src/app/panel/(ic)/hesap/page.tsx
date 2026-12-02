@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
 import { panelOturumu } from "@/lib/panel";
+import { gorunenKimlik } from "@/lib/kullanici-adi";
 import { sifreDegistir } from "../../actions";
 import { GonderDugmesi, PanelForm } from "../../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
@@ -16,7 +17,7 @@ async function Form() {
           {m.geciciUyari}
         </p>
       )}
-      <p className="text-sm text-muted-foreground">{eposta}</p>
+      <p className="text-sm text-muted-foreground">{gorunenKimlik(eposta)}</p>
       {/* Rolüne göre kendi verisi için aydınlatma: berber ya da salon sahibi */}
       <details className="group rounded-xl border bg-card p-3 text-sm" open={sifreDegismeli}>
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden font-medium">

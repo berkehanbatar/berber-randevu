@@ -29,7 +29,7 @@ export function GirisFormu({ siteKey }: { siteKey: string }) {
       <fieldset disabled={bekliyor} className="contents">
         <label className="flex flex-col gap-1 text-sm">
           {m.eposta}
-          <input name="eposta" type="email" autoComplete="username" required className={girdiSinifi} />
+          <input name="eposta" type="text" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="username" required className={girdiSinifi} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {m.sifre}

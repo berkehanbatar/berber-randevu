@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { metin } from "@/lib/metinler";
-import { panelOturumu, uyelikDurumu, UYELIK_EK_SURE_GUN } from "@/lib/panel";
+import { panelOturumu, uyelikDurumu, yoneticiMi, UYELIK_EK_SURE_GUN } from "@/lib/panel";
 import { gunEtiketi } from "@/lib/zaman";
 import { cikisYap } from "../actions";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,18 @@ async function SalonAdi() {
 
 // Berber yalnız kendi takvimini, saatlerini ve hesabını görür; diğer sayfalar sahibe.
 async function Menu() {
-  const { rol, salon, sifreDegismeli } = await panelOturumu();
+  const { db, rol, salon, sifreDegismeli } = await panelOturumu();
+  // Salonu olmayan yönetici: yalnız Yönetim ve Hesabım.
+  if (!salon && !sifreDegismeli && (await yoneticiMi(db))) {
+    return (
+      <MenuBaglantilari
+        baglantilar={[
+          { href: "/panel/yonetim", ad: metin.yonetim.menu },
+          { href: "/panel/hesap", ad: metin.panel.hesap.menu },
+        ]}
+      />
+    );
+  }
   if (!salon || sifreDegismeli) return null;
   const m = metin.panel.menu;
   const baglantilar = [

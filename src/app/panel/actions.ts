@@ -14,6 +14,7 @@ import { EN_COK_HIZMET } from "@/lib/fiyat";
 import { varsayilanCakisanlar } from "@/lib/cakisma";
 import { FOTO_EN_COK_BAYT, FOTO_KOVA } from "@/lib/foto";
 import { turnstileDogrula } from "@/lib/turnstile";
+import { girisKimligi } from "@/lib/kullanici-adi";
 
 // Her action oturumu ve sahipliği kendisi doğrular (doğrudan POST ile çağrılabilir).
 // Yetkiyi asıl RLS ve panel_* RPC'leri uygular; buradaki kontroller girdi temizliği içindir.
@@ -48,7 +49,8 @@ function dbHatasi(e: { code?: string; message?: string }): Durum {
 // ------------------------------------------------------------------ oturum
 export async function girisYap(_o: Durum, fd: FormData): Promise<Durum> {
   // Küçük harf + yalnız ASCII: deneme sayacı aynı hesabı her yazımda aynı sayar.
-  const eposta = yazi(fd, "eposta").slice(0, 254).toLowerCase();
+  // "@" yoksa kullanıcı adı (yönetici): iç adrese çevrilir (lib/kullanici-adi.ts).
+  const eposta = girisKimligi(yazi(fd, "eposta").slice(0, 254)) ?? "";
   const sifre = (fd.get("sifre") as string | null)?.slice(0, 200) ?? "";
   const m = metin.panel.giris;
   if (!eposta || !sifre || !/^[!-~]+@[!-~]+$/.test(eposta)) return { ok: false, mesaj: m.hatali };
