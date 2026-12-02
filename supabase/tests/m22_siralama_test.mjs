@@ -3,6 +3,7 @@
 // A = demo-berber sahibi (panel oturumu).
 // Sıralama hesabı (Bayes, eşik, tekilleştirme, ay sınırı, idempotent, cron) SQL Editor'da
 // supabase/tests/m22_siralama_gecmis_test.sql içinde (sonunda geri alınır).
+import { testGirisi } from "./_oturum.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 
@@ -21,7 +22,7 @@ const yetkisiz = (r) => !!r.error && r.error.code === "42501";
 const js = (r) => JSON.stringify(r.error ?? r.data);
 async function giris(h) {
   const c = createClient(url, anahtar, { auth: { persistSession: false } });
-  const { error } = await c.auth.signInWithPassword({ email: h.eposta, password: h.sifre });
+  const { error } = await testGirisi(c, h.eposta);
   if (error) throw error;
   return c;
 }

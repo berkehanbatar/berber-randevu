@@ -5,6 +5,7 @@
 // (test-salon-b'nin hesabı olmayan bir berberine bağlanır), sonunda silinir.
 // Son adımda salon kısa süre aktif yapılıp hesabın geri döndüğü sınanır. Sonunda salonun
 // aktifliği (service_role) ve berberin kaydı (sahip oturumu) başlangıçtaki haline getirilir.
+import { testGirisi } from "./_oturum.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -24,7 +25,7 @@ const bos = (r) => !!r.error || (r.data ?? []).length === 0; // okuma/yazma ya r
 const js = (r) => JSON.stringify(r.error ?? r.data);
 async function giris(eposta, sifre) {
   const c = createClient(url, anahtar, { auth: { persistSession: false } });
-  const { error } = await c.auth.signInWithPassword({ email: eposta, password: sifre });
+  const { error } = await testGirisi(c, eposta);
   if (error) throw error;
   return c;
 }

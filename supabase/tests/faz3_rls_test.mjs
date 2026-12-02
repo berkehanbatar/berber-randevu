@@ -2,6 +2,7 @@
 // Çalıştırma: node supabase/tests/faz3_rls_test.mjs <hesaplar.json>
 // hesaplar.json: {"A":{"eposta","sifre"},"B":{"eposta","sifre"}} (repoya koyma).
 // Not: demo salona test randevusu yazar ve iptal eder.
+import { testGirisi } from "./_oturum.mjs";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -21,7 +22,7 @@ const kontrol = (ad, kosul, ek = "") => {
 
 async function giris(h) {
   const c = yeni();
-  const { error } = await c.auth.signInWithPassword({ email: h.eposta, password: h.sifre });
+  const { error } = await testGirisi(c, h.eposta);
   if (error) throw error;
   return c;
 }

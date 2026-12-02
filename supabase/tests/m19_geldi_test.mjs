@@ -8,6 +8,7 @@
 // Geçmiş tarihli maddeler (sahip işaretler, düzeltme, berber kendi randevusu, 7 gün sınırı)
 // tarih kaydırmalı satırlarla m19_geldi_gecmis_test.sql içinde (SQL Editor, sonunda geri alınır).
 // Oluşan test randevuları sonunda iptal edilir.
+import { testGirisi } from "./_oturum.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 
@@ -24,7 +25,7 @@ const kontrol = (ad, kosul, ek = "") => {
 };
 async function giris(h) {
   const c = createClient(url, anahtar, { auth: { persistSession: false } });
-  const { error } = await c.auth.signInWithPassword({ email: h.eposta, password: h.sifre });
+  const { error } = await testGirisi(c, h.eposta);
   if (error) throw error;
   return c;
 }

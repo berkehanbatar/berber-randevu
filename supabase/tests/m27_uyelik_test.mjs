@@ -2,6 +2,7 @@
 //   node --env-file=.env.local supabase/tests/m27_uyelik_test.mjs .env.demo-hesaplar.json
 // test-salon-b (B sahibinin, normalde pasif) üzerinde çalışır; sonunda eski haline döner.
 // Geçici yönetici hesabı açılır ve silinir.
+import { testGirisi } from "./_oturum.mjs";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
@@ -18,7 +19,7 @@ const kontrol = (ad, kosul, ek = "") => {
 };
 const oturum = async (eposta, sifre) => {
   const c = createClient(url, anonKey, { auth: { persistSession: false } });
-  const { error } = await c.auth.signInWithPassword({ email: eposta, password: sifre });
+  const { error } = await testGirisi(c, eposta);
   if (error) throw new Error(eposta + ": " + error.message);
   return c;
 };

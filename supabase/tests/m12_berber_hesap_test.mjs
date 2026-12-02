@@ -1,6 +1,7 @@
 // Migration 12: berber hesapları. Berber yalnız kendi takvimini görür ve değiştirir.
 // Çalıştır: node --env-file=.env.local supabase/tests/m12_berber_hesap_test.mjs .env.demo-hesaplar.json
 // Geçici bir berber hesabı açar (hesabı olmayan bir berbere bağlar), sonunda siler. Oluşan test randevuları iptal edilir.
+import { testGirisi } from "./_oturum.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -17,7 +18,7 @@ const kontrol = (ad, kosul) => {
 };
 async function giris(eposta, sifre) {
   const c = createClient(url, anahtar, { auth: { persistSession: false } });
-  const { error } = await c.auth.signInWithPassword({ email: eposta, password: sifre });
+  const { error } = await testGirisi(c, eposta);
   if (error) throw error;
   return c;
 }

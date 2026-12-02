@@ -8,6 +8,7 @@
 // kırık resim görünebilir) ve sonunda eski hâline döndürülür. Kart seçimi sonunda kaldırılır.
 // Saklanmış eski sürüm onayı, FK (başka salonun berberi doğrudan yazım) ve sütun yetkileri
 // m21_kart_gecmis_test.sql içinde (SQL Editor, sonunda geri alınır).
+import { testGirisi } from "./_oturum.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 
@@ -30,7 +31,7 @@ const kod = (r, k) => !!r.error && r.error.code === "P0001" && r.error.message =
 const js = (r) => JSON.stringify(r.error ?? r.data);
 async function giris(h) {
   const c = createClient(url, anahtar, { auth: { persistSession: false } });
-  const { error } = await c.auth.signInWithPassword({ email: h.eposta, password: h.sifre });
+  const { error } = await testGirisi(c, h.eposta);
   if (error) throw error;
   return c;
 }

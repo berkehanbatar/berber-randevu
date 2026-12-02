@@ -3,6 +3,7 @@
 // node --env-file=.env.local supabase/tests/m23_konum_test.mjs .env.demo-hesaplar.json
 // A = demo-berber sahibi, B = başka salonun sahibi, Mehmet = demo-berber'in berber hesabı.
 // Sonunda demo-berber'in eski adres/il/link değerleri geri yüklenir (service_role ile).
+import { testGirisi } from "./_oturum.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 
@@ -22,7 +23,7 @@ const kod = (r, k) => !!r.error && r.error.code === "P0001" && r.error.message =
 const js = (r) => JSON.stringify(r.error ?? r.data);
 async function giris(h) {
   const c = createClient(url, anahtar, { auth: { persistSession: false } });
-  const { error } = await c.auth.signInWithPassword({ email: h.eposta, password: h.sifre });
+  const { error } = await testGirisi(c, h.eposta);
   if (error) throw error;
   return c;
 }

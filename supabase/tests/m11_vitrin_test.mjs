@@ -1,5 +1,6 @@
 // Migration 11: salon vitrini (unvan, not, hakkında, salon_hours).
 // Çalıştır: node --env-file=.env.local supabase/tests/m11_vitrin_test.mjs .env.demo-hesaplar.json
+import { testGirisi } from "./_oturum.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 
@@ -15,7 +16,7 @@ const kontrol = (ad, kosul) => {
 };
 async function giris(h) {
   const c = createClient(url, anahtar, { auth: { persistSession: false } });
-  const { error } = await c.auth.signInWithPassword({ email: h.eposta, password: h.sifre });
+  const { error } = await testGirisi(c, h.eposta);
   if (error) throw error;
   return c;
 }

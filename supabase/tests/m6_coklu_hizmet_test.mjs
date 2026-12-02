@@ -1,6 +1,7 @@
 // Migration 6 testi: çoklu hizmet + berber fiyatı (DB düzeyi)
 // Çalıştırma: node supabase/tests/m6_coklu_hizmet_test.mjs <hesaplar.json>
 // Demo salonda fiyatları geçici değiştirir ve geri koyar; bir test randevusu alıp iptal eder.
+import { testGirisi } from "./_oturum.mjs";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -12,9 +13,9 @@ const yeni = (k) => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, k, { auth
 const anon = yeni(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 const servis = yeni(process.env.SUPABASE_SERVICE_ROLE_KEY);
 const A = yeni(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-await A.auth.signInWithPassword({ email: hesap.A.eposta, password: hesap.A.sifre });
+await testGirisi(A, hesap.A.eposta);
 const B = yeni(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-await B.auth.signInWithPassword({ email: hesap.B.eposta, password: hesap.B.sifre });
+await testGirisi(B, hesap.B.eposta);
 
 let hata = 0;
 const k = (ad, kosul, ek = "") => { console.log((kosul ? "GEÇTİ " : "KALDI ") + ad + (kosul ? "" : "  " + ek)); if (!kosul) hata++; };
