@@ -146,6 +146,20 @@ export async function berberleriGetir(): Promise<PanelBerber[]> {
   return data;
 }
 
+// Salon fotoğrafları (migration 30), yalnız sahip.
+export type SalonFotografi = { id: string; path: string };
+export async function salonFotolariGetir(): Promise<SalonFotografi[]> {
+  const { db, salon } = await sahipSalonu();
+  const { data, error } = await db
+    .from("salon_photos")
+    .select("id, path")
+    .eq("salon_id", salon.id)
+    .order("sort_order")
+    .order("created_at");
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 // Berberlerin panel hesapları (yalnız sahip): berber id -> e-posta. user_id oturumlara kapalı
 // olduğundan service role ile, sahibin salonuyla sınırlı okunur.
 export async function berberHesaplariGetir(): Promise<Record<string, string>> {

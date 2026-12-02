@@ -33,6 +33,8 @@ const puanBicim = (x: number) => x.toFixed(1).replace(".", ",");
 // Ana sayfa kart fotoğrafı onayı (sahip kutusu + berberin kendi onayı). Migration 21
 // _card_consent_version() ile AYNI olmalı; metin değişirse ikisi birlikte artırılır.
 export const KART_FOTO_ONAY_SURUMU = "berber-kart-foto-2026-12-02";
+// Salon fotoğrafları (migration 30): sahibin "görünen kişilerin onayı alındı" beyanının sürümü.
+export const SALON_FOTO_ONAY_SURUMU = "salon-foto-2026-12-02";
 
 export const metin = {
   site: {
@@ -71,6 +73,9 @@ export const metin = {
     randevuAl: "Randevu al",
     bulunamadi: "Salon bulunamadı.",
     salondanNot: "Salondan not",
+    galeri: "Salondan",
+    galeriSerif: "kareler",
+    galeriFoto: (salon: string, sira: number) => `${salon} — fotoğraf ${sira}`,
     hakkinda: "Hakkında",
     calismaSaatleri: "Çalışma saatleri",
     acik: "Şu an açık",
@@ -490,6 +495,8 @@ Berber: ${berber}`,
     SERVICE_NOT_FOUND: "Hizmet bulunamadı.",
     PHOTO_INVALID: "Fotoğraf okunamadı. JPG, PNG ya da WEBP bir resim seç.",
     PHOTO_CONSENT: "Fotoğrafı yüklemek için berberin onayını aldığını işaretle.",
+    PHOTO_LIMIT: "En çok 8 salon fotoğrafı eklenebilir. Yenisi için önce birini kaldır.",
+    SALON_PHOTO_CONSENT: "Yüklemek için fotoğrafta kimse olup olmadığını seç.",
     WEAK_PASSWORD: "Şifre en az 8 karakter olmalı.",
     PASSWORD_MISMATCH: "Şifreler aynı değil.",
     SAME_PASSWORD: "Yeni şifre eskisiyle aynı olamaz.",
@@ -634,6 +641,29 @@ Berber: ${berber}`,
     sonTarih: (tarih: string) => `Son gün ${tarih}`,
     kocanLink: "Puan ver",
     kocanBaslik: "Puan verebileceğin randevun",
+  },
+  // Salon fotoğrafları (migration 30). Panel > Salon sayfası; salon sayfasında galeri.
+  salonFoto: {
+    baslik: "Salon fotoğrafları",
+    aciklama:
+      "Dükkânının içinden, dışından ya da logondan en çok 8 fotoğraf ekle; salon sayfasında galeri olarak görünür. Fotoğraf küçültülür, konum gibi ek bilgiler silinir.",
+    sayac: (n: number) => `${n}/8`,
+    ekle: "Fotoğraf ekle",
+    hazirlaniyor: "Fotoğraf hazırlanıyor…",
+    yukle: "Yükle",
+    vazgec: "Vazgeç",
+    kisiSoru: "Fotoğrafta yüzü tanınabilen biri var mı?",
+    kisiYok: "Yok — yalnız dükkân, ürün ya da logo.",
+    kisiVar:
+      "Var — kişiyi (berber) bilgilendirdim, fotoğrafının salon sayfasında herkese açık yayınlanmasına onay verdi; onayını geri alırsa fotoğrafı kaldıracağım.",
+    musteriUyari: "Müşteri yüzü görünen fotoğraf koyma. Onayın yazılı bir kopyasını saklaman iyi olur.",
+    kaldir: "Kaldır",
+    kaldirOnay: "Bu fotoğraf kaldırılsın mı?",
+    sola: "Öne al",
+    saga: "Geri al",
+    bos: "Henüz fotoğraf yok.",
+    eklendi: "Fotoğraf eklendi.",
+    kaldirildi: "Fotoğraf kaldırıldı.",
   },
   // Ana sayfa kart fotoğrafı (F5, migration 21). Sahip: Salon sayfası; berber: Hesabım.
   // Onay ve aydınlatma metinleri TASLAKTIR; aydınlatma güncellemesiyle (F8) birlikte hukukçuya gösterilir.

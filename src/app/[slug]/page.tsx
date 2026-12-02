@@ -20,12 +20,13 @@ import { TekrarAl } from "./tekrar-al";
 import { YapiskanCagri } from "./yapiskan-cagri";
 import { whatsappAdresi, whatsappNumarasi } from "@/lib/paylasim";
 import { haritaLinkiGecerli } from "@/lib/harita-linki";
+import { salonFotoAdresi } from "@/lib/foto";
 
 async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const veri = await salonGetir(slug);
   if (!veri) notFound();
-  const { salon, kategoriler, hizmetler, berberler, fiyatlar, saatler, cakismalar } = veri;
+  const { salon, kategoriler, hizmetler, berberler, fiyatlar, saatler, cakismalar, fotolar } = veri;
   // Yalnız bağlantı: harita gömülmez (ziyaretçi IP'si üçüncü tarafa gitmesin), tıklayan kendisi açar.
   const waNumara = whatsappNumarasi(salon.phone);
   // Sahibin girdiği Haritalar linki (veritabanı CHECK'i + haritaLinkiGecerli: yalnız https Google
@@ -143,6 +144,27 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
           <FiyatListesi gruplar={gruplar} />
           <p className="mk-soluk mk-kucuk">{metin.salon.sureNotu}</p>
         </section>
+
+        {fotolar.length > 0 && (
+          <section data-bolum="galeri" className="mk-bolum">
+            <h2 className="mk-h2">
+              {metin.salon.galeri} <span className="mk-serif">{metin.salon.galeriSerif}</span>
+            </h2>
+            <ul className="mk-galeri">
+              {fotolar.map((yol, i) => (
+                <li key={yol}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- Supabase genel adresi; tarayıcıda zaten küçültülmüş (≤1280px) */}
+                  <img
+                    src={salonFotoAdresi(yol)}
+                    alt={metin.salon.galeriFoto(salon.name, i + 1)}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {salon.about && (
           <section data-bolum="hakkinda" className="mk-bolum">

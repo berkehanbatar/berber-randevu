@@ -6,6 +6,7 @@ import { GonderDugmesi, PanelForm } from "../../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
 import { cn } from "@/lib/utils";
 import { KartFotografi } from "./kart-fotografi";
+import { SalonFotograflari } from "./salon-fotograflari";
 import { SalonKonumu } from "./salon-konumu";
 
 async function Form() {
@@ -51,6 +52,9 @@ export default function SalonBilgiSayfasi() {
       </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <SalonKonumu />
+      </Suspense>
+      <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
+        <SalonFotograflari />
       </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <KartFotografi />

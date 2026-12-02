@@ -9,12 +9,20 @@ import { oturumIstemcisi } from "@/lib/supabase/oturum";
 import { yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { PODYUM_ETIKETI, SALON_ETIKETI } from "@/lib/veri";
 import { haritaLinkiGecerli } from "@/lib/harita-linki";
-import { metin, hataMetni, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU, FOTO_ONAY_SURUMU, KART_FOTO_ONAY_SURUMU } from "@/lib/metinler";
+import {
+  metin,
+  hataMetni,
+  AYDINLATMA_SURUMU,
+  SOZLU_ONAY_SURUMU,
+  FOTO_ONAY_SURUMU,
+  KART_FOTO_ONAY_SURUMU,
+  SALON_FOTO_ONAY_SURUMU,
+} from "@/lib/metinler";
 import { gecerliGun, gunBaslangici, gunEkle } from "@/lib/zaman";
 import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler";
 import { EN_COK_HIZMET } from "@/lib/fiyat";
 import { varsayilanCakisanlar } from "@/lib/cakisma";
-import { FOTO_EN_COK_BAYT, FOTO_KOVA } from "@/lib/foto";
+import { FOTO_EN_COK_BAYT, FOTO_KOVA, SALON_FOTO_EN_COK_BAYT, SALON_FOTO_KOVA } from "@/lib/foto";
 import { girisKimligi } from "@/lib/kullanici-adi";
 
 // Her action oturumu ve sahipliği kendisi doğrular (doğrudan POST ile çağrılabilir).
@@ -387,6 +395,92 @@ export async function berberFotoSil(_o: Durum, fd: FormData): Promise<Durum> {
   if (!berber) return hata("NOT_OWNER");
   const error = await fotoyuKaldir(db, berber);
   return error ? dbHatasi(error) : tamam();
+}
+
+// ------------------------------------------------------------------ salon fotoğrafları
+// Migration 30. Dosya tarayıcıda küçültülüp yeniden çizilir (EXIF gider); burada boyut ve imza
+// denetlenir. Sıra: dosyayı yükle → satırı ekle (8 sınırı DB'de) → hata olursa dosyayı sil.
+export async function salonFotoEkle(_o: Durum, fd: FormData): Promise<Durum> {
+  // Beyan: "yok" (fotoğrafta kimse yok) ya da "var" (kişi bilgilendirildi, onay verdi). Sürüme eklenir.
+  const kisi = yazi(fd, "kisi");
+  if (kisi !== "yok" && kisi !== "var") return hata("SALON_PHOTO_CONSENT");
+  const dosya = fd.get("foto");
+  if (!(dosya instanceof Blob) || dosya.size === 0 || dosya.size > SALON_FOTO_EN_COK_BAYT) return hata("PHOTO_INVALID");
+  const baytlar = new Uint8Array(await dosya.arrayBuffer());
+  const tur = fotoTuru(baytlar);
+  if (!tur) return hata("PHOTO_INVALID");
+
+  const { db, salon } = await sahipSalonu();
+  const { kullaniciId } = await panelOturumu();
+  const { data: son } = await db
+    .from("salon_photos")
+    .select("sort_order")
+    .eq("salon_id", salon.id)
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  const sira = Math.min(1000, (son?.[0]?.sort_order ?? -1) + 1);
+  const yol = `${salon.id}/${crypto.randomUUID().replaceAll("-", "")}.${tur}`;
+  const kova = db.storage.from(SALON_FOTO_KOVA);
+  const yukle = await kova.upload(yol, baytlar, {
+    contentType: tur === "webp" ? "image/webp" : "image/jpeg",
+    cacheControl: "300", // kaldırılan fotoğraf önbellekte en çok 5 dakika kalsın
+    upsert: false,
+  });
+  if (yukle.error) return hata("GENEL");
+  const { error } = await db.from("salon_photos").insert({
+    salon_id: salon.id,
+    path: yol,
+    sort_order: sira,
+    consent_version: `${SALON_FOTO_ONAY_SURUMU}:kisi-${kisi}`,
+    consent_by: kullaniciId,
+  });
+  if (error) {
+    await kova.remove([yol]); // yetim dosya kalmasın
+    return dbHatasi(error);
+  }
+  return tamam(metin.salonFoto.eklendi);
+}
+
+export async function salonFotoSil(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db, salon } = await sahipSalonu();
+  const id = kimlik(fd, "foto");
+  if (!id) return hata("INVALID_INPUT");
+  const { data, error } = await db
+    .from("salon_photos")
+    .delete()
+    .eq("id", id)
+    .eq("salon_id", salon.id)
+    .select("path");
+  if (error) return dbHatasi(error);
+  if (!data?.length) return hata("NOT_OWNER");
+  const r = await db.storage.from(SALON_FOTO_KOVA).remove([data[0].path]);
+  if (r.error) console.error("salon fotoğrafı silinemedi (yetim dosya):", id);
+  return tamam(metin.salonFoto.kaldirildi);
+}
+
+// Fotoğrafı bir öne/arkaya taşır: komşusuyla sıra değiştirir, sonra tüm sırayı 0..n-1 yazar.
+export async function salonFotoTasi(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db, salon } = await sahipSalonu();
+  const id = kimlik(fd, "foto");
+  const yon = yazi(fd, "yon");
+  if (!id || (yon !== "once" && yon !== "sonra")) return hata("INVALID_INPUT");
+  const { data, error } = await db
+    .from("salon_photos")
+    .select("id")
+    .eq("salon_id", salon.id)
+    .order("sort_order")
+    .order("created_at");
+  if (error) return dbHatasi(error);
+  const ids = data.map((x) => x.id as string);
+  const i = ids.indexOf(id);
+  const j = yon === "once" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ids.length) return hata("INVALID_INPUT");
+  [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+  for (const [sira, fid] of ids.entries()) {
+    const { error: e } = await db.from("salon_photos").update({ sort_order: sira }).eq("id", fid).eq("salon_id", salon.id);
+    if (e) return dbHatasi(e);
+  }
+  return tamam();
 }
 
 // ------------------------------------------------------------------ hizmetler

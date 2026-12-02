@@ -168,6 +168,7 @@ export async function salonGetir(
   fiyatlar: Fiyat[];
   cakismalar: Cakisma[];
   saatler: SalonSaati[];
+  fotolar: string[];
 } | null> {
   "use cache";
   cacheTag(SALON_ETIKETI);
@@ -182,7 +183,7 @@ export async function salonGetir(
   if (error) throw error;
   if (!salon) return null;
 
-  const [h, b, k, c, s] = await Promise.all([
+  const [h, b, k, c, s, g] = await Promise.all([
     db
       .from("services")
       .select("id, name, category_id")
@@ -200,7 +201,10 @@ export async function salonGetir(
     db.from("service_categories").select("id, name").order("sort"),
     db.from("service_conflicts").select("service_a, service_b").eq("salon_id", salon.id),
     db.rpc("salon_hours", { p_salon_id: salon.id }),
+    // Salon fotoğrafları (migration 30): RLS yalnız aktif salonunkileri gösterir.
+    db.from("salon_photos").select("path").eq("salon_id", salon.id).order("sort_order").order("id"),
   ]);
+  if (g.error) throw g.error;
   if (s.error) throw s.error;
   if (h.error) throw h.error;
   if (c.error) throw c.error;
@@ -225,6 +229,7 @@ export async function salonGetir(
     fiyatlar,
     cakismalar: c.data,
     saatler: (s.data ?? []) as SalonSaati[],
+    fotolar: g.data.map((x) => x.path),
   };
 }
 

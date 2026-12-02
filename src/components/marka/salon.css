@@ -512,6 +512,49 @@
   white-space: pre-line;
 }
 
+/* ---------- Salon fotoğrafları (migration 30) ----------
+   Mobil: yana kaydırılan şerit (vitrin gibi); geniş ekranda 3 sütun ızgara. */
+.mk-kok .mk-galeri {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0 -1.25rem;
+  padding: 0.25rem 1.25rem 0.5rem;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1.25rem;
+  scrollbar-width: none;
+}
+.mk-kok .mk-galeri::-webkit-scrollbar {
+  display: none;
+}
+.mk-kok .mk-galeri > li {
+  flex: none;
+  width: min(78vw, 20rem);
+  scroll-snap-align: start;
+}
+.mk-kok .mk-galeri img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+  background: color-mix(in oklab, currentColor 6%, transparent);
+}
+@media (min-width: 768px) {
+  .mk-kok .mk-galeri {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .mk-kok .mk-galeri > li {
+    width: auto;
+  }
+}
+
 /* ---------- Çalışma saatleri ---------- */
 .mk-kok .mk-saat-liste {
   margin: 0;
