@@ -42,3 +42,6 @@ next-env.d.ts
 
 # playwright mcp çıktıları
 .playwright-mcp/
+/dist/
+.vinext/
+.cloudflare/
