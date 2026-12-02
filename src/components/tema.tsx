@@ -3,9 +3,10 @@
 import { ThemeProvider, useTheme } from "next-themes";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import Link from "next/link";
+import { LogIn, Monitor, Moon, Sun } from "lucide-react";
 import { metin } from "@/lib/metinler";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // Seçim yalnız tarayıcının localStorage'ında durur; çerez yok.
@@ -46,8 +47,23 @@ export function TemaDugmesi({ className }: { className?: string }) {
 }
 
 // Panelin kendi üst çubuğu var; orada düğme başlıkta durur.
+// Ana sayfada yanında panel girişi bağlantısı (yönetici, salon sahibi, berber aynı sayfayı kullanır).
 export function SabitTemaDugmesi() {
   const yol = usePathname();
   if (yol.startsWith("/panel") && yol !== "/panel/giris") return null;
-  return <TemaDugmesi className={cn("fixed top-2 right-2 z-40 bg-background/80 backdrop-blur")} />;
+  return (
+    <div className="fixed top-2 right-2 z-40 flex items-center gap-1">
+      {yol === "/" && (
+        <Link
+          href="/panel/giris"
+          prefetch={false}
+          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "min-h-10 gap-1.5 bg-background/80 backdrop-blur")}
+        >
+          <LogIn aria-hidden className="size-4" />
+          {metin.anasayfa.altBilgi.girisKisa}
+        </Link>
+      )}
+      <TemaDugmesi className="bg-background/80 backdrop-blur" />
+    </div>
+  );
 }
