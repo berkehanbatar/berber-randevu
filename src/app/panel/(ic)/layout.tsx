@@ -51,6 +51,14 @@ async function Menu() {
 async function UyelikSeridi() {
   const { db, salon, rol } = await panelOturumu();
   if (!salon || rol !== "sahip") return null;
+  // Hazırlık modu (migration 29): üyelik henüz başlamadı, yalnız bu bilgi gösterilir.
+  if (salon.setup) {
+    return (
+      <p role="status" className="rounded-md border border-warning/40 p-3 text-sm">
+        {metin.panel.hazirlik}
+      </p>
+    );
+  }
   const u = await uyelikDurumu(db);
   if (!u || u.kalanGun > 7) return null;
   const { tarih } = gunEtiketi(u.bitis);

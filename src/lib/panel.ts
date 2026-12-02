@@ -11,7 +11,8 @@ import type { Cakisma } from "@/lib/cakisma";
 // Panel veri erişim katmanı. Her okuma/yazma önce panelOturumu() ile oturumu doğrular;
 // sorgular sahibin oturumuyla çalışır, yani RLS başka salonun verisini zaten döndürmez.
 
-export type PanelSalon = { id: string; slug: string; name: string; timezone: string; active: boolean };
+// setup: hazırlık modu (migration 29) — salon yayında değil ama sahibinin paneli açık (active=true döner).
+export type PanelSalon = { id: string; slug: string; name: string; timezone: string; active: boolean; setup: boolean };
 // sahip: salonun tamamını yönetir. berber: yalnız kendi takvimi, randevuları, saatleri ve izinleri.
 export type PanelRol = "sahip" | "berber";
 
@@ -37,7 +38,7 @@ export const panelOturumu = cache(async () => {
     // Sahibin açtığı geçici şifreyle giren berber, şifresini değiştirene kadar yalnız Hesabım
     // sayfasını kullanabilir. Bayrak app_metadata'da: kullanıcı kendisi değiştiremez.
     sifreDegismeli: data.user.app_metadata?.sifre_degismeli === true,
-    salon: s ? { id: s.id, slug: s.slug, name: s.name, timezone: s.timezone, active: s.active } : null,
+    salon: s ? { id: s.id, slug: s.slug, name: s.name, timezone: s.timezone, active: s.active, setup: s.setup === true } : null,
     rol: (s?.role === "barber" ? "berber" : "sahip") as PanelRol,
     berberId: s?.role === "barber" ? s.barber_id : null,
   };
