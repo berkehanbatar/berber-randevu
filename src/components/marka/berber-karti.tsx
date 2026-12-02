@@ -38,7 +38,6 @@ export function BerberKarti({
   unvan,
   yol,
   href,
-  etiket,
   eylem,
 }: {
   id: string;
@@ -46,7 +45,6 @@ export function BerberKarti({
   unvan?: string | null;
   yol: string | null | undefined;
   href?: string; // yoksa bağlantısız
-  etiket: string; // aria-label (ör. "Mert ile randevu al")
   eylem: string; // kart altı küçük yazı ("Randevu al")
 }) {
   const icerik = (
@@ -63,7 +61,7 @@ export function BerberKarti({
     </>
   );
   return href ? (
-    <Link data-berber-karti data-berber-id={id} href={href} aria-label={etiket} className="mk-berber">
+    <Link data-berber-karti data-berber-id={id} href={href} aria-label={[ad, unvan, eylem].filter(Boolean).join(" ")} className="mk-berber">
       {icerik}
     </Link>
   ) : (

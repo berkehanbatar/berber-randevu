@@ -130,7 +130,6 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
                   unvan={b.title}
                   yol={b.photo_path}
                   href={randevuVeren.has(b.id) ? `${randevuYolu}?berber=${b.id}` : undefined}
-                  etiket={metin.salon.berberleRandevu(b.name)}
                   eylem={metin.salon.randevuAl}
                 />
               </li>

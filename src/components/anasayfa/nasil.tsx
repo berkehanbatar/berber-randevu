@@ -13,7 +13,10 @@ export function Nasil() {
   return (
     <section data-bolum="nasil" className="as-nasil">
       <h2 tabIndex={-1} data-odak className="as-nasil-baslik">
-        <span data-nasil-baslik-ic>{n.baslik}</span>{" "}
+        {/* Harf animasyonu bölünen kopyayı ekran okuyucudan gizler (SplitText aria: "hidden");
+            okunan metin sr-only kopyadır. span/p üzerinde aria-label geçersiz (Lighthouse). */}
+        <span className="sr-only">{n.baslik}</span>
+        <span aria-hidden="true" data-nasil-baslik-ic>{n.baslik}</span>{" "}
         <em className="as-serif-yazi" data-nasil-serif>
           {n.baslikSerif}
         </em>
@@ -46,7 +49,8 @@ export function Nasil() {
                   <h3 data-adim-baslik className="as-adim-baslik">
                     {a.baslik}
                   </h3>
-                  <p data-adim-aciklama className="as-adim-aciklama">
+                  <p className="sr-only">{a.aciklama}</p>
+                  <p aria-hidden="true" data-adim-aciklama className="as-adim-aciklama">
                     {a.aciklama}
                   </p>
                 </div>

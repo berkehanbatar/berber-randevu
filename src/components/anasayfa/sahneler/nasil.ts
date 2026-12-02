@@ -22,7 +22,7 @@ export const nasil: Sahne = ({ gsap, SplitText }, kok, k) => {
     const baslik = bolum.querySelector<HTMLElement>("[data-nasil-baslik-ic]");
     const serif = bolum.querySelector<HTMLElement>("[data-nasil-serif]");
     if (baslik) {
-      const bol = SplitText.create(baslik, { type: "chars" });
+      const bol = SplitText.create(baslik, { type: "chars", aria: "hidden" }); // sr-only kopya: nasil.tsx
       const tl = gsap.timeline({ scrollTrigger: { trigger: bolum, start: "top 80%", once: true } });
       tl.fromTo(
         bol.chars,
@@ -36,7 +36,7 @@ export const nasil: Sahne = ({ gsap, SplitText }, kok, k) => {
       const b = a.querySelector<HTMLElement>("[data-adim-baslik]");
       const c = a.querySelector<HTMLElement>("[data-adim-aciklama]");
       const kelime = b ? SplitText.create(b, { type: "words", mask: "words" }).words : [];
-      const satir = c ? SplitText.create(c, { type: "lines", mask: "lines" }).lines : [];
+      const satir = c ? SplitText.create(c, { type: "lines", mask: "lines", aria: "hidden" }).lines : [];
       const yollar = hepsi<SVGElement>(a, `[data-adim-ikon] :is(${SEKIL})`);
       return { a, ogeler: [...kelime, ...satir], yollar };
     });

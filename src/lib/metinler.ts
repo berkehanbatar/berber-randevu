@@ -87,7 +87,6 @@ export const metin = {
     guven: ["Ücretsiz iptal", "Ödeme salonda, hizmetten sonra"],
     hizmetYok: "Salon henüz hizmet eklemedi.",
     berberYok: "Salon henüz berber eklemedi.",
-    berberleRandevu: (ad: string) => `${ad} ile randevu al`,
     berberlerSerif: "kimle olsun?",
     // Puan özeti (F7): yalnız en az 5 tekil puan varsa (salon_cards).
     puanSayisi: (n: number) => `${n} değerlendirme · son 12 ay`,
@@ -541,7 +540,7 @@ Berber: ${berber}`,
       baslik3: "al",
       alt: "Üyelik yok, uygulama yok.",
       rozetHalka: "RANDEVU AL • SAATİNİ SEÇ • ",
-      rozetEtiket: "Randevu almak için salonlara git",
+      rozetEtiket: "Randevu al, saatini seç: salonlara git", // görünen halka yazısıyla başlar (WCAG 2.5.3)
       h1Tam: "Berberini seç, saatini al",
     },
     serit: {

@@ -26,7 +26,9 @@ export function Dalis() {
         <path d={SARMAL.b} className="as-direk-serit-b" />
       </svg>
       <span className="as-dalis-golge" />
-      <p data-dalis-metin className="as-dalis-metin">
+      {/* Harf animasyonlu kopya gizli; okunan metin sr-only kopya (p üzerinde aria-label geçersiz). */}
+      <p className="sr-only">{metin.anasayfa.serit.ogeler.slice(0, 3).join(" · ")}</p>
+      <p aria-hidden="true" data-dalis-metin className="as-dalis-metin">
         {metin.anasayfa.serit.ogeler.slice(0, 3).join(" · ")}
       </p>
     </div>

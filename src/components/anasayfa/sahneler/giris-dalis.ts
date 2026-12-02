@@ -125,7 +125,7 @@ export const girisDalis: Sahne = ({ gsap, SplitText, girisBitti, ekle }, kok, k)
       const metin = dalis.querySelector<HTMLElement>("[data-dalis-metin]");
       if (metin) {
         gsap.set(metin, { scaleY: 1 / 0.16, opacity: 0 });
-        const bol = SplitText.create(metin, { type: "chars", mask: "chars" });
+        const bol = SplitText.create(metin, { type: "chars", mask: "chars", aria: "hidden" }); // sr-only kopya: dalis.tsx
         tl.set(metin, { opacity: 1 }, 0.84).fromTo(
           bol.chars,
           { yPercent: 100 },
