@@ -1,0 +1,66 @@
+name: vinext pilot (Linux)
+
+# Yayın YOK: vinext yapılandırması dalda commit'li (b113d8a); Vite build + workerd önizlemesinde sayfa testi.
+on:
+  push:
+    branches: [pilot/vinext]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  onizleme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash  # -eo pipefail: "| tail" derleme hatasını gizlemesin
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+      CI: "true"
+      npm_config_legacy_peer_deps: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Derleme
+        run: npx vite build 2>&1 | tail -n 80
+      - name: Boyut
+        run: du -sh dist/* || true
+      - name: Önizleme ortam değişkenleri
+        run: |
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY"
+            echo "TURNSTILE_SECRET_KEY=$TURNSTILE_SECRET_KEY"
+          } > .dev.vars
+          cp .dev.vars .env
+      - name: Önizleme sunucusu
+        run: |
+          nohup npx vite preview --port 4173 > preview.log 2>&1 &
+          for i in $(seq 1 90); do
+            curl -s -o /dev/null -m 2 http://localhost:4173/ && break
+            sleep 2
+          done
+      - name: Sayfa testi
+        run: |
+          hata=0
+          for yol in / /aydinlatma /demo-berber /demo-berber/randevu /panel/giris /panel /yok-boyle-salon; do
+            kod=$(curl -s -o sayfa.html -w '%{http_code} %{time_total}s' -m 60 "http://localhost:4173$yol" || echo "ZAMAN_ASIMI")
+            boyut=$(wc -c < sayfa.html)
+            echo "$yol -> $kod ${boyut}B"
+            [ "$yol" = "/" ] && head -c 1500 sayfa.html && echo
+            case "$kod" in 200*|404*|307*) ;; *) hata=1 ;; esac
+          done
+          exit $hata
+      - name: Önizleme günlüğü
+        if: always()
+        run: grep -v -E "^\s+at " preview.log | tail -n 120 || true

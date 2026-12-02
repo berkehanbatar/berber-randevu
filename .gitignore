@@ -51,3 +51,6 @@ research_notes/
 
 # yerel MCP sunucu ayarı (makineye özel yollar)
 .mcp.json
+/dist/
+.vinext/
+.cloudflare/
