@@ -1363,6 +1363,29 @@ html[data-acilis] .as-kok .as-giris-direk {
   margin: 0;
   color: var(--as-soluk);
 }
+/* Panel girişi ve aydınlatma: sade, küçük; dokunma alanı 44px */
+.as-kok .as-alt-sol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.as-kok .as-alt-baglantilar {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  font-size: 0.875rem;
+}
+.as-kok .as-alt-baglantilar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--as-soluk);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.as-kok .as-alt-baglantilar a:hover {
+  color: inherit;
+}
 .as-kok .as-basa-don {
   display: inline-flex;
   align-items: center;

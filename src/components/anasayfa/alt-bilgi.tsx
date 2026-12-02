@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Link from "next/link";
 import { metin } from "@/lib/metinler";
 import { Ayrac } from "./ayrac";
 import { BerberDiregi } from "./berber-diregi";
@@ -28,7 +29,13 @@ export function AltBilgi() {
       <Ayrac />
 
       <div className="as-alt-alt">
-        <p className="as-alt-not">{a.not}</p>
+        <div className="as-alt-sol">
+          <p className="as-alt-not">{a.not}</p>
+          <nav aria-label={a.giris} className="as-alt-baglantilar">
+            <Link href="/panel/giris" prefetch={false}>{a.giris}</Link>
+            <Link href="/aydinlatma">{a.aydinlatma}</Link>
+          </nav>
+        </div>
         <a href="#ust" data-basa-don data-imlec-alan className="as-basa-don">
           <KayanEtiket>{a.basaDon}</KayanEtiket>
           <span aria-hidden="true" className="as-basa-don-direk">
