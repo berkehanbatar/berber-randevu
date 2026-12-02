@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { KISA_OTURUM_CEREZI } from "@/lib/supabase/oturum-suresi";
 import { refresh, updateTag } from "next/cache";
 import { panelOturumu, panelSalonu, sahipSalonu } from "@/lib/panel";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
@@ -62,7 +64,12 @@ export async function girisYap(_o: Durum, fd: FormData): Promise<Durum> {
   if (e1) return { ok: false, mesaj: metin.hata.GENEL };
   if ((kalan as number) > 0) return { ok: false, mesaj: m.kilitli(Math.ceil((kalan as number) / 60)) };
 
-  const db = await oturumIstemcisi();
+  // "Oturumu açık tut" işaretsizse çerezler tarayıcı kapanınca silinir (lib/supabase/oturum-suresi.ts).
+  const kisa = fd.get("hatirla") !== "on";
+  const depo = await cookies();
+  if (kisa) depo.set(KISA_OTURUM_CEREZI, "1", { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production" });
+  else depo.delete(KISA_OTURUM_CEREZI);
+  const db = await oturumIstemcisi(kisa);
   const { error } = await db.auth.signInWithPassword({ email: eposta, password: sifre });
   // Yalnız yanlış kimlik bilgisi sayılır; Supabase/ağ hatası hesabı kilitlemesin.
   if (!error || error.code === "invalid_credentials") {
@@ -76,6 +83,7 @@ export async function girisYap(_o: Durum, fd: FormData): Promise<Durum> {
 export async function cikisYap() {
   const db = await oturumIstemcisi();
   await db.auth.signOut();
+  (await cookies()).delete(KISA_OTURUM_CEREZI);
   redirect("/panel/giris");
 }
 

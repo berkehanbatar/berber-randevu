@@ -35,6 +35,13 @@ export function GirisFormu({ siteKey }: { siteKey: string }) {
           {m.sifre}
           <input name="sifre" type="password" autoComplete="current-password" required className={girdiSinifi} />
         </label>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input name="hatirla" type="checkbox" defaultChecked className="size-4 accent-primary" />
+          <span>
+            {m.hatirla}
+            <span className="block text-xs text-muted-foreground">{m.hatirlaNot}</span>
+          </span>
+        </label>
         <Turnstile key={anahtar} siteKey={siteKey} onJeton={setJeton} />
         <Button type="submit" disabled={!jeton} bekliyor={bekliyor}>
           {m.gonder}

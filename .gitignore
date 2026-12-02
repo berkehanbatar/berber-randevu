@@ -54,3 +54,6 @@ research_notes/
 /dist/
 .vinext/
 .cloudflare/
+
+# Cloudflare yerel gizli değişkenleri (wrangler/vite preview)
+.dev.vars*
