@@ -42,3 +42,12 @@ next-env.d.ts
 
 # playwright mcp çıktıları
 .playwright-mcp/
+# Added by code-review-graph
+.code-review-graph/
+
+# yerel notlar/raporlar (repoya girmez)
+reports/
+research_notes/
+
+# yerel MCP sunucu ayarı (makineye özel yollar)
+.mcp.json
