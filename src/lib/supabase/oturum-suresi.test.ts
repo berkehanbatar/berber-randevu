@@ -4,8 +4,11 @@ import { oturumCerezSecenegi } from "./oturum-suresi";
 const kalici = { path: "/", sameSite: "lax" as const, httpOnly: false, maxAge: 400 * 86400 };
 
 describe("oturumu açık tut", () => {
-  it("işaretliyse seçenekler aynen kalır (kalıcı çerez)", () => {
-    expect(oturumCerezSecenegi("jeton", kalici, false)).toEqual(kalici);
+  it("işaretliyse çerez 7 gün yaşar (400 gün değil)", () => {
+    const s = oturumCerezSecenegi("jeton", { ...kalici, expires: new Date() }, false);
+    expect(s.maxAge).toBe(7 * 86400);
+    expect(s.expires).toBeUndefined();
+    expect(s.path).toBe("/");
   });
   it("işaretsizse maxAge/expires kalkar (tarayıcı oturumu çerezi)", () => {
     const s = oturumCerezSecenegi("jeton", { ...kalici, expires: new Date() }, true);
@@ -16,5 +19,6 @@ describe("oturumu açık tut", () => {
   it("silme (maxAge 0 ya da boş değer) bozulmaz", () => {
     expect(oturumCerezSecenegi("", { ...kalici, maxAge: 0 }, true).maxAge).toBe(0);
     expect(oturumCerezSecenegi("x", { ...kalici, maxAge: 0 }, true).maxAge).toBe(0);
+    expect(oturumCerezSecenegi("", { ...kalici, maxAge: 0 }, false).maxAge).toBe(0);
   });
 });

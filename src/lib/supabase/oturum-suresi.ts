@@ -1,15 +1,19 @@
-// "Oturumu açık tut" (giriş formu). İşaretliyse Supabase çerezleri kalıcıdır (@supabase/ssr
-// varsayılanı 400 gün; oturum proxy'de yenilenir). İşaretsizse çerezler tarayıcı oturumu
-// çerezine çevrilir: tarayıcı kapanınca giriş biter (ortak bilgisayar).
+// "Oturumu açık tut" (giriş formu). İşaretliyse Supabase çerezleri 7 gün yaşar (@supabase/ssr
+// varsayılanı 400 gün; panelde kişisel veri ve yönetici yetkisi olduğu için kısaltıldı).
+// Süre kayar: erişim jetonu 1 saatte bir yenilenir, proxy her yenilemede çerezi yeniden
+// 7 günle yazar; yani panele 7 gün hiç girilmezse çıkış yapılır (OWASP oturum yönetimi).
+// İşaretsizse çerezler tarayıcı oturumu çerezine çevrilir: tarayıcı kapanınca giriş biter.
 // Tercih bu zorunlu çerezde durur; proxy her yenilemede ona bakar.
 import type { CookieOptions } from "@supabase/ssr";
 
 export const KISA_OTURUM_CEREZI = "oturum_kisa";
+export const OTURUM_GUN = 7;
 
 export function oturumCerezSecenegi(value: string, options: CookieOptions | undefined, kisa: boolean): CookieOptions {
   const o = options ?? {};
   // Silme (boş değer / maxAge 0) olduğu gibi kalır, yoksa çıkışta çerez silinmez.
-  if (!kisa || value === "" || o.maxAge === 0) return o;
+  if (value === "" || o.maxAge === 0) return o;
+  if (!kisa) return { ...o, maxAge: OTURUM_GUN * 86400, expires: undefined };
   const geri = { ...o };
   delete geri.maxAge;
   delete geri.expires;
