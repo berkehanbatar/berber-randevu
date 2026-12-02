@@ -53,7 +53,7 @@ export const uyelikDurumu = cache(async (db: Db): Promise<Uyelik | null> => {
   const r = (data as { paid_until: string; lapsed: boolean; days_left: number }[] | null)?.[0];
   return r ? { bitis: r.paid_until, lapsed: r.lapsed, kalanGun: r.days_left } : null;
 });
-export const UYELIK_EK_SURE_GUN = 7;
+export const UYELIK_EK_SURE_GUN = 3; // migration 28 membership_sweep ile aynı olmalı
 export const AY_SECENEKLERI = [1, 3, 6, 12] as const; // yönetici ödeme formu
 
 // Yönetici mi? Yetkiyi asıl admin_* RPC'leri (is_admin) uygular; bu yalnız yönlendirme içindir.

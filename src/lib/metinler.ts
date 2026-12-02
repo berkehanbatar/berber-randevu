@@ -454,7 +454,7 @@ Berber: ${berber}`,
     menu: "Yönetim",
     baslik: "Salon üyelikleri",
     aciklama:
-      "Ödemeyi aldığında burada kaydet. Süre bitiş tarihinden uzar; kapanmış salonda bugünden başlar ve salon yeniden açılır. Bitişten sonra 7 gün ek süre var, sonra salon gece 00:05'te kapanır.",
+      "Ödemeyi aldığında burada kaydet. Süre bitiş tarihinden uzar; kapanmış salonda bugünden başlar ve salon yeniden açılır. Bitişten sonra 3 gün ek süre var, sonra salon gece 00:05'te kapanır.",
     salonYok: "Henüz salon yok.",
     bitis: "Bitiş",
     sonOdeme: "Son ödeme",

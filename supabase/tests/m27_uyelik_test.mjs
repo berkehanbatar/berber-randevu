@@ -64,10 +64,10 @@ try {
   kontrol("B sahibi kendi (test-salon-b) tarihini görür", pmB.data?.[0]?.paid_until === bSalon.paid_until, JSON.stringify(pmB));
 
   // Ek süre bitti -> kapanış
-  await salonAyarla({ active: true, lapsed: false, paid_until: gun(-8) });
+  await salonAyarla({ active: true, lapsed: false, paid_until: gun(-4) });
   await servis.rpc("membership_sweep");
   let s = await salonOku();
-  kontrol("paid_until+7 geçti: salon kapandı (active=false, lapsed=true)", !s.active && s.lapsed, JSON.stringify(s));
+  kontrol("paid_until+3 geçti (m28): salon kapandı (active=false, lapsed=true)", !s.active && s.lapsed, JSON.stringify(s));
   const d = (await servis.from("salons").select("active, lapsed").eq("id", demo.id).single()).data;
   kontrol("demo salon etkilenmedi", d.active && !d.lapsed);
   kontrol("kapalı salon herkese açık listede yok", !((await anon.from("salons").select("id").eq("id", bSalon.id)).data ?? []).length);
@@ -75,10 +75,10 @@ try {
   kontrol("başka sahip o listeyi göremez (boş)", ((await sahipA.rpc("panel_lapsed_upcoming")).data ?? []).length === 0);
 
   // Ek süre içindeki salon kapanmaz
-  await salonAyarla({ active: true, lapsed: false, paid_until: gun(-7) });
+  await salonAyarla({ active: true, lapsed: false, paid_until: gun(-3) });
   await servis.rpc("membership_sweep");
   s = await salonOku();
-  kontrol("7. ek süre gününde salon açık", s.active && !s.lapsed, JSON.stringify(s));
+  kontrol("3. (son) ek süre gününde salon açık", s.active && !s.lapsed, JSON.stringify(s));
 
   // Kapalı salona ödeme: bugünden başlar, yeniden açılır
   await salonAyarla({ active: false, lapsed: true, paid_until: gun(-20) });
