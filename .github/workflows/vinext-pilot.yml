@@ -20,7 +20,6 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
       CI: "true"
-      npm_config_legacy_peer_deps: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,8 +29,12 @@ jobs:
       - run: npm ci
       - name: Uyumluluk raporu
         run: npx -y vinext check || true
+      - name: vinext kurulumu
+        run: npm install -D vinext vite @vitejs/plugin-react --legacy-peer-deps
       - name: vinext init (Cloudflare, önbelleksiz pilot)
-        run: npx -y vinext init --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --skip-check
+        env:
+          npm_config_legacy_peer_deps: "true"
+        run: npx vinext init --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --skip-check
       - name: Değişen dosyalar
         run: git status --short && cat vite.config.ts && (cat cloudflare.config.ts || true)
       - name: Derleme
