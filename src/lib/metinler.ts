@@ -46,6 +46,11 @@ export const metin = {
     anaSayfa: "Ana sayfa",
     aydinlatmaLink: "KVKK Aydınlatma Metni",
   },
+  bulunamadi: {
+    baslik: "Sayfa bulunamadı",
+    aciklama: "Aradığın sayfa ya da salon yok. Adres yanlış yazılmış ya da salon artık listelenmiyor olabilir.",
+    salonlara: "Salonlara dön",
+  },
   tema: {
     system: "Tema: sistem",
     light: "Tema: açık",
