@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { metin } from "@/lib/metinler";
-import { panelOturumu } from "@/lib/panel";
+import { panelOturumu, uyelikDurumu, UYELIK_EK_SURE_GUN } from "@/lib/panel";
+import { gunEtiketi } from "@/lib/zaman";
 import { cikisYap } from "../actions";
 import { Button } from "@/components/ui/button";
 import { TemaDugmesi } from "@/components/tema";
@@ -35,6 +36,29 @@ async function Menu() {
   return <MenuBaglantilari baglantilar={baglantilar} />;
 }
 
+// Aylık üyelik (migration 27): bitişe 7 gün kala ve ek sürede yalnız sahibe uyarı.
+async function UyelikSeridi() {
+  const { db, salon, rol } = await panelOturumu();
+  if (!salon || rol !== "sahip") return null;
+  const u = await uyelikDurumu(db);
+  if (!u || u.kalanGun > 7) return null;
+  const { tarih } = gunEtiketi(u.bitis);
+  const m = metin.panel.uyelik;
+  const ekSurede = u.kalanGun < 0;
+  return (
+    <p
+      role={ekSurede ? "alert" : "status"}
+      className={
+        ekSurede
+          ? "rounded-md border border-destructive/40 p-3 text-sm text-destructive"
+          : "rounded-md border border-warning/40 p-3 text-sm"
+      }
+    >
+      {ekSurede ? m.ekSure(tarih, Math.max(1, UYELIK_EK_SURE_GUN + 1 + u.kalanGun)) : m.bitiyor(tarih, u.kalanGun)}
+    </p>
+  );
+}
+
 export default function PanelDuzeni({ children }: LayoutProps<"/panel">) {
   return (
     <div className="flex flex-1 flex-col">
@@ -60,6 +84,9 @@ export default function PanelDuzeni({ children }: LayoutProps<"/panel">) {
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4">
+        <Suspense>
+          <UyelikSeridi />
+        </Suspense>
         {children}
       </main>
     </div>

@@ -27,6 +27,8 @@ export const panelOturumu = cache(async () => {
   // Pasif salonun sahibi/berberi ya da pasif berber (migration 26): panel hiç açılmaz, hiçbir
   // sayfa ve action çalışmaz (service role kullanan action'lar dahil). Veritabanı da reddeder
   // (owns_salon / is_my_barber aktiflik ister). Hesap silinmez; salon açılınca giriş yeniden çalışır.
+  // Üyeliği dolup kapanan salonun sahibi (migration 27) yalnız yaklaşan randevularını görür.
+  if (s && !s.active && s.role === "owner" && (await uyelikDurumu(db))?.lapsed) redirect("/panel/uyelik");
   if (s && !s.active) redirect(s.role === "barber" ? "/panel/giris?salon=pasif-berber" : "/panel/giris?salon=pasif");
   return {
     db,
@@ -41,10 +43,38 @@ export const panelOturumu = cache(async () => {
   };
 });
 
+type Db = Awaited<ReturnType<typeof oturumIstemcisi>>;
+
+// Aylık üyelik (migration 27): oturumdakinin salonu. kalanGun < 0 ise ek süredeki gün sayısı -kalanGun.
+export type Uyelik = { bitis: string; lapsed: boolean; kalanGun: number };
+export const uyelikDurumu = cache(async (db: Db): Promise<Uyelik | null> => {
+  const { data, error } = await db.rpc("panel_membership");
+  if (error) throw new Error("panel_membership: " + error.message);
+  const r = (data as { paid_until: string; lapsed: boolean; days_left: number }[] | null)?.[0];
+  return r ? { bitis: r.paid_until, lapsed: r.lapsed, kalanGun: r.days_left } : null;
+});
+export const UYELIK_EK_SURE_GUN = 7;
+export const AY_SECENEKLERI = [1, 3, 6, 12] as const; // yönetici ödeme formu
+
+// Yönetici mi? Yetkiyi asıl admin_* RPC'leri (is_admin) uygular; bu yalnız yönlendirme içindir.
+export const yoneticiMi = cache(async (db: Db): Promise<boolean> => {
+  const { data, error } = await db.rpc("is_admin");
+  if (error) throw new Error("is_admin: " + error.message);
+  return data === true;
+});
+
+// Yalnız yönetici sayfası ve action'ları. Salon sahibi/berber /panel'e döner.
+export async function yoneticiOturumu() {
+  const o = await panelOturumu();
+  if (!(await yoneticiMi(o.db))) redirect("/panel");
+  return { db: o.db };
+}
+
 // Salonu olmayan hesap paneli kullanamaz.
 export async function panelSalonu() {
   const o = await panelOturumu();
-  if (!o.salon) redirect("/panel/giris?salon=yok");
+  // Salonu olmayan yönetici hesabı yönetim sayfasına gider (migration 27).
+  if (!o.salon) redirect((await yoneticiMi(o.db)) ? "/panel/yonetim" : "/panel/giris?salon=yok");
   if (o.sifreDegismeli) redirect("/panel/hesap");
   return { db: o.db, salon: o.salon, rol: o.rol, berberId: o.berberId };
 }

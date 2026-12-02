@@ -1,0 +1,139 @@
+import { Suspense } from "react";
+import { metin } from "@/lib/metinler";
+import { AY_SECENEKLERI, UYELIK_EK_SURE_GUN, yoneticiOturumu } from "@/lib/panel";
+import { fiyatEtiketi, gunEtiketi, tamTarih } from "@/lib/zaman";
+import { girdiSinifi } from "@/lib/stiller";
+import { cn } from "@/lib/utils";
+import { PanelForm } from "../../panel-form";
+import { OnayPenceresi } from "../../onay-penceresi";
+import { odemeKaydet } from "./actions";
+
+// Yalnız yönetici (profiles.role = 'admin'): salon üyelikleri ve elle ödeme kaydı (migration 27).
+type Salon = {
+  id: string; name: string; slug: string; city: string; active: boolean; lapsed: boolean;
+  paid_until: string; last_payment_at: string | null;
+};
+type Odeme = { id: string; months: number; amount: number | null; note: string | null; period_from: string; period_to: string; created_at: string };
+
+const TZ = "Europe/Istanbul";
+const bugun = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
+const gunFarki = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86_400_000);
+const tarih = (gun: string) => {
+  const { tarih } = gunEtiketi(gun);
+  return `${tarih} ${gun.slice(0, 4)}`;
+};
+
+function durum(s: Salon): { ad: string; sinif: string } {
+  const d = metin.yonetim.durum;
+  if (s.lapsed) return { ad: d.kapandi, sinif: "text-destructive" };
+  if (!s.active) return { ad: d.pasif, sinif: "text-muted-foreground" };
+  if (gunFarki(s.paid_until, bugun()) < 0) return { ad: d.ekSure, sinif: "text-warning" };
+  return { ad: d.acik, sinif: "text-success" };
+}
+
+async function Gecmis({ db, salonId }: { db: Awaited<ReturnType<typeof yoneticiOturumu>>["db"]; salonId: string }) {
+  const m = metin.yonetim;
+  const { data, error } = await db.rpc("admin_payments", { p_salon_id: salonId });
+  if (error) throw new Error("admin_payments: " + error.message);
+  const satirlar = (data ?? []) as Odeme[];
+  if (!satirlar.length) return <p className="text-sm text-muted-foreground">{m.gecmisYok}</p>;
+  return (
+    <ul className="flex flex-col gap-1 text-sm">
+      {satirlar.map((o) => (
+        <li key={o.id} className="flex flex-wrap gap-x-2">
+          <span>{tamTarih(o.created_at, TZ)}</span>
+          <span>· {m.ayEtiketi(o.months)}</span>
+          {o.amount !== null && <span>· {fiyatEtiketi(Number(o.amount))}</span>}
+          <span className="text-muted-foreground">· {tarih(o.period_to)}</span>
+          {o.note && <span className="text-muted-foreground">· {o.note}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function Liste() {
+  const { db } = await yoneticiOturumu();
+  const m = metin.yonetim;
+  const { data, error } = await db.rpc("admin_salons");
+  if (error) throw new Error("admin_salons: " + error.message);
+  const salonlar = (data ?? []) as Salon[];
+  if (!salonlar.length) return <p className="text-sm text-muted-foreground">{m.salonYok}</p>;
+  return (
+    <ul className="flex flex-col gap-4">
+      {salonlar.map((s) => {
+        const d = durum(s);
+        const kalan = gunFarki(s.paid_until, bugun());
+        return (
+          <li key={s.id} className="flex flex-col gap-3 rounded-md border bg-card p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate font-semibold">{s.name}</span>
+                <span className="text-sm text-muted-foreground">{s.city} · /{s.slug}</span>
+              </div>
+              <div className="flex flex-col items-end text-sm">
+                <span className={cn("font-medium", d.sinif)}>{d.ad}</span>
+                <span>
+                  {m.bitis}: {tarih(s.paid_until)}
+                  {!s.lapsed && kalan < 0 && kalan >= -UYELIK_EK_SURE_GUN && ` (+${UYELIK_EK_SURE_GUN + 1 + kalan})`}
+                </span>
+              </div>
+            </div>
+            <PanelForm action={odemeKaydet} sifirla className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="salon_id" value={s.id} />
+              <label className="flex flex-col gap-1 text-sm">
+                {m.ay}
+                <select name="ay" defaultValue="1" className={girdiSinifi}>
+                  {AY_SECENEKLERI.map((n) => (
+                    <option key={n} value={n}>
+                      {m.ayEtiketi(n)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex w-36 flex-col gap-1 text-sm">
+                {m.tutar}
+                <input name="tutar" inputMode="decimal" autoComplete="off" className={girdiSinifi} />
+              </label>
+              <label className="flex min-w-0 flex-1 basis-40 flex-col gap-1 text-sm">
+                {m.not}
+                <input name="not" maxLength={200} autoComplete="off" className={girdiSinifi} />
+              </label>
+              <OnayPenceresi
+                etiket={m.kaydet}
+                varyant="default"
+                boyut="default"
+                baslik={m.kaydet}
+                metni={m.onay(s.name)}
+                onayEtiketi={m.kaydet}
+              />
+            </PanelForm>
+            <details className="text-sm">
+              <summary className="cursor-pointer select-none text-muted-foreground">{m.gecmis}</summary>
+              <div className="pt-2">
+                <Suspense fallback={null}>
+                  <Gecmis db={db} salonId={s.id} />
+                </Suspense>
+              </div>
+            </details>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export default function YonetimSayfasi() {
+  const m = metin.yonetim;
+  return (
+    <>
+      <header className="flex flex-col gap-1">
+        <h1>{m.baslik}</h1>
+        <p className="text-sm text-muted-foreground">{m.aciklama}</p>
+      </header>
+      <Suspense fallback={null}>
+        <Liste />
+      </Suspense>
+    </>
+  );
+}

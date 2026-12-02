@@ -205,6 +205,20 @@ Berber: ${berber}`,
     // Pasif salonun sahibi / pasif salonun ya da pasif kaydın berberi (migration 26)
     salonPasif: "Salonun şu an pasif. Bilgi için yöneticiye yaz.",
     berberPasif: "Panel hesabın şu an kapalı: salon ya da berber kaydın pasif. Bilgi için salon sahibine yaz.",
+    // Aylık üyelik (migration 27). Fiyat panelde gösterilmez (Berke).
+    uyelik: {
+      bitiyor: (tarih: string, gun: number) =>
+        gun === 0 ? `Üyeliğin bugün (${tarih}) bitiyor. Yenilemek için yöneticiye yaz.`
+        : `Üyeliğin ${tarih} tarihinde bitiyor (${gun} gün kaldı). Yenilemek için yöneticiye yaz.`,
+      ekSure: (tarih: string, gun: number) =>
+        `Üyeliğin ${tarih} tarihinde bitti. ${gun} gün içinde yenilenmezse salonun kapanır: listede görünmez, yeni randevu alınamaz.`,
+      kapaliBaslik: "Üyeliğin sona erdi",
+      kapaliAciklama:
+        "Salonun listede görünmüyor ve yeni randevu alınamıyor. Üyelik yenilenince panel ve salon sayfan aynen geri gelir. Yenilemek için yöneticiye yaz.",
+      yaklasanBaslik: "Yaklaşan randevular",
+      yaklasanAciklama: "Daha önce alınmış randevular geçerli. Müşterilerini karşılayabilmen için burada listelenir; bu bilgiler yalnız bu randevular için kullanılabilir.",
+      yaklasanYok: "Yaklaşan randevu yok.",
+    },
     menu: { takvim: "Takvim", berberler: "Berberler", hizmetler: "Hizmetler", saatler: "Saatler", salon: "Salon" },
     // Sayfa başlıkları (menüde kısa ad görünür)
     sayfa: { saatler: "Çalışma saatleri", salon: "Salon bilgileri" },
@@ -434,6 +448,26 @@ Berber: ${berber}`,
       berberYok: "Önce bir berber ekle.",
     },
     gunler: ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"],
+  },
+  // Yalnız yönetici (Berke): salon üyelikleri, elle ödeme kaydı (migration 27).
+  yonetim: {
+    menu: "Yönetim",
+    baslik: "Salon üyelikleri",
+    aciklama:
+      "Ödemeyi aldığında burada kaydet. Süre bitiş tarihinden uzar; kapanmış salonda bugünden başlar ve salon yeniden açılır. Bitişten sonra 7 gün ek süre var, sonra salon gece 00:05'te kapanır.",
+    salonYok: "Henüz salon yok.",
+    bitis: "Bitiş",
+    sonOdeme: "Son ödeme",
+    durum: { acik: "Açık", ekSure: "Ek sürede", kapandi: "Üyelik doldu, kapalı", pasif: "Elle pasif" },
+    ay: "Süre",
+    ayEtiketi: (n: number) => `${n} ay`,
+    tutar: "Tutar (₺, isteğe bağlı)",
+    not: "Not (isteğe bağlı; ör. EFT referansı. Kişi adı, telefon yazma)",
+    kaydet: "Ödemeyi kaydet",
+    onay: (salon: string) => `${salon} için ödeme kaydedilsin mi? Seçtiğin süre üyeliğe eklenir.`,
+    kaydedildi: (tarih: string) => `Kaydedildi. Yeni bitiş: ${tarih}.`,
+    gecmis: "Ödeme geçmişi",
+    gecmisYok: "Kayıt yok.",
   },
   hata: {
     NOT_OWNER: "Bu işlemi yapma yetkin yok.",
