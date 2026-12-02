@@ -1,0 +1,61 @@
+name: OpenNext pilot (Linux)
+
+# Yayın YOK: yalnız Linux'ta OpenNext derlemesi + yerel workerd önizlemesinde sayfa testi.
+on:
+  push:
+    branches: [pilot/cloudflare]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  onizleme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      # Cloudflare'in her zaman geçen herkese açık test anahtarı
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: OpenNext derlemesi
+        run: npx opennextjs-cloudflare build
+      - name: Worker boyutu (gzip)
+        run: |
+          ls -la .open-next/worker.js
+          du -sh .open-next/server-functions .open-next/assets || true
+      - name: Önizleme ortam değişkenleri
+        run: |
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY"
+            echo "TURNSTILE_SECRET_KEY=$TURNSTILE_SECRET_KEY"
+          } > .dev.vars
+      - name: Önizleme sunucusu
+        run: |
+          nohup npx opennextjs-cloudflare preview --port 8787 > preview.log 2>&1 &
+          for i in $(seq 1 90); do
+            curl -s -o /dev/null -m 2 http://localhost:8787/ && break
+            sleep 2
+          done
+      - name: Sayfa testi
+        run: |
+          hata=0
+          for yol in / /aydinlatma /demo-berber /demo-berber/randevu /panel/giris /yok-boyle-salon; do
+            kod=$(curl -s -o sayfa.html -w '%{http_code} %{time_total}s' -m 60 "http://localhost:8787$yol" || echo "ZAMAN_ASIMI")
+            echo "$yol -> $kod"
+            case "$kod" in 200*|404*) ;; *) hata=1 ;; esac
+          done
+          exit $hata
+      - name: Önizleme günlüğü
+        if: always()
+        run: tail -n 150 preview.log || true
