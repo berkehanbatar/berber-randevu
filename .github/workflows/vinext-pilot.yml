@@ -1,6 +1,6 @@
 name: vinext pilot (Linux)
 
-# Yayın YOK: vinext init CI'da yapılır, Vite build + workerd önizlemesinde sayfa testi.
+# Yayın YOK: vinext yapılandırması dalda commit'li (b113d8a); Vite build + workerd önizlemesinde sayfa testi.
 on:
   push:
     branches: [pilot/vinext]
@@ -13,6 +13,9 @@ jobs:
   onizleme:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash  # -eo pipefail: "| tail" derleme hatasını gizlemesin
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
@@ -20,6 +23,7 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
       CI: "true"
+      npm_config_legacy_peer_deps: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,16 +31,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Uyumluluk raporu
-        run: npx -y vinext check || true
-      - name: vinext kurulumu
-        run: npm install -D vinext vite @vitejs/plugin-react --legacy-peer-deps
-      - name: vinext init (Cloudflare, önbelleksiz pilot)
-        env:
-          npm_config_legacy_peer_deps: "true"
-        run: npx vinext init --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --skip-check
-      - name: Değişen dosyalar
-        run: git status --short && cat vite.config.ts && (cat cloudflare.config.ts || true)
       - name: Derleme
         run: npx vite build 2>&1 | tail -n 80
       - name: Boyut
