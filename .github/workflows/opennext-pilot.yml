@@ -39,10 +39,11 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL"
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY"
             echo "TURNSTILE_SECRET_KEY=$TURNSTILE_SECRET_KEY"
+            echo "OPEN_NEXT_DEBUG=true"
           } > .dev.vars
       - name: Önizleme sunucusu
         run: |
-          nohup npx opennextjs-cloudflare preview --port 8787 > preview.log 2>&1 &
+          nohup npx opennextjs-cloudflare preview --port 8787 --log-level debug > preview.log 2>&1 &
           for i in $(seq 1 90); do
             curl -s -o /dev/null -m 2 http://localhost:8787/ && break
             sleep 2
@@ -53,9 +54,10 @@ jobs:
           for yol in / /aydinlatma /demo-berber /demo-berber/randevu /panel/giris /yok-boyle-salon; do
             kod=$(curl -s -o sayfa.html -w '%{http_code} %{time_total}s' -m 60 "http://localhost:8787$yol" || echo "ZAMAN_ASIMI")
             echo "$yol -> $kod"
+            [ "$yol" = "/" ] && head -c 3000 sayfa.html && echo
             case "$kod" in 200*|404*) ;; *) hata=1 ;; esac
           done
           exit $hata
       - name: Önizleme günlüğü
         if: always()
-        run: tail -n 150 preview.log || true
+        run: grep -v -E "^\s+at |\[wrangler:debug\]|miniflare" preview.log | tail -n 200 || true
