@@ -17,6 +17,7 @@ import { SalonLamba } from "./salon-lamba";
 import { SalonPuani } from "./salon-puani";
 import { SalonSaatleri } from "./salon-saatleri";
 import { TekrarAl } from "./tekrar-al";
+import { IlkBosEtiket, IlkBosSaglayici } from "./ilk-bos-saat";
 import { YapiskanCagri } from "./yapiskan-cagri";
 import { whatsappAdresi, whatsappNumarasi } from "@/lib/paylasim";
 import { haritaLinkiGecerli } from "@/lib/harita-linki";
@@ -121,6 +122,7 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
             {metin.salon.berberler} <span className="mk-serif">{metin.salon.berberlerSerif}</span>
           </h2>
           {berberler.length === 0 && <p className="mk-soluk">{metin.salon.berberYok}</p>}
+          <IlkBosSaglayici slug={salon.slug} tz={salon.timezone}>
           <ul className="mk-vitrin">
             {berberler.map((b) => (
               <li key={b.id}>
@@ -132,10 +134,12 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
                   yol={b.photo_path}
                   href={randevuVeren.has(b.id) ? `${randevuYolu}?berber=${b.id}` : undefined}
                   eylem={metin.salon.randevuAl}
+                  ek={randevuVeren.has(b.id) ? <IlkBosEtiket id={b.id} /> : undefined}
                 />
               </li>
             ))}
           </ul>
+          </IlkBosSaglayici>
         </section>
 
         <section data-bolum="hizmetler" className="mk-hizmetler">

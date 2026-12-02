@@ -93,6 +93,10 @@ export const metin = {
     hizmetYok: "Salon henüz hizmet eklemedi.",
     berberYok: "Salon henüz berber eklemedi.",
     berberlerSerif: "kimle olsun?",
+    // Berber kartında ilk boş saat (bugün + 2 gün içinde; yoksa satır boş kalır)
+    ilkBos: (gun: string, saat: string) => `İlk boş: ${gun} ${saat}`,
+    ilkBosBugun: "bugün",
+    ilkBosYarin: "yarın",
     // Puan özeti (F7): yalnız en az 5 tekil puan varsa (salon_cards).
     puanSayisi: (n: number) => `${n} değerlendirme · son 12 ay`,
     puanEtiket: (ort: number, n: number) =>

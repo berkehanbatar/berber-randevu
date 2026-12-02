@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ViewTransition } from "react";
+import { ViewTransition, type ReactNode } from "react";
 import { BerberAvatar } from "@/components/berber-avatar";
 import { OkIkonu } from "./ikonlar";
 import "./salon.css";
@@ -39,6 +39,7 @@ export function BerberKarti({
   yol,
   href,
   eylem,
+  ek,
 }: {
   id: string;
   ad: string;
@@ -46,12 +47,14 @@ export function BerberKarti({
   yol: string | null | undefined;
   href?: string; // yoksa bağlantısız
   eylem: string; // kart altı küçük yazı ("Randevu al")
+  ek?: ReactNode; // ad/unvan altında ek satır (salon sayfası: ilk boş saat)
 }) {
   const icerik = (
     <>
       <HalkaliAvatar ad={ad} yol={yol} boyut={104} id={id} />
       <span className="mk-berber-ad">{ad}</span>
       {unvan && <span className="mk-berber-unvan mk-serif">{unvan}</span>}
+      {ek}
       {href && (
         <span aria-hidden="true" className="mk-berber-eylem">
           {eylem}

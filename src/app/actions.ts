@@ -5,7 +5,8 @@ import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { turnstileDogrula } from "@/lib/turnstile";
 import { ONAY_SURUMU, AYDINLATMA_SURUMU, metin } from "@/lib/metinler";
 import { EN_COK_HIZMET } from "@/lib/fiyat";
-import { randevuDetayGetir, PUAN_ETIKETI } from "@/lib/veri";
+import { randevuDetayGetir, salonGetir, PUAN_ETIKETI } from "@/lib/veri";
+import { gunAnahtari, gunEkle } from "@/lib/zaman";
 
 // Bu fonksiyonlar doğrudan POST ile de çağrılabilir: her girdi burada doğrulanır.
 
@@ -51,6 +52,48 @@ export async function bosSaatler(
   if (error) return { ok: false, hata: error.message === "SERVICE_CONFLICT" ? "SERVICE_CONFLICT" : "GENEL" };
   const saatler = (data as { starts_at: string; available: boolean }[]).map((r) => ({ an: r.starts_at, bos: r.available }));
   saatler.sort((a, b) => Date.parse(a.an) - Date.parse(b.an));
+  return { ok: true, saatler };
+}
+
+// Salon sayfasındaki berber kartları için her berberin ilk boş saati (bugün + 2 gün).
+// Girdi yalnız slug: berber ve hizmet sunucuda salon verisinden seçilir (istemci RPC sayısını
+// büyütemez). En çok ILK_BOS_BERBER berber × ILK_BOS_GUN gün slot_grid çağrısı.
+const ILK_BOS_GUN = 3;
+const ILK_BOS_BERBER = 8;
+const SLUG = /^[a-z0-9-]{1,80}$/;
+
+export async function ilkBosSaatler(slug: string): Promise<Sonuc<{ saatler: Record<string, string> }>> {
+  if (typeof slug !== "string" || !SLUG.test(slug)) return { ok: false, hata: "GENEL" };
+  const veri = await salonGetir(slug);
+  if (!veri) return { ok: false, hata: "GENEL" };
+  // Berber başına fiyat girdiği ilk hizmet (randevu hep 30 dk; hangi hizmet olduğu fark etmez).
+  const hizmetOf = new Map<string, string>();
+  for (const f of veri.fiyatlar) if (!hizmetOf.has(f.barber_id)) hizmetOf.set(f.barber_id, f.service_id);
+  let kalan = veri.berberler.filter((b) => hizmetOf.has(b.id)).slice(0, ILK_BOS_BERBER).map((b) => b.id);
+  const tz = veri.salon.timezone;
+  const bugun = gunAnahtari(new Date(), tz);
+  const gunSayisi = Math.min(ILK_BOS_GUN, veri.salon.booking_horizon_days + 1);
+  const saatler: Record<string, string> = {};
+  for (let i = 0; i < gunSayisi && kalan.length > 0; i++) {
+    const gun = gunEkle(bugun, i);
+    const sonuc = await Promise.all(
+      kalan.map(async (id) => {
+        const { data, error } = await anonIstemci().rpc("slot_grid", {
+          p_service_ids: [hizmetOf.get(id)],
+          p_date: gun,
+          p_barber_id: id,
+        });
+        if (error || !data) return null;
+        const bos = (data as { starts_at: string; available: boolean }[])
+          .filter((r) => r.available)
+          .map((r) => r.starts_at)
+          .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+        return bos ? ([id, bos] as const) : null;
+      }),
+    );
+    for (const s of sonuc) if (s) saatler[s[0]] = s[1];
+    kalan = kalan.filter((id) => !(id in saatler));
+  }
   return { ok: true, saatler };
 }
 

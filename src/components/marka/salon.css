@@ -610,3 +610,11 @@
     display: none;
   }
 }
+/* İlk boş saat satırı: yer baştan ayrılır, veri gelince kart boyu oynamaz (CLS 0). */
+.mk-kok .mk-berber-ilkbos {
+  display: block;
+  min-height: 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--mk-pirinc);
+}
