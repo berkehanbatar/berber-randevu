@@ -1,9 +1,9 @@
-name: vinext pilot (Linux)
+name: vinext derleme + önizleme (Linux)
 
-# Yayın YOK: vinext yapılandırması dalda commit'li (b113d8a); Vite build + workerd önizlemesinde sayfa testi.
+# Yayın YOK: Vite build + workerd önizlemesinde sayfa testi.
 on:
   push:
-    branches: [pilot/vinext]
+    branches: [main, pilot/vinext]
   workflow_dispatch:
 
 permissions:
