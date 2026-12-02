@@ -16,6 +16,14 @@ describe("oturumu açık tut", () => {
     expect(s.expires).toBeUndefined();
     expect(s.path).toBe("/");
   });
+  it("oturum çerezi betiğe kapalı ve başka siteye gitmez (httpOnly, lax)", () => {
+    for (const kisa of [true, false]) {
+      const s = oturumCerezSecenegi("jeton", { ...kalici, sameSite: "none" }, kisa);
+      expect(s.httpOnly).toBe(true);
+      expect(s.sameSite).toBe("lax");
+    }
+    expect(oturumCerezSecenegi("", { ...kalici, maxAge: 0 }, false).httpOnly).toBe(true);
+  });
   it("silme (maxAge 0 ya da boş değer) bozulmaz", () => {
     expect(oturumCerezSecenegi("", { ...kalici, maxAge: 0 }, true).maxAge).toBe(0);
     expect(oturumCerezSecenegi("x", { ...kalici, maxAge: 0 }, true).maxAge).toBe(0);
