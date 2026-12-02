@@ -15,7 +15,6 @@ import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler
 import { EN_COK_HIZMET } from "@/lib/fiyat";
 import { varsayilanCakisanlar } from "@/lib/cakisma";
 import { FOTO_EN_COK_BAYT, FOTO_KOVA } from "@/lib/foto";
-import { turnstileDogrula } from "@/lib/turnstile";
 import { girisKimligi } from "@/lib/kullanici-adi";
 
 // Her action oturumu ve sahipliği kendisi doğrular (doğrudan POST ile çağrılabilir).
@@ -56,7 +55,11 @@ export async function girisYap(_o: Durum, fd: FormData): Promise<Durum> {
   const sifre = (fd.get("sifre") as string | null)?.slice(0, 200) ?? "";
   const m = metin.panel.giris;
   if (!eposta || !sifre || !/^[!-~]+@[!-~]+$/.test(eposta)) return { ok: false, mesaj: m.hatali };
-  if (!(await turnstileDogrula(yazi(fd, "turnstile")))) return { ok: false, mesaj: m.dogrulama };
+  // Turnstile jetonunu Supabase Auth doğrular (Auth > Attack Protection > CAPTCHA açık olmalı):
+  // böylece Supabase'in giriş adresine doğrudan gelen istekler de CAPTCHA'sız geçemez.
+  // Jeton tek kullanımlık olduğu için burada ayrıca siteverify çağrılmaz.
+  const captchaToken = yazi(fd, "turnstile");
+  if (!captchaToken || captchaToken.length > 2048) return { ok: false, mesaj: m.dogrulama };
 
   // Deneme sınırı (migration 14): kilitliyken doğru şifre de denenmez.
   const admin = yetkiliIstemci();
@@ -70,7 +73,8 @@ export async function girisYap(_o: Durum, fd: FormData): Promise<Durum> {
   if (kisa) depo.set(KISA_OTURUM_CEREZI, "1", { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production" });
   else depo.delete(KISA_OTURUM_CEREZI);
   const db = await oturumIstemcisi(kisa);
-  const { error } = await db.auth.signInWithPassword({ email: eposta, password: sifre });
+  const { error } = await db.auth.signInWithPassword({ email: eposta, password: sifre, options: { captchaToken } });
+  if (error?.code === "captcha_failed") return { ok: false, mesaj: m.dogrulama }; // deneme sayılmaz
   // Yalnız yanlış kimlik bilgisi sayılır; Supabase/ağ hatası hesabı kilitlemesin.
   if (!error || error.code === "invalid_credentials") {
     const { error: e2 } = await admin.rpc("login_record", { p_email: eposta, p_success: !error });
