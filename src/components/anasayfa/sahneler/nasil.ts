@@ -7,15 +7,17 @@ const SEKIL = "path, line, polyline, polygon, circle, rect, ellipse";
 // Direk aşağıdan dolar (pencere clip-path), rakam sütunu kayar, adım metni maskeli değişir,
 // ikon DrawSVG ile çizilir/silinir. Gizli adımlar yalnız opacity 0 (erişilebilir ağaçta kalır).
 // Başlık: harfler yukarıdan kepenk gibi açılır.
-export const nasil: Sahne = ({ gsap, SplitText }, kok, k) => {
+// Generator: bölme (SplitText) ve pin kurulumu ayrı görevlere yayılır (uzun görev olmasın).
+export const nasil: Sahne = function* ({ gsap, SplitText }, kok, k) {
   const bolum = kok.querySelector<HTMLElement>("[data-bolum='nasil']");
   if (!bolum) return;
   const adimEl = hepsi(bolum, "[data-adim]");
   if (adimEl.length < 2) return;
 
   // Pin yerleşimi bölmeden önce gerekli (satır kırılımları buna göre); kurulum yarıda
-  // hata verirse işaret kalmasın.
+  // hata verir ya da kesilirse işaret kalmasın.
   bolum.setAttribute("data-nasil-pin", "");
+  let tamam = false;
   try {
 
     // Başlık: her harf üstten alta açılır (clip-path), serif sağdan kayar
@@ -30,23 +32,25 @@ export const nasil: Sahne = ({ gsap, SplitText }, kok, k) => {
         { clipPath: "inset(0% 0% 0% 0%)", y: 0, duration: 0.7, ease: "kepenk", stagger: 0.045 },
       );
       if (serif) tl.from(serif, { xPercent: 40, opacity: 0, duration: 1, ease: "cikis" }, 0.3);
+      yield;
     }
 
-    const adimlar = adimEl.map((a) => {
+    // Her adım ayrı görevde bölünür
+    const adimlar: { a: HTMLElement; ogeler: Element[]; yollar: SVGElement[] }[] = [];
+    for (const [i, a] of adimEl.entries()) {
       const b = a.querySelector<HTMLElement>("[data-adim-baslik]");
       const c = a.querySelector<HTMLElement>("[data-adim-aciklama]");
       const kelime = b ? SplitText.create(b, { type: "words", mask: "words" }).words : [];
       const satir = c ? SplitText.create(c, { type: "lines", mask: "lines", aria: "hidden" }).lines : [];
-      const yollar = hepsi<SVGElement>(a, `[data-adim-ikon] :is(${SEKIL})`);
-      return { a, ogeler: [...kelime, ...satir], yollar };
-    });
-    adimlar.forEach((p, i) => {
+      const p = { a, ogeler: [...kelime, ...satir], yollar: hepsi<SVGElement>(a, `[data-adim-ikon] :is(${SEKIL})`) };
+      adimlar.push(p);
       gsap.set(p.yollar, { drawSVG: "0% 0%" });
       if (i > 0) {
         gsap.set(p.a, { opacity: 0 });
         gsap.set(p.ogeler, { yPercent: 100 });
       }
-    });
+      yield;
+    }
 
     const pencere = bolum.querySelector<HTMLElement>("[data-nasil-direk] [data-direk-pencere]");
     const sutun = bolum.querySelector<HTMLElement>("[data-nasil-rakam] > *");
@@ -91,9 +95,9 @@ export const nasil: Sahne = ({ gsap, SplitText }, kok, k) => {
       if (sutun) tl.to(sutun, { yPercent: (-100 * i) / n, duration: 0.12, ease: "kepenk" }, T - 0.06);
     }
 
-  } catch (hata) {
-    bolum.removeAttribute("data-nasil-pin");
-    throw hata;
+    tamam = true;
+  } finally {
+    if (!tamam) bolum.removeAttribute("data-nasil-pin");
   }
   return () => bolum.removeAttribute("data-nasil-pin");
 };

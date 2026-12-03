@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import "lenis/dist/lenis.css";
 import { metin } from "@/lib/metinler";
-import type { Araclar, DirekHizi, Gsap, Sahne } from "./sahneler/ortak";
+import type { Araclar, DirekHizi, Gsap, Sahne, SahneAdimlari } from "./sahneler/ortak";
 
 // Ana sayfa hareket kurulumu (Tur 1b §8.2). GSAP + eklentiler + Lenis yalnız burada, dinamik
 // import ile ve fonts.ready + boşta (requestIdleCallback) sonrası yüklenir (TBT/LCP korunur).
@@ -398,16 +398,41 @@ export function AnasayfaHareket() {
             let durdu = false;
             (async () => {
               for (const s of sahneler) {
-                await nefes();
-                if (durdu || iptal) return;
-                baglam.add(() => {
-                  try {
-                    const t = s(araclar, kok, { mobil, ince });
-                    if (t) temizlikler.push(t);
-                  } catch (hata) {
-                    console.error("Ana sayfa sahnesi kurulamadı", hata);
+                // Ağır sahneler generator: her yield'de görev biter, kalan kısım sonraki görevde.
+                const ref: { adimlar: SahneAdimlari | null } = { adimlar: null };
+                for (;;) {
+                  await nefes();
+                  if (durdu || iptal) {
+                    ref.adimlar?.return(); // sahnenin finally/temizliği
+                    return;
                   }
-                });
+                  let bitti = true;
+                  baglam.add(() => {
+                    try {
+                      let son: void | (() => void);
+                      if (!ref.adimlar) {
+                        const r = s(araclar, kok, { mobil, ince });
+                        if (typeof r === "object" && r !== null) {
+                          ref.adimlar = r;
+                          bitti = false;
+                          return; // ilk adım sonraki görevde
+                        }
+                        son = r;
+                      } else {
+                        const r = ref.adimlar.next();
+                        if (!r.done) {
+                          bitti = false;
+                          return;
+                        }
+                        son = r.value;
+                      }
+                      if (son) temizlikler.push(son);
+                    } catch (hata) {
+                      console.error("Ana sayfa sahnesi kurulamadı", hata);
+                    }
+                  });
+                  if (bitti) break;
+                }
               }
               await nefes();
               if (!durdu && !iptal) ScrollTrigger.refresh();

@@ -32,7 +32,10 @@ export type Kosul = {
 
 // Her sahne matchMedia bağlamı içinde kurulur: GSAP nesneleri otomatik geri alınır;
 // olay dinleyicileri vb. için temizlik fonksiyonu döndürür.
-export type Sahne = (a: Araclar, kok: HTMLElement, k: Kosul) => void | (() => void);
+// Ağır sahne generator olabilir: her `yield` ana iş parçacığını bırakır (uzun görev bölünür),
+// temizlik fonksiyonu `return` ile döner. Yarıda kesilirse generator'a return() çağrılır.
+export type SahneAdimlari = Generator<void, void | (() => void), void>;
+export type Sahne = (a: Araclar, kok: HTMLElement, k: Kosul) => void | (() => void) | SahneAdimlari;
 
 export const hepsi = <T extends Element = HTMLElement>(kok: ParentNode, secici: string) =>
   Array.from(kok.querySelectorAll<T>(secici));
