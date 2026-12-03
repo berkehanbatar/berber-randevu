@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { metin } from "@/lib/metinler";
@@ -36,24 +35,16 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
   };
 }
 
-async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
+// Salon yoksa notFound() akış başlamadan atılır: yanıt gerçek HTTP 404 olur (Suspense içinde
+// atılınca durum 200 kalıyordu). salonGetir önbellekli ("use cache"), ek sorgu maliyeti yok.
+export default async function SalonSayfasi({ params }: PageProps<"/[slug]">) {
   const { slug } = await params;
   const veri = await salonGetir(slug);
   if (!veri) notFound();
   return (
-    <>
+    <MarkaKok sayfa="salon" className="flex w-full flex-1 flex-col">
       <SalonGorunumu veri={veri} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdMetni(salonYapisalVerisi(veri)) }} />
-    </>
-  );
-}
-
-export default function SalonSayfasi({ params }: PageProps<"/[slug]">) {
-  return (
-    <MarkaKok sayfa="salon" className="flex w-full flex-1 flex-col">
-      <Suspense fallback={<p className="mk-soluk mk-salon">{metin.genel.yukleniyor}</p>}>
-        <SalonIcerik params={params} />
-      </Suspense>
     </MarkaKok>
   );
 }

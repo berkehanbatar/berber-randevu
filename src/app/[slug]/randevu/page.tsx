@@ -21,17 +21,14 @@ export async function generateMetadata({ params }: PageProps<"/[slug]/randevu">)
 }
 
 async function AkisIcerik({
-  params,
+  veri,
   searchParams,
 }: {
-  params: Promise<{ slug: string }>;
+  veri: NonNullable<Awaited<ReturnType<typeof salonGetir>>>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { slug } = await params;
   // Salon sayfasında berber kartından gelindiyse akış o berberle başlar.
   const { berber, hizmet } = await searchParams;
-  const veri = await salonGetir(slug);
-  if (!veri) notFound();
   // Salon verisi önbellekten gelir; "şimdi" istek anında okunmalı (Cache Components kuralı).
   await connection();
   return (
@@ -67,11 +64,15 @@ async function AkisIcerik({
   );
 }
 
-export default function RandevuSayfasi({ params, searchParams }: PageProps<"/[slug]/randevu">) {
+// Salon yoksa notFound() akış başlamadan atılır: gerçek HTTP 404 (Suspense içinde 200 kalıyordu).
+export default async function RandevuSayfasi({ params, searchParams }: PageProps<"/[slug]/randevu">) {
+  const { slug } = await params;
+  const veri = await salonGetir(slug);
+  if (!veri) notFound();
   return (
     <MarkaKok sayfa="akis" className="flex w-full flex-1 flex-col">
       <Suspense fallback={<p className="mk-soluk mk-akis">{metin.genel.yukleniyor}</p>}>
-        <AkisIcerik params={params} searchParams={searchParams} />
+        <AkisIcerik veri={veri} searchParams={searchParams} />
       </Suspense>
     </MarkaKok>
   );
