@@ -1,4 +1,4 @@
--- Migration 34 testi: panel bildirim abonelikleri. SQL Editor'da çalıştır; ROLLBACK, iz bırakmaz.
+-- Migration 34+35 testi: panel bildirim abonelikleri, rıza sürümü, saklama. SQL Editor'da çalıştır; ROLLBACK, iz bırakmaz.
 -- Beklenen: tek satır "TEST m34 TAMAM".
 begin;
 create or replace function pg_temp.olarak(p_uid uuid) returns void language plpgsql as $f$
@@ -34,11 +34,11 @@ begin
 
   -- 1) sahip ve berber abone olur
   perform pg_temp.olarak(sahip);
-  perform public.push_subscribe(s1, k1, pk, au);
+  perform public.push_subscribe(s1, k1, pk, au, 'riza-test');
   if not public.push_is_subscribed(k1) then raise exception '1a: sahip aboneliği görünmüyor'; end if;
   reset role;
   perform pg_temp.olarak(berb);
-  perform public.push_subscribe(s1, k2, pk, au);
+  perform public.push_subscribe(s1, k2, pk, au, 'riza-test');
   if public.push_is_subscribed(k1) then raise exception '1b: berber sahibin aboneliğini görüyor'; end if;
 
   -- 2) berber tabloyu doğrudan okuyamaz / başkasının aboneliğini silemez
@@ -55,14 +55,14 @@ begin
   -- 3) ilgisiz hesap abone olamaz; geçersiz girdi reddedilir
   perform pg_temp.olarak(yaban);
   begin
-    perform public.push_subscribe(s1, 'https://push.example/' || repeat('c', 20), pk, au);
+    perform public.push_subscribe(s1, 'https://push.example/' || repeat('c', 20), pk, au, 'riza-test');
     raise exception '3a: ilgisiz hesap abone oldu';
   exception when insufficient_privilege then null;
   end;
   reset role;
   perform pg_temp.olarak(sahip);
   begin
-    perform public.push_subscribe(s1, 'http://duz.example/x', pk, au);
+    perform public.push_subscribe(s1, 'http://duz.example/x', pk, au, 'riza-test');
     raise exception '3b: https olmayan adres kabul edildi';
   exception when invalid_parameter_value then null;
   end;
@@ -94,7 +94,21 @@ begin
   perform pg_temp.olarak(sahip);
   perform public.push_unsubscribe(k1);
   if public.push_is_subscribed(k1) then raise exception '7: abonelik bırakılamadı'; end if;
+  -- 8) rıza sürümü boş olamaz
+  begin
+    perform public.push_subscribe(s1, k1, pk, au, '');
+    raise exception '8: boş rıza sürümü kabul edildi';
+  exception when invalid_parameter_value then null;
+  end;
   reset role;
+  select count(*) into n from public.push_subscriptions where endpoint = k2 and consent_version = 'riza-test';
+  if n <> 1 then raise exception '8b: rıza sürümü kaydedilmedi'; end if;
+
+  -- 9) saklama: 12 aydan eski abonelik silinir, yenisi kalır
+  update public.push_subscriptions set created_at = now() - interval '13 months' where endpoint = k2;
+  perform public.push_cleanup();
+  select count(*) into n from public.push_subscriptions where endpoint = k2;
+  if n <> 0 then raise exception '9: eski abonelik silinmedi'; end if;
 end
 $t$;
 select 'TEST m34 TAMAM' as sonuc;
