@@ -77,6 +77,7 @@ export function SalonGorunumu({
           )
         }
         cagri={onizleme ? null : <MarkaDugme href={randevuYolu}>{metin.salon.randevuAl}</MarkaDugme>}
+        kapak={fotolar[0] ? salonFotoAdresi(fotolar[0]) : null}
       />
 
       <div className="mk-salon">

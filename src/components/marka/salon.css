@@ -28,6 +28,41 @@
   --tb-bant: #16202b;
   border-bottom: 1px solid rgb(236 235 230 / 0.08);
 }
+/* Kapaklı tabela: salonun ilk galeri fotoğrafı arka planda, üstünde bant renginde koyu örtü
+   (yazı her fotoğrafta okunur: üstte %55, altta tam bant rengi). Yazılar fotoğrafın alt yarısına iner. */
+.mk-kok .mk-tabela-kapak {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mk-kok .mk-tabela-kapak img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mk-kok .mk-tabela-kapak::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(15 23 32 / 0.55) 0%,
+    rgb(15 23 32 / 0.72) 45%,
+    color-mix(in srgb, var(--tb-bant) 94%, transparent) 78%,
+    var(--tb-bant) 100%
+  );
+}
+.mk-kok .mk-tabela--kapakli .mk-tabela-ic {
+  min-height: min(34rem, 78svh);
+}
+.mk-kok .mk-tabela--kapakli .mk-tabela-ust {
+  margin-bottom: auto; /* geri bağlantısı + lamba üstte kalır, tabela yazıları alta iner */
+}
+.mk-kok .mk-tabela--kapakli .mk-tabela-ad {
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.45);
+}
 .mk-kok .mk-tabela :focus-visible {
   outline-color: var(--tb-pirinc);
 }

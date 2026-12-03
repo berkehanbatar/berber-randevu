@@ -18,6 +18,7 @@ export function SalonTabelasi({
   lamba,
   puan,
   cagri,
+  kapak,
 }: {
   boyut: "buyuk" | "serit";
   ad: string;
@@ -30,6 +31,7 @@ export function SalonTabelasi({
   lamba?: ReactNode;
   puan?: ReactNode; // puan özeti / podyum rozeti yuvası (F7; yalnız "buyuk")
   cagri?: ReactNode; // tam genişlik birincil düğme
+  kapak?: string | null; // yalnız "buyuk": arka plan fotoğrafı (salonun ilk galeri fotoğrafı)
 }) {
   if (boyut === "serit") {
     return (
@@ -53,7 +55,20 @@ export function SalonTabelasi({
   // VT: tabela ↔ akış tabela şeridi (`salon-tabela-{slug}`), ana sayfa salon adı → tabela adı (`salon-ad-{slug}`).
   return (
     <ViewTransition name={`salon-tabela-${slug}`} share="tabela-morf" default="none">
-      <header data-tabela data-tabela-boyut="buyuk" data-tabela-slug={slug} className="mk-tabela mk-tabela--buyuk">
+      <header
+        data-tabela
+        data-tabela-boyut="buyuk"
+        data-tabela-slug={slug}
+        className={kapak ? "mk-tabela mk-tabela--buyuk mk-tabela--kapakli" : "mk-tabela mk-tabela--buyuk"}
+      >
+        {/* Kapak: süs (alt boş); aynı fotoğraf galeride açıklamalı olarak var. Sayfanın ilk büyük
+            görseli (LCP): tembel yüklenmez, öncelikli. Üstündeki koyu örtü yazıyı okunur tutar. */}
+        {kapak && (
+          <div aria-hidden="true" className="mk-tabela-kapak">
+            {/* eslint-disable-next-line @next/next/no-img-element -- Supabase genel adresi; yüklemede küçültülmüş (≤1280px) */}
+            <img src={kapak} alt="" fetchPriority="high" decoding="async" />
+          </div>
+        )}
         <div className="mk-tabela-ic">
           <div className="mk-tabela-ust">
             {geriHref && (
