@@ -6,6 +6,13 @@ import { sifreDegistir } from "../../actions";
 import { GonderDugmesi, PanelForm } from "../../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
 import { KartOnayim } from "./kart-onayim";
+import { BildirimAyari } from "./bildirim-ayari";
+
+// Yönetici destek erişiminde bildirim ayarı gösterilmez (DB de abone olmaya izin vermez).
+async function Bildirim() {
+  const { yoneticiBitis } = await panelOturumu();
+  return yoneticiBitis ? null : <BildirimAyari />;
+}
 
 async function Form() {
   const { eposta, rol, sifreDegismeli } = await panelOturumu();
@@ -67,6 +74,9 @@ export default function HesapSayfasi() {
       <h1>{metin.panel.hesap.baslik}</h1>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <Form />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Bildirim />
       </Suspense>
       <Suspense fallback={null}>
         <KartOnayim />

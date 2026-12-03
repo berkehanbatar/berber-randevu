@@ -1,6 +1,8 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
+import { randevuBildir } from "@/lib/bildirim";
 import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { turnstileDogrula } from "@/lib/turnstile";
 import { ONAY_SURUMU, AYDINLATMA_SURUMU, metin } from "@/lib/metinler";
@@ -131,15 +133,20 @@ export async function randevuAl(g: RandevuGirdisi): Promise<Sonuc<{ jeton: strin
     p_notice_version: AYDINLATMA_SURUMU,
   });
   if (error) return { ok: false, hata: hataKodu(error) };
-  const jeton = (data as { manage_token: string }[] | null)?.[0]?.manage_token;
-  if (!jeton) return { ok: false, hata: "GENEL" };
-  return { ok: true, jeton };
+  const satir = (data as { appointment_id: string; manage_token: string }[] | null)?.[0];
+  if (!satir?.manage_token) return { ok: false, hata: "GENEL" };
+  // Salon paneline anlık bildirim: yanıt gönderildikten sonra, hata randevuyu etkilemez.
+  after(() => randevuBildir(satir.appointment_id, "yeni"));
+  return { ok: true, jeton: satir.manage_token };
 }
 
 export async function randevuIptal(jeton: string): Promise<Sonuc> {
   if (typeof jeton !== "string" || !JETON.test(jeton)) return { ok: false, hata: "NOT_FOUND" };
+  // Bildirim için randevu kimliği iptalden önce okunur (iptalden sonra jetonla bulunmaz).
+  const randevuId = await randevuDetayGetir(jeton).then((d) => d?.appointment_id ?? null, () => null);
   const { error } = await yetkiliIstemci().rpc("cancel_appointment_by_token", { p_token: jeton });
   if (error) return { ok: false, hata: hataKodu(error) };
+  if (randevuId) after(() => randevuBildir(randevuId, "iptal"));
   return { ok: true };
 }
 
@@ -156,9 +163,10 @@ export async function randevuDegistir(
     p_new_barber_id: null, // mevcut berber tercih edilir, doluysa uygun olan atanır
   });
   if (error) return { ok: false, hata: hataKodu(error) };
-  const yeni = (data as { manage_token: string }[] | null)?.[0]?.manage_token;
-  if (!yeni) return { ok: false, hata: "GENEL" };
-  return { ok: true, jeton: yeni };
+  const yeni = (data as { appointment_id: string; manage_token: string }[] | null)?.[0];
+  if (!yeni?.manage_token) return { ok: false, hata: "GENEL" };
+  after(() => randevuBildir(yeni.appointment_id, "degisti"));
+  return { ok: true, jeton: yeni.manage_token };
 }
 
 // Cihazda kayıtlı randevuların güncel hâli (salon saati değiştirmiş olabilir). Jeton erişim

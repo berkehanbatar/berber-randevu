@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 import { metin } from "@/lib/metinler";
 
-// Telefonda "Ana ekrana ekle" ile uygulama gibi açılır. Service worker yok (çevrimdışı önbellek,
-// bildirim yok): yalnız kurulum ve ikon. Renkler açık temanın zemin/ana rengi.
+// Telefonda "Ana ekrana ekle" ile uygulama gibi açılır (iPhone'da panel bildirimi için gerekli).
+// public/sw.js yalnız panel anlık bildirimini gösterir; çevrimdışı önbellek yok. Renkler açık temanın zemin/ana rengi.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: metin.site.ad,

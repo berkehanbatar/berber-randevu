@@ -1,0 +1,41 @@
+import { metin } from "@/lib/metinler";
+
+// Bildirim içeriği (saf; birim testli). Müşteri adı/telefonu bilerek YOK: bildirim kilit ekranında
+// görünür ve tarayıcının bildirim servisinden geçer.
+export type BildirimTuru = "yeni" | "iptal" | "degisti";
+
+export type BildirimAlici = {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  starts_at: string;
+  timezone: string;
+  barber_name: string;
+  service_name: string | null;
+};
+
+// "Cmt 5 Ara 14:30" (salonun saat diliminde)
+export function kisaTarih(iso: string, tz: string): string {
+  const p = new Intl.DateTimeFormat("tr-TR", {
+    timeZone: tz,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const al = (t: string) => p.find((x) => x.type === t)?.value ?? "";
+  return `${al("weekday")} ${al("day")} ${al("month")} ${al("hour")}:${al("minute")}`;
+}
+
+export function bildirimIcerigi(tur: BildirimTuru, a: BildirimAlici) {
+  const b = metin.panel.bildirim;
+  return {
+    title: b[tur],
+    body: b.govde(kisaTarih(a.starts_at, a.timezone), a.service_name, a.barber_name),
+    url: "/panel",
+    // Aynı randevunun ardışık bildirimleri (ör. önce yeni, sonra iptal) tek satırda güncellenir.
+    tag: `randevu-${a.starts_at}`,
+  };
+}
