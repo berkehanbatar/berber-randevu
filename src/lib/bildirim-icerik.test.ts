@@ -19,7 +19,7 @@ describe("bildirim içeriği", () => {
     const b = bildirimIcerigi("yeni", a);
     expect(b.title).toBe("Yeni randevu");
     expect(b.body).toBe("Cmt 5 Ara 14:30 · Saç kesimi · Ali");
-    expect(b.url).toBe("/panel");
+    expect(b.url).toBe("/panel?g=2026-12-05");
   });
   it("hizmet adı yoksa atlanır", () => {
     expect(bildirimIcerigi("iptal", { ...a, service_name: null }).body).toBe("Cmt 5 Ara 14:30 · Ali");

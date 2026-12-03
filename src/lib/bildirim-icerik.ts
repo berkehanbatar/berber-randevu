@@ -1,4 +1,5 @@
 import { metin } from "@/lib/metinler";
+import { gunAnahtari } from "@/lib/zaman";
 
 // Bildirim içeriği (saf; birim testli). Müşteri adı/telefonu bilerek YOK: bildirim kilit ekranında
 // görünür ve tarayıcının bildirim servisinden geçer.
@@ -34,7 +35,8 @@ export function bildirimIcerigi(tur: BildirimTuru, a: BildirimAlici) {
   return {
     title: b[tur],
     body: b.govde(kisaTarih(a.starts_at, a.timezone), a.service_name, a.barber_name),
-    url: "/panel",
+    // Dokununca panel randevunun gününü açar.
+    url: `/panel?g=${gunAnahtari(new Date(a.starts_at), a.timezone)}`,
     // Aynı randevunun ardışık bildirimleri (ör. önce yeni, sonra iptal) tek satırda güncellenir.
     tag: `randevu-${a.starts_at}`,
   };
