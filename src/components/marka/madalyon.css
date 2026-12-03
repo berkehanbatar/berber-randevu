@@ -68,6 +68,7 @@
 :is(.as-kok, .mk-kok) .as-rozet-metin {
   font-family: var(--font-heading), var(--font-sans), sans-serif;
   font-weight: 800;
+  text-transform: uppercase; /* lang="tr": i → İ */
   font-stretch: 75%;
   font-size: 17px;
   fill: #e2b867;

@@ -586,7 +586,7 @@ Berber: ${berber}`,
       baslikSerif: "saatini",
       baslik3: "al",
       alt: "Üyelik yok, uygulama yok.",
-      rozetHalka: "RANDEVU AL • SAATİNİ SEÇ • ",
+      rozetHalka: "Randevu al • saatini seç • ", // CSS büyütür; kaynak küçük harf: İ→i̇ etiket uyumsuzluğu olmasın (WCAG 2.5.3)
       rozetEtiket: "Randevu al, saatini seç: salonlara git", // görünen halka yazısıyla başlar (WCAG 2.5.3)
       h1Tam: "Berberini seç, saatini al",
     },
