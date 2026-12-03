@@ -6,7 +6,8 @@ import { girdiSinifi } from "@/lib/stiller";
 import { cn } from "@/lib/utils";
 import { PanelForm } from "../../panel-form";
 import { OnayPenceresi } from "../../onay-penceresi";
-import { odemeKaydet } from "./actions";
+import { GonderDugmesi } from "../../panel-form";
+import { erisimBaslat, odemeKaydet } from "./actions";
 
 // Yalnız yönetici (profiles.role = 'admin'): salon üyelikleri ve elle ödeme kaydı (migration 27).
 type Salon = {
@@ -108,6 +109,28 @@ async function Liste() {
                 onayEtiketi={m.kaydet}
               />
             </PanelForm>
+            <details className="text-sm">
+              <summary className="cursor-pointer select-none font-medium">{m.erisim.ac}</summary>
+              <PanelForm action={erisimBaslat} className="flex flex-col gap-2 pt-2">
+                <input type="hidden" name="salon_id" value={s.id} />
+                <p className="text-muted-foreground">{m.erisim.aciklama}</p>
+                <label className="flex flex-col gap-1">
+                  {m.erisim.gerekce}
+                  <input
+                    name="gerekce"
+                    required
+                    minLength={10}
+                    maxLength={300}
+                    autoComplete="off"
+                    placeholder={m.erisim.gerekceIpucu}
+                    className={girdiSinifi}
+                  />
+                </label>
+                <div>
+                  <GonderDugmesi>{m.erisim.basla}</GonderDugmesi>
+                </div>
+              </PanelForm>
+            </details>
             <details className="text-sm">
               <summary className="cursor-pointer select-none text-muted-foreground">{m.gecmis}</summary>
               <div className="pt-2">

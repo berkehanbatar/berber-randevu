@@ -167,7 +167,9 @@ async function hesabiSil(salonId: string, berberId: string): Promise<boolean> {
 }
 
 export async function berberHesapAc(_o: Durum, fd: FormData): Promise<Durum> {
-  const { salon } = await sahipSalonu();
+  const { salon, yoneticiBitis } = await sahipSalonu();
+  // Hesap açma/kapatma service role ile yazar, veritabanı izine düşmez: yönetici erişiminde kapalı.
+  if (yoneticiBitis) return hata("ADMIN_ACCOUNT_BLOCKED");
   const id = kimlik(fd, "id");
   const eposta = yazi(fd, "eposta").toLowerCase();
   const sifre = typeof fd.get("sifre") === "string" ? (fd.get("sifre") as string) : "";
@@ -208,7 +210,9 @@ export async function berberHesapAc(_o: Durum, fd: FormData): Promise<Durum> {
 }
 
 export async function berberHesapKapat(_o: Durum, fd: FormData): Promise<Durum> {
-  const { salon } = await sahipSalonu();
+  const { salon, yoneticiBitis } = await sahipSalonu();
+  // Hesap açma/kapatma service role ile yazar, veritabanı izine düşmez: yönetici erişiminde kapalı.
+  if (yoneticiBitis) return hata("ADMIN_ACCOUNT_BLOCKED");
   const id = kimlik(fd, "id");
   if (!id) return hata("GENEL");
   if (!(await hesabiSil(salon.id, id))) return hata("ACCOUNT_DELETE_FAILED");

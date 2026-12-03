@@ -24,7 +24,7 @@ export const panelOturumu = cache(async () => {
   if (!data.user) redirect("/panel/giris");
   const { data: satirlar, error } = await db.rpc("panel_me");
   if (error) throw new Error("panel_me: " + error.message);
-  type Satir = PanelSalon & { role: "owner" | "barber"; barber_id: string | null };
+  type Satir = PanelSalon & { role: "owner" | "barber"; barber_id: string | null; admin_until: string | null };
   const s = ((satirlar ?? []) as Satir[])[0];
   // Pasif salonun sahibi/berberi ya da pasif berber (migration 26): panel hiç açılmaz, hiçbir
   // sayfa ve action çalışmaz (service role kullanan action'lar dahil). Veritabanı da reddeder
@@ -42,6 +42,8 @@ export const panelOturumu = cache(async () => {
     salon: s ? { id: s.id, slug: s.slug, name: s.name, timezone: s.timezone, active: s.active, setup: s.setup === true } : null,
     rol: (s?.role === "barber" ? "berber" : "sahip") as PanelRol,
     berberId: s?.role === "barber" ? s.barber_id : null,
+    // Yönetici destek erişimi (migration 32): doluysa bu salon yöneticiye geçici açık, bitiş zamanı.
+    yoneticiBitis: s?.admin_until ?? null,
   };
 });
 
@@ -78,7 +80,7 @@ export async function panelSalonu() {
   // Salonu olmayan yönetici hesabı yönetim sayfasına gider (migration 27).
   if (!o.salon) redirect((await yoneticiMi(o.db)) ? "/panel/yonetim" : "/panel/giris?salon=yok");
   if (o.sifreDegismeli) redirect("/panel/hesap");
-  return { db: o.db, salon: o.salon, rol: o.rol, berberId: o.berberId };
+  return { db: o.db, salon: o.salon, rol: o.rol, berberId: o.berberId, yoneticiBitis: o.yoneticiBitis };
 }
 
 // Yalnız salon sahibinin sayfaları ve işlemleri (berberler, hizmetler, fiyatlar, salon bilgileri).
@@ -91,11 +93,27 @@ export async function sahipSalonu() {
 
 // Sahibin profildeki ad soyadı (profiles_self_select); "kendini berber olarak ekle" için.
 export async function sahipAdiGetir(): Promise<string | null> {
-  const { db } = await sahipSalonu();
+  const { db, yoneticiBitis } = await sahipSalonu();
+  if (yoneticiBitis) return null; // yönetici erişiminde yöneticinin adı berber olarak önerilmez
   const { data: { user } } = await db.auth.getUser();
   if (!user) return null;
   const { data } = await db.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
   return data?.full_name ?? null;
+}
+
+// Sahibe görünen yönetici erişim kaydı (migration 32). bitis null = sürüyor.
+export type YoneticiErisimi = { baslangic: string; bitis: string | null; gerekce: string; degisiklik: number };
+export async function yoneticiErisimleriGetir(): Promise<YoneticiErisimi[]> {
+  const { db } = await sahipSalonu();
+  const { data, error } = await db.rpc("panel_admin_accesses");
+  if (error) throw new Error("panel_admin_accesses: " + error.message);
+  type Satir = { started_at: string; ended_at: string | null; reason: string; changes: number };
+  return ((data ?? []) as Satir[]).map((r) => ({
+    baslangic: r.started_at,
+    bitis: r.ended_at,
+    gerekce: r.reason,
+    degisiklik: Number(r.changes),
+  }));
 }
 
 // Salon sayfası önizlemesi: herkese açık sayfanın göstereceği veri, sahibin oturumuyla (RLS) okunur.

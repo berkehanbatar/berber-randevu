@@ -1,7 +1,8 @@
 "use server";
 
-import { refresh, updateTag } from "next/cache";
-import { yoneticiOturumu, AY_SECENEKLERI } from "@/lib/panel";
+import { refresh, revalidatePath, updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { yoneticiOturumu, yoneticiMi, panelOturumu, AY_SECENEKLERI } from "@/lib/panel";
 import { SALON_ETIKETI } from "@/lib/veri";
 import { metin, hataMetni } from "@/lib/metinler";
 import { gunEtiketi } from "@/lib/zaman";
@@ -30,4 +31,27 @@ export async function odemeKaydet(_o: Durum, fd: FormData): Promise<Durum> {
   updateTag(SALON_ETIKETI); // yeniden açılan salon listeye dönsün
   refresh();
   return { ok: true, mesaj: metin.yonetim.kaydedildi(`${gunEtiketi(data as string).tarih} ${(data as string).slice(0, 4)}`) };
+}
+
+// Yönetici: salona 60 dakikalık destek erişimi (migration 32). Yetkiyi admin_access_start (is_admin) uygular.
+export async function erisimBaslat(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db } = await yoneticiOturumu();
+  const salonId = String(fd.get("salon_id") ?? "");
+  const gerekce = String(fd.get("gerekce") ?? "").trim();
+  const telefonGibi = /[0-9]{7}/.test(gerekce.replace(/[\s().-]/g, ""));
+  if (!UUID.test(salonId) || gerekce.length < 10 || gerekce.length > 300 || telefonGibi) return { ok: false, mesaj: hataMetni("INVALID_INPUT") };
+  const { error } = await db.rpc("admin_access_start", { p_salon_id: salonId, p_reason: gerekce });
+  if (error) return { ok: false, mesaj: hataMetni(error.message === "NOT_ADMIN" ? "NOT_OWNER" : error.message === "INVALID_INPUT" ? "INVALID_INPUT" : "GENEL") };
+  revalidatePath("/panel", "layout"); // menü ve şerit salona göre yeniden çizilsin
+  redirect("/panel");
+}
+
+// Erişimi bitir. Erişim sürerken yoneticiOturumu yerine doğrudan oturum: yalnız kendi erişimini kapatır.
+export async function erisimBitir(): Promise<void> {
+  const { db } = await panelOturumu();
+  if (!(await yoneticiMi(db))) redirect("/panel");
+  const { error } = await db.rpc("admin_access_end");
+  if (error) throw new Error("admin_access_end: " + error.message);
+  revalidatePath("/panel", "layout");
+  redirect("/panel/yonetim");
 }

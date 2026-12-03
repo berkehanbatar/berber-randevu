@@ -224,6 +224,14 @@ Berber: ${berber}`,
       serit: "Önizleme: müşterilerin göreceği sayfa. Burada randevu alınamaz.",
       geri: "Panele dön",
     },
+    // Sahibe görünen yönetici erişim kaydı (migration 32)
+    yoneticiKaydi: {
+      baslik: "Yönetici erişimleri",
+      aciklama:
+        "Platform yöneticisi yalnız destek için, gerekçe yazarak ve en çok 60 dakikalığına salon paneline girebilir. Bu sürede randevuları görebilir. Her giriş ve yapılan değişiklik sayısı burada görünür; görüntülemeler ayrıca sayılmaz.",
+      suruyor: "sürüyor",
+      degisiklik: (n: number) => (n === 0 ? "değişiklik yok" : `${n} değişiklik`),
+    },
     // Aylık üyelik (migration 27). Fiyat panelde gösterilmez (Berke).
     uyelik: {
       bitiyor: (tarih: string, gun: number) =>
@@ -490,9 +498,22 @@ Berber: ${berber}`,
     kaydedildi: (tarih: string) => `Kaydedildi. Yeni bitiş: ${tarih}.`,
     gecmis: "Ödeme geçmişi",
     gecmisYok: "Kayıt yok.",
+    // Destek erişimi (migration 32)
+    erisim: {
+      ac: "Salon paneline gir",
+      gerekce: "Gerekçe (salon sahibi görür, 2 yıl saklanır; müşteri adı, telefon yazma)",
+      gerekceIpucu: "ör. Sahip aradı, fiyatlar yanlış görünüyor",
+      basla: "60 dakikalık erişimi başlat",
+      aciklama:
+        "Erişim 60 dakika sürer, aynı anda tek salon. Yaptığın her değişiklik kaydedilir ve salon sahibi panelinde görür. Berber hesabı açıp kapatamazsın.",
+      serit: (salon: string, saat: string) => `Yönetici erişimi: ${salon} · ${saat}'e kadar`,
+      bitir: "Erişimi bitir",
+      yonetim: "Yönetime dön",
+    },
   },
   hata: {
     NOT_OWNER: "Bu işlemi yapma yetkin yok.",
+    ADMIN_ACCOUNT_BLOCKED: "Yönetici erişiminde berber hesabı açılıp kapatılamaz. Bunu salon sahibi yapar.",
     BARBER_NOT_FOUND: "Berber bulunamadı ya da pasif.",
     PAST_TIME: "Geçmiş bir saate randevu eklenemez. Başka bir saat seç.",
     INVALID_INPUT: "Girdiğin bilgileri kontrol et.",
