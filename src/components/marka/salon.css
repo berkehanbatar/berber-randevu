@@ -212,7 +212,7 @@
 .mk-kok .mk-tabela--buyuk .mk-tabela-direk {
   position: absolute;
   right: 1.25rem;
-  top: 3.25rem;
+  top: 4rem; /* sabit tema düğmesinin (sağ üst, 48 px) altında kalır */
   bottom: 6.5rem;
   height: auto;
   max-height: 20rem;
@@ -225,6 +225,7 @@
   justify-content: space-between;
   min-height: 3.5rem;
   padding-block: 0;
+  padding-right: 3.75rem; /* mini direk sabit tema düğmesinin altında kalmasın */
 }
 .mk-kok .mk-tabela-geri--serit {
   min-width: 0;
