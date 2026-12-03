@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import { metin } from "@/lib/metinler";
 import { cikisYap } from "../actions";
@@ -31,6 +33,13 @@ export default function GirisSayfasi({ searchParams }: PageProps<"/panel/giris">
   const m = metin.panel.giris;
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-5 p-6">
+      <Link
+        href="/"
+        className="-ml-2 inline-flex min-h-10 w-fit items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft aria-hidden className="size-4" />
+        {metin.genel.anaSayfa}
+      </Link>
       <header className="flex flex-col gap-1">
         <h1>{m.baslik}</h1>
         <p className="text-sm text-muted-foreground">{m.aciklama}</p>

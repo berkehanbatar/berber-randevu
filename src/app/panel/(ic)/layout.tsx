@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { Home } from "lucide-react";
 import type { Metadata } from "next";
 import { metin } from "@/lib/metinler";
 import { panelOturumu, uyelikDurumu, yoneticiMi, UYELIK_EK_SURE_GUN } from "@/lib/panel";
 import { gunEtiketi } from "@/lib/zaman";
 import { cikisYap } from "../actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { TemaDugmesi } from "@/components/tema";
 import { MenuBaglantilari } from "./menu-baglantilari";
 
@@ -88,6 +90,15 @@ export default function PanelDuzeni({ children }: LayoutProps<"/panel">) {
             <SalonAdi />
           </Suspense>
           <div className="flex items-center gap-1 sm:order-last sm:ml-auto">
+            <Link
+              href="/"
+              prefetch={false}
+              aria-label={metin.genel.anaSayfa}
+              title={metin.genel.anaSayfa}
+              className={buttonVariants({ variant: "ghost", size: "icon" })}
+            >
+              <Home aria-hidden />
+            </Link>
             <TemaDugmesi />
             <form action={cikisYap}>
               <Button type="submit" variant="ghost" size="sm" className="min-h-10">

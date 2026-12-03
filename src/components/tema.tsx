@@ -4,7 +4,7 @@ import { ThemeProvider, useTheme } from "next-themes";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { LogIn, Monitor, Moon, Sun } from "lucide-react";
+import { CalendarPlus, LogIn, Monitor, Moon, Sun } from "lucide-react";
 import { metin } from "@/lib/metinler";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -54,13 +54,23 @@ export function SabitTemaDugmesi() {
   return (
     <div className="fixed top-2 right-2 z-40 flex items-center gap-1">
       {yol === "/" && (
+        <a
+          href="#salonlar"
+          className={cn(buttonVariants({ variant: "default", size: "sm" }), "min-h-10 gap-1.5 bg-vurgu text-vurgu-foreground hover:bg-vurgu/90")}
+        >
+          <CalendarPlus aria-hidden className="hidden size-4 sm:block" />
+          {metin.anasayfa.altBilgi.randevuAl}
+        </a>
+      )}
+      {yol === "/" && (
         <Link
           href="/panel/giris"
           prefetch={false}
           className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "min-h-10 gap-1.5 bg-background/80 backdrop-blur")}
         >
           <LogIn aria-hidden className="size-4" />
-          {metin.anasayfa.altBilgi.girisKisa}
+          <span className="max-[379px]:sr-only sm:hidden">{metin.anasayfa.altBilgi.girisMobil}</span>
+          <span className="hidden sm:inline">{metin.anasayfa.altBilgi.girisKisa}</span>
         </Link>
       )}
       <TemaDugmesi className="bg-background/80 backdrop-blur" />

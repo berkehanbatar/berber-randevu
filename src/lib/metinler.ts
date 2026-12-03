@@ -618,7 +618,9 @@ Berber: ${berber}`,
       basaDon: "Başa dön",
       // Yönetici, salon sahibi ve berber aynı giriş sayfasını kullanır.
       giris: "Salon ve berber girişi",
-      girisKisa: "Giriş", // ana sayfa sağ üst
+      girisKisa: "Salon girişi", // ana sayfa sağ üst (geniş ekran)
+      girisMobil: "Giriş", // ana sayfa sağ üst (dar ekran)
+      randevuAl: "Randevu al", // ana sayfa sağ üst, salon listesine kaydırır
       aydinlatma: "KVKK aydınlatma metni",
     },
     imlec: { randevu: "Randevu al" },
