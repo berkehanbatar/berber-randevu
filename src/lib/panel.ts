@@ -7,6 +7,7 @@ import { yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { simdiMs } from "@/lib/zaman";
 import type { Fiyat } from "@/lib/fiyat";
 import type { Cakisma } from "@/lib/cakisma";
+import type { SalonVerisi } from "@/lib/veri";
 
 // Panel veri erişim katmanı. Her okuma/yazma önce panelOturumu() ile oturumu doğrular;
 // sorgular sahibin oturumuyla çalışır, yani RLS başka salonun verisini zaten döndürmez.
@@ -95,6 +96,56 @@ export async function sahipAdiGetir(): Promise<string | null> {
   if (!user) return null;
   const { data } = await db.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
   return data?.full_name ?? null;
+}
+
+// Salon sayfası önizlemesi: herkese açık sayfanın göstereceği veri, sahibin oturumuyla (RLS) okunur.
+// Yayında olmayan (hazırlık modundaki) salonda da çalışır. Herkese açık okumadaki süzgeçler
+// (RLS public_select + salon_hours) burada elle uygulanır: yalnız aktif berber ve hizmet, fiyatı olan
+// hizmet, aktif berberlerin çalışma saatleri.
+export async function salonOnizlemeGetir(): Promise<SalonVerisi> {
+  const { db, salon } = await sahipSalonu();
+  const id = salon.id;
+  const [sa, h, b, k, c, f, w, g] = await Promise.all([
+    db
+      .from("salons")
+      .select("id, slug, name, address, phone, city, timezone, booking_horizon_days, notice, about, maps_url")
+      .eq("id", id)
+      .single(),
+    db.from("services").select("id, name, category_id").eq("salon_id", id).eq("active", true).order("sort_order").order("name"),
+    db.from("barbers").select("id, name, photo_path, title").eq("salon_id", id).eq("active", true).order("sort_order").order("name"),
+    db.from("service_categories").select("id, name").order("sort"),
+    db.from("service_conflicts").select("service_a, service_b").eq("salon_id", id),
+    db.from("barber_services").select("barber_id, service_id, price").eq("salon_id", id),
+    db.from("working_hours").select("barber_id, weekday, start_time, end_time"),
+    db.from("salon_photos").select("path").eq("salon_id", id).order("sort_order").order("id"),
+  ]);
+  for (const r of [sa, h, b, k, c, f, w, g]) if (r.error) throw new Error(r.error.message);
+  const berberIdleri = new Set(b.data!.map((x) => x.id));
+  const hizmetIdleri = new Set(h.data!.map((x) => x.id));
+  const fiyatlar = f
+    .data!.filter((x) => berberIdleri.has(x.barber_id) && hizmetIdleri.has(x.service_id))
+    .map((x) => ({ barber_id: x.barber_id, service_id: x.service_id, price: Number(x.price) }));
+  const yapilan = new Set(fiyatlar.map((x) => x.service_id));
+  // salon_hours ile aynı: aktif berberlerin gün başına en erken açılış, en geç kapanış.
+  const gunler = new Map<number, { opens: string; closes: string }>();
+  for (const x of w.data!) {
+    if (!berberIdleri.has(x.barber_id)) continue;
+    const v = gunler.get(x.weekday);
+    gunler.set(x.weekday, {
+      opens: !v || x.start_time < v.opens ? x.start_time : v.opens,
+      closes: !v || x.end_time > v.closes ? x.end_time : v.closes,
+    });
+  }
+  return {
+    salon: sa.data!,
+    kategoriler: k.data!,
+    hizmetler: h.data!.filter((x) => yapilan.has(x.id)),
+    berberler: b.data!,
+    fiyatlar,
+    cakismalar: c.data!,
+    saatler: [...gunler].sort(([a], [z]) => a - z).map(([weekday, s]) => ({ weekday, ...s })),
+    fotolar: g.data!.map((x) => x.path),
+  };
 }
 
 export type PanelBerber = { id: string; name: string; active: boolean; sort_order: number; photo_path: string | null; title: string | null };

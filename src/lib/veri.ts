@@ -158,9 +158,7 @@ export async function podyumGetir(sehir?: string | null, ay?: string): Promise<P
   return satirlar;
 }
 
-export async function salonGetir(
-  slug: string,
-): Promise<{
+export type SalonVerisi = {
   salon: Salon;
   kategoriler: Kategori[];
   hizmetler: Hizmet[];
@@ -169,7 +167,9 @@ export async function salonGetir(
   cakismalar: Cakisma[];
   saatler: SalonSaati[];
   fotolar: string[];
-} | null> {
+};
+
+export async function salonGetir(slug: string): Promise<SalonVerisi | null> {
   "use cache";
   cacheTag(SALON_ETIKETI);
   cacheLife("minutes");

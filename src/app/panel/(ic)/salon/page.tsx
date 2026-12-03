@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { metin } from "@/lib/metinler";
 import { salonBilgisiGetir } from "@/lib/panel";
 import { salonBilgiKaydet } from "../../actions";
@@ -46,7 +48,13 @@ async function Form() {
 export default function SalonBilgiSayfasi() {
   return (
     <>
-      <h1>{metin.panel.sayfa.salon}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1>{metin.panel.sayfa.salon}</h1>
+        {/* Müşterinin göreceği sayfa; yayında olmayan salonda da açılır. */}
+        <Link href="/panel/onizleme" className={buttonVariants({ variant: "outline" })}>
+          {metin.panel.onizleme.baglanti}
+        </Link>
+      </div>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <Form />
       </Suspense>

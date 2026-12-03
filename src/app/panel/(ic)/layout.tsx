@@ -57,7 +57,10 @@ async function UyelikSeridi() {
   if (salon.setup) {
     return (
       <p role="status" className="rounded-md border border-warning/40 p-3 text-sm">
-        {metin.panel.hazirlik}
+        {metin.panel.hazirlik}{" "}
+        <Link href="/panel/onizleme" className="font-medium underline underline-offset-4">
+          {metin.panel.onizleme.baglanti}
+        </Link>
       </p>
     );
   }

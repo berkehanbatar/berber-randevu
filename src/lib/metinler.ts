@@ -218,6 +218,12 @@ Berber: ${berber}`,
     // Hazırlık modu (migration 29): salon henüz yayında değil, sahip bilgileri girer.
     hazirlik:
       "Salonun henüz yayında değil. Berberlerini, hizmet ve fiyatlarını, çalışma saatlerini gir; hazır olunca yöneticiye haber ver, salonunu yayına alsın. Bu sürede müşteriler salonunu göremez, randevu alınamaz.",
+    onizleme: {
+      baslik: "Salon sayfası önizlemesi",
+      baglanti: "Salon sayfasını önizle",
+      serit: "Önizleme: müşterilerin göreceği sayfa. Burada randevu alınamaz.",
+      geri: "Panele dön",
+    },
     // Aylık üyelik (migration 27). Fiyat panelde gösterilmez (Berke).
     uyelik: {
       bitiyor: (tarih: string, gun: number) =>
