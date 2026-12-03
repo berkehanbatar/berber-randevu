@@ -44,6 +44,14 @@ const bosta = () =>
 
 // Açılış perdesi sürerken arkadaki içerik klavye/ekran okuyucuya kapalı (inert).
 // Perde kalkınca (data-acilis silinince) geri açılır.
+// Ana iş parçacığını bir sonraki göreve bırak (uzun görevleri bölmek için).
+const nefes = () =>
+  new Promise<void>((r) => {
+    const s = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+    if (s?.yield) s.yield().then(r);
+    else setTimeout(r, 0);
+  });
+
 function acilisInert(kok: HTMLElement) {
   const html = document.documentElement;
   if (!html.hasAttribute("data-acilis")) return () => {};
@@ -384,16 +392,30 @@ export function AnasayfaHareket() {
               ekle: (fn) => baglam.add(fn),
             };
             const temizlikler: (() => void)[] = [];
-            for (const s of sahneler) {
-              try {
-                const t = s(araclar, kok, { mobil, ince });
-                if (t) temizlikler.push(t);
-              } catch (hata) {
-                console.error("Ana sayfa sahnesi kurulamadı", hata);
+            // Sahneler tek görevde kurulunca mobilde ~2 sn'lik uzun görev oluşuyordu (INP/TBT).
+            // Her sahne ayrı görevde, sırayla (pin'ler yukarıdan aşağı); arada tarayıcı nefes alır.
+            // Sonradan oluşan tween/ScrollTrigger'lar baglam.add ile matchMedia bağlamına kaydolur.
+            let durdu = false;
+            (async () => {
+              for (const s of sahneler) {
+                await nefes();
+                if (durdu || iptal) return;
+                baglam.add(() => {
+                  try {
+                    const t = s(araclar, kok, { mobil, ince });
+                    if (t) temizlikler.push(t);
+                  } catch (hata) {
+                    console.error("Ana sayfa sahnesi kurulamadı", hata);
+                  }
+                });
               }
-            }
-            ScrollTrigger.refresh();
-            return () => temizlikler.reverse().forEach((t) => t());
+              await nefes();
+              if (!durdu && !iptal) ScrollTrigger.refresh();
+            })();
+            return () => {
+              durdu = true;
+              temizlikler.reverse().forEach((t) => t());
+            };
           },
         );
 
