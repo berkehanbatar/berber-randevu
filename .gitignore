@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# Yalnız herkese açık değerler (Turnstile site anahtarı); gizli anahtar YOK.
+!.env.production
 
 # vercel
 .vercel
