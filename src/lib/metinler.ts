@@ -61,6 +61,51 @@ export const metin = {
     hizmetKatalogu: "Hizmetler ve başlangıç fiyatları",
   },
   // /llms.txt (yapay zekâ asistanları için site özeti, Markdown)
+  // Sık sorulan sorular (/sss): görünür metin + FAQPage yapısal verisi aynı kaynaktan.
+  // Yanıtlar uygulamanın gerçek kurallarıyla aynı olmalı (hata metinleri, aydınlatma metni).
+  sss: {
+    baslik: "Sık sorulan sorular",
+    aciklama: "Berber Randevu ile randevu alma, iptal, ücret ve kişisel veriler hakkında kısa yanıtlar.",
+    link: "Sık sorulan sorular",
+    sorular: [
+      {
+        s: "Randevu almak ücretli mi?",
+        c: "Hayır. Randevu almak ücretsizdir; kapora ya da ön ödeme alınmaz. Hizmetin ücretini hizmetten sonra salonda ödersin.",
+      },
+      {
+        s: "Üye olmam ya da uygulama indirmem gerekiyor mu?",
+        c: "Hayır. Randevu için ad soyad ve telefon numaran yeter. E-posta istenmez, uygulama indirmen gerekmez.",
+      },
+      {
+        s: "Nasıl randevu alırım?",
+        c: "Salonun sayfasında \"Randevu al\" düğmesine bas. Hizmeti seç, berberi seç (ya da \"fark etmez\"), boş saatlerden birini seç. Ad soyad ve telefonunu yazıp aydınlatma metnini onaylayınca randevun kesinleşir.",
+      },
+      {
+        s: "Belirli bir berberi seçmek zorunda mıyım?",
+        c: "Hayır. \"Fark etmez\" seçersen o saatte boş olan berberlerden birine randevu alınır.",
+      },
+      {
+        s: "Randevumu nasıl iptal eder ya da değiştiririm?",
+        c: "Randevu, aldığın cihaza kaydedilir. Siteyi aynı telefondan açınca randevunu görür, iptal edebilir ya da saatini değiştirebilirsin. Başka bir cihazdan iptal için salonu ara.",
+      },
+      {
+        s: "Aynı anda kaç randevu alabilirim?",
+        c: "Aynı telefon numarasıyla bir salonda en fazla 3 yaklaşan randevu olabilir.",
+      },
+      {
+        s: "Randevumu unutmamak için ne yapabilirim?",
+        c: "Randevuyu aldıktan sonra takvimine ekleyebilirsin; telefonun randevudan 1 saat önce hatırlatır. Site SMS ya da e-posta göndermez.",
+      },
+      {
+        s: "Fiyatları nereden görürüm?",
+        c: "Her salonun sayfasında hizmetler ve fiyatlar yazar. Fiyat berbere göre değişebilir; seçtiğin berberin toplam fiyatı randevu adımlarında görünür.",
+      },
+      {
+        s: "Kişisel verilerim ne kadar saklanır?",
+        c: "Randevu bilgileri randevu tarihinden itibaren en çok 2 yıl saklanır, sonra adın ve telefonun silinerek anonimleştirilir. Sitede analitik ya da izleme çerezi yoktur. Ayrıntılar KVKK aydınlatma metninde.",
+      },
+    ],
+  },
   llms: {
     ozet: "Berber salonlarından çevrim içi randevu alma sitesi. Salonu ve berberi seç, boş saati gör, ad soyad ve telefonla randevunu al.",
     aciklama: [

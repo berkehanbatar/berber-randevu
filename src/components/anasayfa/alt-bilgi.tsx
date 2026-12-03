@@ -33,6 +33,7 @@ export function AltBilgi() {
           <p className="as-alt-not">{a.not}</p>
           <nav aria-label={a.giris} className="as-alt-baglantilar">
             <Link href="/panel/giris" prefetch={false}>{a.giris}</Link>
+            <Link href="/sss">{metin.sss.link}</Link>
             <Link href="/aydinlatma">{a.aydinlatma}</Link>
           </nav>
         </div>

@@ -30,6 +30,7 @@ export async function GET() {
     "",
     `## ${t.digerBaslik}`,
     "",
+    `- [${metin.sss.baslik}](${mutlakAdres("/sss")}): ${metin.sss.aciklama}`,
     `- [${metin.genel.aydinlatmaLink}](${mutlakAdres("/aydinlatma")}): ${t.aydinlatma}`,
     "",
   ];

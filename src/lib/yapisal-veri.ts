@@ -109,5 +109,18 @@ export function siteYapisalVerisi() {
   };
 }
 
+export function sssYapisalVerisi() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    inLanguage: "tr-TR",
+    mainEntity: metin.sss.sorular.map(({ s, c }) => ({
+      "@type": "Question",
+      name: s,
+      acceptedAnswer: { "@type": "Answer", text: c },
+    })),
+  };
+}
+
 // <script type="application/ld+json"> içeriği: "<" kaçırılır (Next json-ld rehberi; XSS'e karşı).
 export const jsonLdMetni = (veri: object) => JSON.stringify(veri).replace(/</g, "\\u003c");
