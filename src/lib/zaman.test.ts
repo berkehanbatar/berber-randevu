@@ -8,6 +8,7 @@ import {
   gunListesi,
   haftaBasi,
   saatEtiketi,
+  telefonGoster,
   telefonuNormalle,
 } from "./zaman";
 
@@ -29,6 +30,14 @@ describe("zaman", () => {
   it("saati salon diliminde gösterir", () => {
     expect(saatEtiketi("2026-11-30T07:30:00Z", TZ)).toBe("10:30");
   });
+});
+
+describe("telefonGoster", () => {
+  it.each([
+    ["+905550000099", "0555 000 00 99"],
+    ["+902121234567", "0212 123 45 67"],
+    ["bilinmeyen", "bilinmeyen"],
+  ])("%s -> %s", (g, b) => expect(telefonGoster(g)).toBe(b));
 });
 
 describe("telefonuNormalle", () => {

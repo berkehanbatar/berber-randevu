@@ -27,6 +27,7 @@ import {
   haftaBasi,
   saatEtiketi,
   simdiMs,
+  telefonGoster,
 } from "@/lib/zaman";
 import { gunHucreleri, takvimAdresi } from "@/lib/takvim";
 import { cn } from "@/lib/utils";
@@ -293,7 +294,7 @@ function RandevuSatiri({
         <span>{r.customer_name ?? "—"}</span>
         {r.customer_phone && (
           <a href={`tel:${r.customer_phone}`} className="text-sm tabular-nums hover:underline">
-            {r.customer_phone}
+            {telefonGoster(r.customer_phone)}
           </a>
         )}
         <span className="text-sm text-muted-foreground">

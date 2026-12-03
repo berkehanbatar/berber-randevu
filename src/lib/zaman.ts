@@ -69,6 +69,14 @@ export function telefonuNormalle(girdi: string): string | null {
   return /^[2-5][0-9]{9}$/.test(d) ? "+90" + d : null;
 }
 
+// Görüntü için: "+905321234567" → "0532 123 45 67". Tanınmayan biçim olduğu gibi döner.
+export function telefonGoster(tel: string): string {
+  const n = telefonuNormalle(tel);
+  if (!n) return tel;
+  const d = n.slice(3);
+  return `0${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6, 8)} ${d.slice(8)}`;
+}
+
 // Bir anda saat diliminin UTC'ye farkı (ms): İstanbul için +3 saat.
 function dilimFarki(anMs: number, tz: string): number {
   const p = Object.fromEntries(
