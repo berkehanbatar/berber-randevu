@@ -3,7 +3,8 @@ import { hepsi, type Sahne } from "./ortak";
 // Salon sahiplerine (§4.5): gece mavisi perde kepenk gibi açılır (clip-path, scrub), iki başlık
 // zıt yönlerden gelir (scrub), giriş metni soldan silinerek yazılır, odometre 9 → 0 yuvarlanır,
 // özellik satırları sırayla bir soldan bir sağdan maskeyle gelir; makas çizgi ucunda keser.
-export const sahiplere: Sahne = ({ gsap, ScrollTrigger }, kok, k) => {
+// Generator: tetikleyici kurulumları ayrı görevlere yayılır (uzun görev olmasın).
+export const sahiplere: Sahne = function* ({ gsap, ScrollTrigger }, kok, k) {
   const bolum = kok.querySelector<HTMLElement>("[data-bolum='sahiplere']");
   if (!bolum) return;
   const perde = bolum.querySelector<HTMLElement>("[data-sahip-perde]");
@@ -18,12 +19,14 @@ export const sahiplere: Sahne = ({ gsap, ScrollTrigger }, kok, k) => {
         scrollTrigger: { trigger: bolum, start: "top bottom", end: "clamp(top 15%)", scrub: true },
       },
     );
+    yield;
   }
   const b1 = bolum.querySelector("[data-sahip-baslik='1']");
   const b2 = bolum.querySelector("[data-sahip-baslik='2']");
   const baslikST = { trigger: bolum, start: "top 90%", end: "clamp(top 25%)", scrub: true };
   if (b1) gsap.fromTo(b1, { xPercent: -25 }, { xPercent: 0, ease: "none", scrollTrigger: baslikST });
   if (b2) gsap.fromTo(b2, { xPercent: 25 }, { xPercent: 0, ease: "none", scrollTrigger: { ...baslikST } });
+  yield;
 
   const giris = bolum.querySelector(".as-sahip-giris");
   if (giris)
@@ -51,6 +54,8 @@ export const sahiplere: Sahne = ({ gsap, ScrollTrigger }, kok, k) => {
         scrollTrigger: { trigger: sutun, start: "top 88%", once: true },
       },
     );
+
+  yield;
 
   // Özellik satırları
   const satirlar = hepsi(bolum, "[data-ozellik]");
