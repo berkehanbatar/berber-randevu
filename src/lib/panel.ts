@@ -88,6 +88,15 @@ export async function sahipSalonu() {
   return o;
 }
 
+// Sahibin profildeki ad soyadı (profiles_self_select); "kendini berber olarak ekle" için.
+export async function sahipAdiGetir(): Promise<string | null> {
+  const { db } = await sahipSalonu();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return null;
+  const { data } = await db.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+  return data?.full_name ?? null;
+}
+
 export type PanelBerber = { id: string; name: string; active: boolean; sort_order: number; photo_path: string | null; title: string | null };
 // Salon sayfasında görünen serbest metinler
 export async function salonBilgisiGetir(): Promise<{ notice: string | null; about: string | null }> {

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
-import { berberHesaplariGetir, berberleriGetir, fiyatlariGetir, hizmetleriGetir, kategorileriGetir } from "@/lib/panel";
+import { berberHesaplariGetir, berberleriGetir, fiyatlariGetir, hizmetleriGetir, kategorileriGetir, sahipAdiGetir } from "@/lib/panel";
 import { BerberFiyatlari } from "./berber-fiyatlari";
 import { BerberFoto } from "./berber-foto";
 import { BerberAvatar } from "@/components/berber-avatar";
@@ -12,12 +12,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 async function Liste() {
-  const [berberler, hizmetler, kategoriler, fiyatlar, hesaplar] = await Promise.all([
+  const [berberler, hizmetler, kategoriler, fiyatlar, hesaplar, sahipAdi] = await Promise.all([
     berberleriGetir(),
     hizmetleriGetir(),
     kategorileriGetir(),
     fiyatlariGetir(),
     berberHesaplariGetir(),
+    sahipAdiGetir(),
   ]);
   const m = metin.panel;
   const gruplar = kategoriler
@@ -30,7 +31,19 @@ async function Liste() {
     Object.fromEntries(fiyatlar.filter((f) => f.barber_id === id).map((f) => [f.service_id, f.price]));
   return (
     <>
-      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+      {/* Çoğu salonda sahip aynı zamanda berber: liste boşken tek dokunuşla kendini ekler. */}
+      {berberler.length === 0 && sahipAdi && sahipAdi.length >= 2 && sahipAdi.length <= 60 && (
+        <PanelForm action={berberKaydet} className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+          <h2 className="text-base font-semibold">{m.berber.kendiniEkleBaslik}</h2>
+          <p className="text-sm text-muted-foreground">{m.berber.kendiniEkleAciklama}</p>
+          <input type="hidden" name="ad" value={sahipAdi} />
+          <input type="hidden" name="sira" value={0} />
+          <div>
+            <GonderDugmesi>{m.berber.kendiniEkle(sahipAdi)}</GonderDugmesi>
+          </div>
+        </PanelForm>
+      )}
+      {berberler.length > 0 && <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {berberler.map((b) => (
           <li key={b.id} className={cn(!b.active && "bg-muted/60")}>
             {/* Kapalıyken yalnız foto, ad, unvan; düzenleme satıra dokununca açılır. */}
@@ -138,7 +151,7 @@ async function Liste() {
             </details>
           </li>
         ))}
-      </ul>
+      </ul>}
       <PanelForm action={berberKaydet} sifirla className="flex flex-wrap items-end gap-2">
         <label className="flex w-full flex-col gap-1 text-sm sm:w-auto">
           {m.berber.yeni}
