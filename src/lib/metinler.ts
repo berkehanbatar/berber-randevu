@@ -769,7 +769,8 @@ Berber: ${berber}`,
   salonFoto: {
     baslik: "Salon fotoğrafları",
     aciklama:
-      "Dükkânının içinden, dışından ya da logondan en çok 8 fotoğraf ekle; salon sayfasında galeri olarak görünür. Fotoğraf küçültülür, konum gibi ek bilgiler silinir.",
+      "Dükkânının içinden, dışından ya da logondan en çok 8 fotoğraf ekle; salon sayfasında galeri olarak görünür. İlk fotoğraf salon sayfasının üst kısmında kapak olur; sırayı oklarla değiştirebilirsin. Fotoğraf küçültülür, konum gibi ek bilgiler silinir.",
+    kapak: "Kapak",
     sayac: (n: number) => `${n}/8`,
     ekle: "Fotoğraf ekle",
     hazirlaniyor: "Fotoğraf hazırlanıyor…",
