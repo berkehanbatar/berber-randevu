@@ -48,6 +48,27 @@ export const metin = {
     anaSayfa: "Ana sayfa",
     aydinlatmaLink: "KVKK Aydınlatma Metni",
   },
+  // /llms.txt (yapay zekâ asistanları için site özeti, Markdown)
+  llms: {
+    ozet: "Berber salonlarından çevrim içi randevu alma sitesi. Salonu ve berberi seç, boş saati gör, ad soyad ve telefonla randevunu al.",
+    aciklama: [
+      "Site yalnız Türkçedir. Müşteri üye olmaz, uygulama indirmez; ödeme ya da kapora alınmaz, ücret salonda hizmetten sonra ödenir.",
+      "Her salonun kendi sayfası vardır: hizmetler ve fiyatlar, berberler, çalışma saatleri, adres, telefon ve fotoğraflar.",
+    ],
+    salonlarBaslik: "Salonlar",
+    telefon: "Tel.",
+    salonSayfasi: "Hizmet, fiyat, berber ve çalışma saatleri salon sayfasında; randevu da oradan alınır.",
+    salonYok: "Şu an yayında salon yok.",
+    nasilBaslik: "Randevu nasıl alınır",
+    nasil: [
+      "Salon sayfasında \"Randevu al\" düğmesine bas.",
+      "Hizmeti seç, berberi seç (ya da \"fark etmez\"), boş saatlerden birini seç.",
+      "Ad soyad ve telefon numaranı yaz, aydınlatma metnini onayla. E-posta istenmez.",
+      "Randevu o cihaza kaydedilir: siteyi aynı telefondan açınca randevunu görebilir, iptal edebilir ya da saatini değiştirebilirsin. Başka cihazdan iptal için salonu ara.",
+    ],
+    digerBaslik: "Diğer",
+    aydinlatma: "Kişisel verilerin nasıl işlendiği (KVKK).",
+  },
   bulunamadi: {
     baslik: "Sayfa bulunamadı",
     aciklama: "Aradığın sayfa ya da salon yok. Adres yanlış yazılmış ya da salon artık listelenmiyor olabilir.",
