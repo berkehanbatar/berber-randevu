@@ -228,6 +228,17 @@
   font-size: 0.875rem;
   line-height: 1.5;
 }
+/* Randevuya kalan süre (geri-sayim.tsx), biletin hemen altında. */
+.mk-kok .mk-kalan {
+  align-self: flex-start;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--mk-pirinc);
+  border-radius: 999px;
+  color: var(--mk-pirinc);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .mk-kok .mk-eylemler {
   display: flex;
   flex-direction: column;

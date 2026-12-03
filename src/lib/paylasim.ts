@@ -61,6 +61,12 @@ export function icsMetni(r: TakvimRandevusu, simdi: Date = new Date()): string {
     `DESCRIPTION:${kac(r.baslik)}`,
     "TRIGGER:-PT1H",
     "END:VALARM",
+    // İkinci alarm: yola çıkma hatırlatması (Berke 2026-12-04, son 15 dk).
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${kac(r.baslik)}`,
+    "TRIGGER:-PT15M",
+    "END:VALARM",
     "END:VEVENT",
     "END:VCALENDAR",
   ];

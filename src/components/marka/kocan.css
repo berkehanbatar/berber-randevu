@@ -103,6 +103,12 @@
   font-size: 0.875rem;
   line-height: 1.3;
 }
+.mk-kocan-kalan {
+  color: #9a6b1f;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
 .mk-kocan-sag {
   display: flex;
   flex: none;

@@ -17,6 +17,7 @@ describe("icsMetni", () => {
     expect(ics).toContain("DTSTART:20261202T113000Z\r\n");
     expect(ics).toContain("DTEND:20261202T120000Z\r\n");
     expect(ics).toContain("TRIGGER:-PT1H");
+    expect(ics).toContain("TRIGGER:-PT15M");
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
     expect(ics.replace(/\r\n/g, "")).not.toMatch(/\n/);
   });

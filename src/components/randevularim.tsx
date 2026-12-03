@@ -8,6 +8,7 @@ import { randevulariAl, randevulariDinle, randevulariEsitle, randevuUnut, type K
 import { tamTarih } from "@/lib/zaman";
 import { sonSecimSil } from "@/lib/son-secim";
 import { OkIkonu } from "@/components/marka/ikonlar";
+import { GeriSayim } from "@/components/geri-sayim";
 import "@/components/marka/kocan.css";
 
 const BOS: KayitliRandevu[] = [];
@@ -55,6 +56,7 @@ export function Randevularim({ salonSlug }: { salonSlug?: string }) {
                 <span className="mk-kocan-metin">
                   <span className="mk-kocan-tarih">{tamTarih(r.baslangic, r.tz)}</span>
                   {!salonSlug && <span className="mk-kocan-salon">{r.salon}</span>}
+                  {!r.puanSon && <GeriSayim baslangic={r.baslangic} className="mk-kocan-kalan" />}
                 </span>
               </span>
               <span className="mk-kocan-sag">

@@ -645,6 +645,12 @@ Berber: ${berber}`,
     yonet: "Randevumu yönet",
     kaldir: "Bu cihazdan kaldır",
   },
+  geriSayim: {
+    gun: (g: number, s: number) => (s ? `${g} gün ${s} saat kaldı` : `${g} gün kaldı`),
+    saat: (s: number, d: number) => (d ? `${s} saat ${d} dk kaldı` : `${s} saat kaldı`),
+    dakika: (d: number) => `${d} dk kaldı`,
+    birazdan: "Birazdan başlıyor",
+  },
   aydinlatma: {
     baslik: "KVKK Aydınlatma Metni",
     // TASLAK: yayına almadan önce hukuki gözden geçirme gerekir.

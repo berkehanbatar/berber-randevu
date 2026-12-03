@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { SaatSecici } from "@/components/saat-secici";
 import { randevuKaydet, randevuUnut } from "@/lib/randevularim";
 import { sonSecimKaydet } from "@/lib/son-secim";
+import { GeriSayim } from "@/components/geri-sayim";
 import "@/components/marka/bilet-modlar.css";
 import { TakvimDugmeleri } from "./takvim-dugmeleri";
 import { WhatsappDugmeleri } from "./whatsapp-dugmeleri";
@@ -131,6 +132,7 @@ export function RandevuYonet({
       <div className="mk-randevu-izgara flex flex-col gap-5">
         <div className="flex flex-col gap-4">
           {bilet}
+          {aktif && <GeriSayim baslangic={d.starts_at} className="mk-kalan" />}
           {bildirim && !iptalMi && (
             <p
               data-bilet-bilgi
