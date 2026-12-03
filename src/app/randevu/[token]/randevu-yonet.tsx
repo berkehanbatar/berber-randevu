@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { CalendarClock, X } from "lucide-react";
@@ -153,6 +154,16 @@ export function RandevuYonet({
 
           {!d.changeable && !iptalMi && (
             <p className="mk-soluk">{metin.yonet.degistirilemez}</p>
+          )}
+
+          {/* İptal edilen randevudan aynı salona yeni randevuya tek dokunuş. */}
+          {iptalMi && (
+            <div className="mk-hap-sira">
+              <Link href={`/${d.salon_slug}/randevu`} className="mk-hap">
+                <CalendarClock aria-hidden />
+                {metin.yonet.yeniRandevu}
+              </Link>
+            </div>
           )}
 
           {degistirilebilir && (

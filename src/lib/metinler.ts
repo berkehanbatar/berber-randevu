@@ -96,7 +96,7 @@ export const metin = {
       },
       {
         s: "Randevumu unutmamak için ne yapabilirim?",
-        c: "Randevuyu aldıktan sonra takvimine ekleyebilirsin; telefonun randevudan 1 saat önce hatırlatır. Site SMS ya da e-posta göndermez.",
+        c: "Randevuyu aldıktan sonra takvimine ekleyebilirsin; telefonun randevudan 1 saat ve 15 dakika önce hatırlatır. Site SMS ya da e-posta göndermez.",
       },
       {
         s: "Fiyatları nereden görürüm?",
@@ -261,6 +261,7 @@ export const metin = {
     degistir: "Saati değiştir",
     degisti: "Randevun güncellendi; bu cihazdaki kayıt da güncellendi.",
     degistirilemez: "Bu randevu artık değiştirilemez.",
+    yeniRandevu: "Yeni randevu al",
     bulunamadi: "Randevu bulunamadı. Bağlantı eskimiş ya da randevu salon tarafından değiştirilmiş olabilir. Bilgi için salonu ara.",
     adres: "Adres",
     salon: "Salon",
@@ -268,7 +269,7 @@ export const metin = {
     telefon: "Telefon",
     takvimeEkle: "Takvime ekle",
     googleTakvim: "Google Takvim",
-    takvimIpucu: "Takvimine ekle; randevudan 1 saat önce telefonun hatırlatsın.",
+    takvimIpucu: "Takvimine ekle; telefonun randevudan 1 saat ve 15 dakika önce hatırlatsın.",
     takvimBaslik: (salon: string) => `Berber randevusu – ${salon}`,
     takvimAciklama: (hizmet: string, berber: string) => `${hizmet}
 Berber: ${berber}`,

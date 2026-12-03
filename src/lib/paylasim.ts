@@ -40,7 +40,7 @@ function katla(satir: string): string {
   return parcalar.join("\r\n ");
 }
 
-// .ics dosyası: randevudan 1 saat önce telefonun kendi hatırlatması çalar.
+// .ics dosyası: randevudan 1 saat ve 15 dk önce telefonun kendi hatırlatması çalar.
 export function icsMetni(r: TakvimRandevusu, simdi: Date = new Date()): string {
   const satirlar = [
     "BEGIN:VCALENDAR",
