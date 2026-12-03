@@ -167,7 +167,8 @@ export const salonlar: Sahne = ({ gsap, ScrollTrigger, SplitText, Flip, direk, e
     const el = bolum.querySelector("[data-salon-panel], [data-salon-sayac]");
     return !!el && Object.keys(el).some((a) => a.startsWith("__reactFiber"));
   };
-  const kur = () => {
+  // ilk: sahne kurulumunda eşzamanlı çağrı; tam refresh'i tüm sahneler kurulunca hareket.tsx yapar.
+  const kur = (ilk = false) => {
     clearTimeout(bekleme);
     if (!hidrateMi()) {
       bekleme = setTimeout(kur, 150);
@@ -183,7 +184,7 @@ export const salonlar: Sahne = ({ gsap, ScrollTrigger, SplitText, Flip, direk, e
       if (!flipte) kartKur();
       return sayacTemizle;
     });
-    ScrollTrigger.refresh();
+    if (!ilk) ScrollTrigger.refresh();
   };
 
   // Panel hover/odak ×3, dokunmatikte basınca: tek delegasyon (paneller yeniden çizilse de
@@ -237,7 +238,7 @@ export const salonlar: Sahne = ({ gsap, ScrollTrigger, SplitText, Flip, direk, e
     if (varMi && !kuruldu) kur();
   });
   izle.observe(bolum, { childList: true, subtree: true });
-  if (bolum.querySelector("[data-salon-panel], [data-salon-sayac]")) kur();
+  if (bolum.querySelector("[data-salon-panel], [data-salon-sayac]")) kur(true);
 
   return () => {
     izle.disconnect();
