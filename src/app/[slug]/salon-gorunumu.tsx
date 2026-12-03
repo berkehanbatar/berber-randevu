@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { MapPin, MessageCircle } from "lucide-react";
+import { MapPin, MessageCircle, Phone } from "lucide-react";
 import { metin } from "@/lib/metinler";
 import type { SalonVerisi } from "@/lib/veri";
 import { fiyatEtiketi } from "@/lib/zaman";
@@ -14,6 +14,7 @@ import { PaylasDugmesi } from "./paylas-dugmesi";
 import { SalonLamba } from "./salon-lamba";
 import { SalonPuani } from "./salon-puani";
 import { SalonSaatleri } from "./salon-saatleri";
+import { SalonGalerisi } from "./salon-galerisi";
 import { TekrarAl } from "./tekrar-al";
 import { IlkBosEtiket, IlkBosSaglayici } from "./ilk-bos-saat";
 import { YapiskanCagri } from "./yapiskan-cagri";
@@ -164,19 +165,7 @@ export function SalonGorunumu({
             <h2 className="mk-h2">
               {metin.salon.galeri} <span className="mk-serif">{metin.salon.galeriSerif}</span>
             </h2>
-            <ul className="mk-galeri">
-              {fotolar.map((yol, i) => (
-                <li key={yol}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- Supabase genel adresi; tarayıcıda zaten küçültülmüş (≤1280px) */}
-                  <img
-                    src={salonFotoAdresi(yol)}
-                    alt={metin.salon.galeriFoto(salon.name, i + 1)}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </li>
-              ))}
-            </ul>
+            <SalonGalerisi adresler={fotolar.map(salonFotoAdresi)} salonAdi={salon.name} />
           </section>
         )}
 
@@ -187,6 +176,56 @@ export function SalonGorunumu({
           </section>
         )}
         {saatler.length > 0 && <SalonSaatleri saatler={saatler} tz={salon.timezone} />}
+
+        {(salon.address || salon.phone) && (
+          <section data-bolum="iletisim" className="mk-bolum">
+            <h2 className="mk-h2">{metin.salon.iletisim}</h2>
+            <dl className="mk-iletisim">
+              {salon.address && (
+                <div className="mk-iletisim-satir">
+                  <dt>{metin.salon.iletisimAdres}</dt>
+                  <dd>
+                    <span>
+                      {salon.address}
+                      {salon.city ? `, ${salon.city}` : ""}
+                    </span>
+                    {yolTarifi && (
+                      <a href={yolTarifi} target="_blank" rel="noopener noreferrer" className="mk-iletisim-baglanti">
+                        <MapPin aria-hidden />
+                        {metin.salon.yolTarifi}
+                      </a>
+                    )}
+                  </dd>
+                </div>
+              )}
+              {salon.phone && (
+                <div className="mk-iletisim-satir">
+                  <dt>{metin.salon.iletisimTelefon}</dt>
+                  <dd>
+                    <span className="mk-iletisim-tel">{salon.phone}</span>
+                    <span className="mk-iletisim-baglantilar">
+                      <a href={`tel:${salon.phone.replace(/\s/g, "")}`} className="mk-iletisim-baglanti">
+                        <Phone aria-hidden />
+                        {metin.salon.iletisimAra}
+                      </a>
+                      {waNumara && (
+                        <a
+                          href={whatsappAdresi(waNumara, metin.salon.whatsappMesaji)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mk-iletisim-baglanti"
+                        >
+                          <MessageCircle aria-hidden />
+                          {metin.salon.whatsapp}
+                        </a>
+                      )}
+                    </span>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        )}
       </div>
 
       {/* Uzun sayfanın sonunda ikinci çağrı: tabela düğmesi ekrandan çıkınca belirir; JS yoksa hep görünür. */}
