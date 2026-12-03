@@ -48,6 +48,13 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* Salonun kapalı olduğu gün: soluk, kesik çerçeve, seçilemez */
+.mk-kok .mk-gun[data-kapali] {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.55;
+  cursor: default;
+}
 .mk-kok .mk-gun:active {
   scale: 0.97;
 }

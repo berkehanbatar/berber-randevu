@@ -54,6 +54,7 @@ async function AkisIcerik({
         fiyatlar={veri.fiyatlar}
         berberler={veri.berberler}
         cakismalar={veri.cakismalar}
+        acikGunler={veri.saatler.map((s) => s.weekday)}
         simdi={simdiMs()}
         ilkBerber={typeof berber === "string" ? berber : null}
         ilkHizmetler={typeof hizmet === "string" ? hizmet.split(",").slice(0, 5) : null}

@@ -90,6 +90,7 @@ export function RandevuAkisi({
   turnstileSiteKey,
   ilkBerber = null,
   ilkHizmetler = null,
+  acikGunler,
 }: {
   salon: Salon;
   kategoriler: Kategori[];
@@ -101,6 +102,7 @@ export function RandevuAkisi({
   turnstileSiteKey: string;
   ilkBerber?: string | null; // bağlantıyla seçili gelen berber: akış hizmet adımından başlar
   ilkHizmetler?: string[] | null; // "tekrar al": berber + hizmetler geçerliyse akış saat adımından başlar
+  acikGunler?: number[]; // salonun açık olduğu haftanın günleri (gün şeridinde kapalılar işaretlenir)
 }) {
   const router = useRouter();
   // Geçerli bir berberle gelindiyse (hizmet veren, aktif) ilk adım atlanır.
@@ -432,6 +434,7 @@ export function RandevuAkisi({
                 secili={an}
                 onSec={setAn}
                 yenile={saatYenile}
+                acikGunler={acikGunler}
                 onOnay={() => adimaGit(4, "adim-ileri", () => setHata(null))}
               />
               {hata && (

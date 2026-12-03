@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { bosSaatler } from "@/app/actions";
 import { metin, hataMetni } from "@/lib/metinler";
-import { gunAnahtari, gunEtiketi, gunListesi, saatEtiketi } from "@/lib/zaman";
+import { gunAnahtari, gunEtiketi, gunListesi, isoGun, saatEtiketi } from "@/lib/zaman";
 import { MarkaDugme } from "@/components/marka/marka-dugme";
 import "@/components/marka/saat.css";
 
@@ -17,6 +17,7 @@ export function SaatSecici({
   onSec,
   yenile = 0,
   onOnay,
+  acikGunler,
 }: {
   hizmetIdleri: string[];
   berberId: string | null;
@@ -28,6 +29,8 @@ export function SaatSecici({
   yenile?: number; // değişince saatler yeniden yüklenir (ör. SLOT_TAKEN sonrası)
   // Verilirse saate dokununca "onaylıyor musun?" penceresi açılır; onaylanınca çağrılır.
   onOnay?: (an: string) => void;
+  // Salonun açık olduğu haftanın günleri (1 = Pzt ... 7 = Paz). Verilirse diğer günler "Kapalı" görünür.
+  acikGunler?: number[];
 }) {
   const pencere = useRef<HTMLDialogElement>(null);
   const [aday, setAday] = useState<string | null>(null);
@@ -43,10 +46,12 @@ export function SaatSecici({
     onOnay?.(aday);
   };
   const gunler = useMemo(() => gunListesi(new Date(simdi), tz, ufukGun), [simdi, tz, ufukGun]);
+  const acik = useMemo(() => (acikGunler?.length ? new Set(acikGunler) : null), [acikGunler]);
+  const kapali = (g: string) => acik !== null && !acik.has(isoGun(g));
   // Seçili saat varsa (geri dönülünce) onun günüyle açılır; yoksa bugünle.
   const [gun, setGun] = useState(() => {
     const g = secili ? gunAnahtari(new Date(secili), tz) : null;
-    return g && gunler.includes(g) ? g : gunler[0];
+    return g && gunler.includes(g) ? g : (gunler.find((x) => !kapali(x)) ?? gunler[0]);
   });
   // Seçili gün zemini eski günden yeni güne kayar: aradaki fark --gun-kay olarak verilir,
   // yeni zemin oradan 0'a kayar (marka-hareket.css). VT değil: zemin yazının altında kalmalı.
@@ -58,7 +63,7 @@ export function SaatSecici({
     setGun(g);
     onSec(null);
   };
-  const sonrakiGun = gunler[gunler.indexOf(gun) + 1];
+  const sonrakiGun = gunler.slice(gunler.indexOf(gun) + 1).find((x) => !kapali(x));
   // Sonuç, hangi istek için geldiğiyle birlikte tutulur; anahtar değişince "yükleniyor" türetilir.
   const hizmetAnahtari = hizmetIdleri.join(",");
   const anahtar = `${hizmetAnahtari}|${gun}|${berberId}|${yenile}`;
@@ -91,13 +96,16 @@ export function SaatSecici({
           const e = gunEtiketi(g);
           const [gunNo, ay] = e.tarih.split(" ");
           const aktif = g === gun;
+          const kapaliGun = kapali(g) && !aktif;
           return (
             <button
               key={g}
               type="button"
               data-gun={g}
               aria-pressed={aktif}
-              aria-label={`${e.gun} ${e.tarih}`}
+              aria-label={kapaliGun ? `${e.gun} ${e.tarih}, ${metin.salon.kapaliGun}` : `${e.gun} ${e.tarih}`}
+              disabled={kapaliGun}
+              data-kapali={kapaliGun ? "1" : undefined}
               onClick={() => gunSec(g)}
               className="mk-gun"
             >
@@ -109,7 +117,7 @@ export function SaatSecici({
                 {gunNo}
               </span>
               <span aria-hidden="true" className="mk-gun-ay">
-                {ay}
+                {kapaliGun ? metin.salon.kapaliGun : ay}
               </span>
             </button>
           );
@@ -202,7 +210,7 @@ export function SaatSecici({
               return (
                 <>
                   <span className="mk-saat-pencere-gun">
-                    {e.tarih} {e.gun}
+                    {e.gun} {e.tarih}
                   </span>
                   <span className="sr-only">, </span>
                   <span className="mk-saat-pencere-buyuk">{saatEtiketi(aday, tz)}</span>
