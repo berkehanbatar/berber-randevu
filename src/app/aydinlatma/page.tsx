@@ -4,7 +4,7 @@ import { MarkaKok } from "@/components/marka/marka-kok";
 import { BerberDiregi } from "@/components/marka/berber-diregi";
 import "@/components/marka/aydinlatma.css";
 
-export const metadata = { title: metin.aydinlatma.baslik };
+export const metadata = { title: metin.aydinlatma.baslik, alternates: { canonical: "/aydinlatma" } };
 
 export default function Aydinlatma() {
   return (

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { cn } from "@/lib/utils";
+import { metin } from "@/lib/metinler";
+import { OG_TEMEL } from "@/lib/site";
 import { Randevularim } from "@/components/randevularim";
 // Ortak marka parçaları anasayfa.css'ten ÖNCE (ana sayfanın geçersiz kılmaları sonra gelir).
 import "@/components/marka/direk.css";
@@ -21,6 +23,10 @@ import { AnasayfaHareket } from "@/components/anasayfa/hareket";
 // Salon kartlarında berber fotoğrafı olabilir (F5/F7, KVKK): arama motorları ana sayfa görsellerini
 // dizine eklemesin.
 export const metadata: Metadata = {
+  title: { absolute: metin.seo.anaBaslik },
+  description: metin.seo.anaAciklama,
+  alternates: { canonical: "/" },
+  openGraph: { ...OG_TEMEL, title: metin.seo.anaBaslik, description: metin.seo.anaAciklama, url: "/" },
   robots: { noimageindex: true },
 };
 

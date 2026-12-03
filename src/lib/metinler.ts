@@ -48,6 +48,17 @@ export const metin = {
     anaSayfa: "Ana sayfa",
     aydinlatmaLink: "KVKK Aydınlatma Metni",
   },
+  // Arama motoru başlık/açıklamaları (açıklama ≤ 160 karakter)
+  seo: {
+    anaBaslik: "Berber Randevu – Online berber randevusu al",
+    anaAciklama:
+      "Berberini seç, boş saati gör, randevunu dakikalar içinde al. Üyelik yok, uygulama yok, kapora yok; ücret salonda ödenir.",
+    salonBaslik: (ad: string, sehir: string) => `${ad} – ${sehir} berber randevusu`,
+    salonAciklama: (ad: string, sehir: string, adres: string | null) =>
+      `${ad}${adres ? `, ${adres}` : ""} (${sehir}). Hizmetler, fiyatlar, berberler ve boş saatler; online randevu al, ücreti salonda öde.`,
+    randevuBaslik: (ad: string) => `Randevu al – ${ad}`,
+    kapakAlt: (ad: string) => `${ad} salonundan bir kare`,
+  },
   // /llms.txt (yapay zekâ asistanları için site özeti, Markdown)
   llms: {
     ozet: "Berber salonlarından çevrim içi randevu alma sitesi. Salonu ve berberi seç, boş saati gör, ad soyad ve telefonla randevunu al.",

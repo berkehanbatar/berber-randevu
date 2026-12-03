@@ -8,6 +8,17 @@ import { MarkaKok } from "@/components/marka/marka-kok";
 import { SalonTabelasi } from "@/components/marka/tabela";
 import "@/components/marka/akis.css";
 import { RandevuAkisi } from "./randevu-akisi";
+import type { Metadata } from "next";
+
+// Akış sayfası tek başına içerik değil: dizine salon sayfası girer (noindex, bağlantılar izlenir).
+export async function generateMetadata({ params }: PageProps<"/[slug]/randevu">): Promise<Metadata> {
+  const { slug } = await params;
+  const veri = await salonGetir(slug);
+  return {
+    title: { absolute: veri ? metin.seo.randevuBaslik(veri.salon.name) : metin.bulunamadi.baslik },
+    robots: { index: false, follow: true },
+  };
+}
 
 async function AkisIcerik({
   params,

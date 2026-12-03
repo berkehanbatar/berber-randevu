@@ -21,9 +21,18 @@ const CSP = [
   "upgrade-insecure-requests",
 ].join("; ");
 
+// Dinamik sayfada metadata (title, description, canonical, og:*) body'ye akıtılır; listedeki botlara
+// <head> içinde, beklenerek verilir. Ayar varsayılan listeyi EZER: Next'in listesi
+// (next/dist/esm/shared/lib/router/utils/html-bots.js) aynen + JS çalıştırmayan yapay zekâ
+// tarayıcıları (AEO: ChatGPT, Claude, Perplexity vb.) + Googlebot (JS çalıştırsa da head garanti olsun).
+const VARSAYILAN_BOTLAR = String.raw`[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight`;
+const YZ_BOTLARI =
+  "Googlebot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|CCBot|Amazonbot|meta-externalagent|Bytespider|cohere-ai|DuckAssistBot|MistralAI-User|YouBot|TelegramBot";
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  htmlLimitedBots: new RegExp(`${VARSAYILAN_BOTLAR}|${YZ_BOTLARI}`, "i"),
   partialPrefetching: true,
   // Randevu yönetim bağlantısı jeton içerir: dış sitelere Referer ile sızmasın.
   // Aynı anahtar iki kuralda varsa sonraki geçerli olur (Next): genel kural önce, /randevu sonra.

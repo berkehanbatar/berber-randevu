@@ -3,6 +3,7 @@ import { Archivo, Geist } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
+import { OG_TEMEL, SITE_ADRESI } from "@/lib/site";
 import { SabitTemaDugmesi, TemaSaglayici } from "@/components/tema";
 
 const geistSans = Geist({
@@ -19,8 +20,13 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_ADRESI),
   title: { default: metin.site.ad, template: `%s – ${metin.site.ad}` },
   description: metin.site.aciklama,
+  applicationName: metin.site.ad,
+  openGraph: OG_TEMEL,
+  twitter: { card: "summary" },
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport: Viewport = {
