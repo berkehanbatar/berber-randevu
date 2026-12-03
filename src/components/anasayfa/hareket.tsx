@@ -396,6 +396,14 @@ export function AnasayfaHareket() {
             // Her sahne ayrı görevde, sırayla (pin'ler yukarıdan aşağı); arada tarayıcı nefes alır.
             // Sonradan oluşan tween/ScrollTrigger'lar baglam.add ile matchMedia bağlamına kaydolur.
             let durdu = false;
+            // Pin'li ScrollTrigger bir sonraki karede kendiliğinden tam refresh kuyruklar; zaman
+            // çizelgesine bağlı her tetikleyici de ilk tick'te kendini tek tek yeniler. Adımlar arasına
+            // kare girdiği için bunlar ayrı ayrı çalışıp aynı işi 3-4 kez yapıyordu (~1 sn, 4x CPU).
+            // Yeni pin oluşturan adımın sonunda aynı görevde tek tam refresh: kuyruktaki refresh
+            // (_refreshID değişir) ve tekil yenilemeler (start/end dolu) atlanır. Pin'den sonra
+            // oluşan tetikleyiciler kendini pin'ler yerindeyken ölçer; sonda ayrıca refresh gerekmez.
+            const pinSayisi = () => ScrollTrigger.getAll().reduce((n, t) => n + (t.pin ? 1 : 0), 0);
+            let pinler = pinSayisi();
             (async () => {
               for (const s of sahneler) {
                 // Ağır sahneler generator: her yield'de görev biter, kalan kısım sonraki görevde.
@@ -430,12 +438,13 @@ export function AnasayfaHareket() {
                     } catch (hata) {
                       console.error("Ana sayfa sahnesi kurulamadı", hata);
                     }
+                    const yeni = pinSayisi();
+                    if (yeni > pinler) ScrollTrigger.refresh();
+                    pinler = yeni;
                   });
                   if (bitti) break;
                 }
               }
-              await nefes();
-              if (!durdu && !iptal) ScrollTrigger.refresh();
             })();
             return () => {
               durdu = true;
