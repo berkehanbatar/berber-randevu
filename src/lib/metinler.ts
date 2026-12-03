@@ -58,6 +58,7 @@ export const metin = {
       `${ad}${adres ? `, ${adres}` : ""} (${sehir}). Hizmetler, fiyatlar, berberler ve boş saatler; online randevu al, ücreti salonda öde.`,
     randevuBaslik: (ad: string) => `Randevu al – ${ad}`,
     kapakAlt: (ad: string) => `${ad} salonundan bir kare`,
+    hizmetKatalogu: "Hizmetler ve başlangıç fiyatları",
   },
   // /llms.txt (yapay zekâ asistanları için site özeti, Markdown)
   llms: {

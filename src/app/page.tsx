@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cn } from "@/lib/utils";
 import { metin } from "@/lib/metinler";
 import { OG_TEMEL } from "@/lib/site";
+import { jsonLdMetni, siteYapisalVerisi } from "@/lib/yapisal-veri";
 import { Randevularim } from "@/components/randevularim";
 // Ortak marka parçaları anasayfa.css'ten ÖNCE (ana sayfanın geçersiz kılmaları sonra gelir).
 import "@/components/marka/direk.css";
@@ -26,28 +27,40 @@ export const metadata: Metadata = {
   title: { absolute: metin.seo.anaBaslik },
   description: metin.seo.anaAciklama,
   alternates: { canonical: "/" },
-  openGraph: { ...OG_TEMEL, title: metin.seo.anaBaslik, description: metin.seo.anaAciklama, url: "/" },
+  openGraph: {
+    ...OG_TEMEL,
+    title: metin.seo.anaBaslik,
+    description: metin.seo.anaAciklama,
+    url: "/",
+  },
   robots: { noimageindex: true },
 };
 
 // Bölüm sırası (Tur 1b §4): Açılış → Giriş + Dalış → Kayan şerit → Randevularım → Salonlar
 // → ayraç → Nasıl çalışır → ayraç → Salon sahiplerine → Alt bilgi.
 export default function Home() {
+  // Yapısal veri <main> dışında: animasyonlar main'in çocuklarını sayar/seçer, onlara dokunmasın.
   return (
-    <main id="ust" className={cn("as-kok", serifItalik.variable)}>
-      <Acilis />
-      <Giris />
-      <Serit />
-      <div className="as-randevularim">
-        <Randevularim />
-      </div>
-      <SalonlarBolumu />
-      <Ayrac />
-      <Nasil />
-      <Ayrac />
-      <Sahiplere />
-      <AltBilgi />
-      <AnasayfaHareket />
-    </main>
+    <>
+      <main id="ust" className={cn("as-kok", serifItalik.variable)}>
+        <Acilis />
+        <Giris />
+        <Serit />
+        <div className="as-randevularim">
+          <Randevularim />
+        </div>
+        <SalonlarBolumu />
+        <Ayrac />
+        <Nasil />
+        <Ayrac />
+        <Sahiplere />
+        <AltBilgi />
+        <AnasayfaHareket />
+      </main>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdMetni(siteYapisalVerisi()) }}
+      />
+    </>
   );
 }

@@ -7,6 +7,7 @@ import { MarkaKok } from "@/components/marka/marka-kok";
 import { SalonGorunumu } from "./salon-gorunumu";
 import { salonFotoAdresi } from "@/lib/foto";
 import { OG_TEMEL } from "@/lib/site";
+import { jsonLdMetni, salonYapisalVerisi } from "@/lib/yapisal-veri";
 
 // Arama/paylaşım önizlemesi: salon adı + il, açıklama, kanonik adres; paylaşım görseli salonun
 // ilk galeri fotoğrafı (galeride insan yüzü olmayan kareler; berber fotoğrafı kullanılmaz).
@@ -39,7 +40,12 @@ async function SalonIcerik({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const veri = await salonGetir(slug);
   if (!veri) notFound();
-  return <SalonGorunumu veri={veri} />;
+  return (
+    <>
+      <SalonGorunumu veri={veri} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdMetni(salonYapisalVerisi(veri)) }} />
+    </>
+  );
 }
 
 export default function SalonSayfasi({ params }: PageProps<"/[slug]">) {
