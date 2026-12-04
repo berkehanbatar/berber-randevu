@@ -3,6 +3,7 @@ import { metin } from "@/lib/metinler";
 import { BerberDiregi } from "./berber-diregi";
 import { MakasIkonu } from "./ikonlar";
 import { Madalyon } from "./madalyon";
+import { telefonGoster } from "@/lib/zaman";
 
 export type BiletDurumu = "taslak" | "onayli" | "iptal" | "gecmis";
 
@@ -130,7 +131,7 @@ export function Bilet({
                 <dt>{metin.yonet.telefon}</dt>
                 <dd>
                   <a href={`tel:${telefon.replace(/\s/g, "")}`} className="mk-bilet-tel">
-                    {telefon}
+                    {telefonGoster(telefon)}
                   </a>
                 </dd>
               </div>

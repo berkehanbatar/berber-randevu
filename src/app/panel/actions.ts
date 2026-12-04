@@ -18,7 +18,7 @@ import {
   KART_FOTO_ONAY_SURUMU,
   SALON_FOTO_ONAY_SURUMU,
 } from "@/lib/metinler";
-import { gecerliGun, gunBaslangici, gunEkle } from "@/lib/zaman";
+import { gecerliGun, gunBaslangici, gunEkle, telefonuNormalle } from "@/lib/zaman";
 import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler";
 import { EN_COK_HIZMET } from "@/lib/fiyat";
 import { varsayilanCakisanlar } from "@/lib/cakisma";
@@ -234,19 +234,27 @@ export async function sifreDegistir(_o: Durum, fd: FormData): Promise<Durum> {
 }
 
 // ------------------------------------------------------------------ salon bilgileri
-// Salondan not ve hakkında yazısı (salon sayfasında herkese görünür). Boş = gösterilmez.
+// Salon adı, telefonu (WhatsApp düğmesi de bundan), not ve hakkında yazısı (salon sayfasında herkese
+// görünür). Boş not/hakkında/telefon = gösterilmez. Telefon _normalize_tr_phone biçiminde saklanır.
 export async function salonBilgiKaydet(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon } = await sahipSalonu();
+  const h = metin.panel.salonBilgi.hata;
+  const ad = yazi(fd, "ad").replace(/\s+/g, " ");
+  const telGirdi = yazi(fd, "telefon");
+  const telefon = telGirdi ? telefonuNormalle(telGirdi) : null;
   const not = yazi(fd, "not").replace(/\s+/g, " ") || null;
   const hakkinda = yazi(fd, "hakkinda").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n") || null;
+  if (ad.length < 2 || ad.length > 100) return { ok: false, mesaj: h.ad };
+  if (telGirdi && !telefon) return { ok: false, mesaj: h.telefon };
   if ((not && not.length > 200) || (hakkinda && hakkinda.length > 1000)) return hata("INVALID_INPUT");
   const { data, error } = await db
     .from("salons")
-    .update({ notice: not, about: hakkinda })
+    .update({ name: ad, phone: telefon, notice: not, about: hakkinda })
     .eq("id", salon.id)
     .select("id");
   if (error) return dbHatasi(error);
   if (!data?.length) return hata("NOT_OWNER");
+  if (ad !== salon.name) updateTag(PODYUM_ETIKETI); // ana sayfa podyumunda salon adı
   return tamam();
 }
 

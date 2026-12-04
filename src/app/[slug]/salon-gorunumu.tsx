@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { MapPin, MessageCircle, Phone } from "lucide-react";
 import { metin } from "@/lib/metinler";
 import type { SalonVerisi } from "@/lib/veri";
-import { fiyatEtiketi } from "@/lib/zaman";
+import { fiyatEtiketi, telefonGoster } from "@/lib/zaman";
 import { aralik } from "@/lib/fiyat";
 import { MarkaDugme } from "@/components/marka/marka-dugme";
 import { SalonTabelasi } from "@/components/marka/tabela";
@@ -202,7 +202,7 @@ export function SalonGorunumu({
                 <div className="mk-iletisim-satir">
                   <dt>{metin.salon.iletisimTelefon}</dt>
                   <dd>
-                    <span className="mk-iletisim-tel">{salon.phone}</span>
+                    <span className="mk-iletisim-tel">{telefonGoster(salon.phone)}</span>
                     <span className="mk-iletisim-baglantilar">
                       <a href={`tel:${salon.phone.replace(/\s/g, "")}`} className="mk-iletisim-baglanti">
                         <Phone aria-hidden />

@@ -168,9 +168,14 @@ export async function salonOnizlemeGetir(): Promise<SalonVerisi> {
 
 export type PanelBerber = { id: string; name: string; active: boolean; sort_order: number; photo_path: string | null; title: string | null };
 // Salon sayfasında görünen serbest metinler
-export async function salonBilgisiGetir(): Promise<{ notice: string | null; about: string | null }> {
+export async function salonBilgisiGetir(): Promise<{
+  name: string;
+  phone: string | null;
+  notice: string | null;
+  about: string | null;
+}> {
   const { db, salon } = await sahipSalonu();
-  const { data, error } = await db.from("salons").select("notice, about").eq("id", salon.id).single();
+  const { data, error } = await db.from("salons").select("name, phone, notice, about").eq("id", salon.id).single();
   if (error) throw new Error(error.message);
   return data;
 }

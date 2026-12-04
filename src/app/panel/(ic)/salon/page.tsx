@@ -7,6 +7,7 @@ import { salonBilgiKaydet } from "../../actions";
 import { GonderDugmesi, PanelForm } from "../../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
 import { cn } from "@/lib/utils";
+import { telefonGoster } from "@/lib/zaman";
 import { KartFotografi } from "./kart-fotografi";
 import { SalonFotograflari } from "./salon-fotograflari";
 import { SalonKonumu } from "./salon-konumu";
@@ -20,6 +21,24 @@ async function Form() {
       <p className="text-sm text-muted-foreground">
         {m.aciklama} {m.kisisel}
       </p>
+      <label className="flex flex-col gap-1 text-sm">
+        {m.ad}
+        <input name="ad" defaultValue={bilgi.name} required minLength={2} maxLength={100} className={girdiSinifi} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        {m.telefon}
+        <input
+          name="telefon"
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          defaultValue={bilgi.phone ? telefonGoster(bilgi.phone) : ""}
+          maxLength={20}
+          placeholder={m.telefonIpucu}
+          className={girdiSinifi}
+        />
+        <span className="text-xs text-muted-foreground">{m.telefonAciklama}</span>
+      </label>
       <label className="flex flex-col gap-1 text-sm">
         {m.not}
         <input

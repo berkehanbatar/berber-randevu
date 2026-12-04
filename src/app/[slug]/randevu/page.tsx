@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { metin } from "@/lib/metinler";
 import { salonGetir } from "@/lib/veri";
-import { simdiMs } from "@/lib/zaman";
+import { simdiMs, telefonGoster } from "@/lib/zaman";
 import { MarkaKok } from "@/components/marka/marka-kok";
 import { SalonTabelasi } from "@/components/marka/tabela";
 import "@/components/marka/akis.css";
@@ -42,7 +42,7 @@ async function AkisIcerik({
             {metin.akis.jsGerekli}{" "}
             {veri.salon.phone ? (
               <a href={`tel:${veri.salon.phone.replace(/\s/g, "")}`}>
-                {veri.salon.phone}
+                {telefonGoster(veri.salon.phone)}
               </a>
             ) : null}
           </p>
