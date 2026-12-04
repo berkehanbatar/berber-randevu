@@ -117,7 +117,8 @@ export function RandevuAkisi({
           { hizmetIdleri: hizmetler.map((h) => h.id), berberIdleri: berberler.map((b) => b.id), fiyatlar, cakismalar },
         )
       : null;
-  const [adim, setAdim] = useState<Adim>(tekrar ? 3 : baslangicBerber ? 2 : 1);
+  const ilkAdim: Adim = tekrar ? 3 : baslangicBerber ? 2 : 1;
+  const [adim, setAdim] = useState<Adim>(ilkAdim);
   const [secilen, setSecilen] = useState<string[]>(tekrar?.hizmetler ?? []);
   const [berberSecim, setBerberSecim] = useState<string | null>(baslangicBerber); // id ya da FARK_ETMEZ
   const [an, setAn] = useState<string | null>(null);
@@ -144,7 +145,7 @@ export function RandevuAkisi({
   }, [adim]);
   // Adım değişimi yön türüyle bir transition içinde (VT kayması). Başlık ekranın üstünde kaldıysa
   // önce anında oraya kaydırılır; kayma VT görüntüsünü bozmasın.
-  const adimaGit = (yeni: Adim | ((a: Adim) => Adim), yon: Yon, once?: () => void) => {
+  const adimDegis = (yeni: Adim | ((a: Adim) => Adim), yon: Yon, once?: () => void) => {
     const ust = baslik.current?.getBoundingClientRect().top ?? 0;
     if (ust < 0) window.scrollTo({ top: window.scrollY + ust - 16, behavior: "instant" });
     startTransition(() => {
@@ -153,6 +154,38 @@ export function RandevuAkisi({
       setAdim(yeni);
     });
   };
+  // Telefonun geri tuşu akıştan çıkarmasın: her ileri adım aynı adrese bir geçmiş kaydı ekler
+  // (history.state.akisAdim); geri tuşu bir önceki adımı açar. gecmis = bu akışın eklediği kayıt.
+  const gecmis = useRef(0);
+  const adimaGit = (yeni: Adim, yon: Yon, once?: () => void) => {
+    adimDegis(yeni, yon, once);
+    if (yon === "adim-ileri") {
+      gecmis.current += 1;
+      window.history.pushState({ akisAdim: yeni, akisDerinlik: gecmis.current }, "");
+    }
+  };
+  const geriAdim = () => {
+    if (gecmis.current > 0) return window.history.back(); // popstate aşağıda adımı açar
+    adimDegis((a) => (a - 1) as Adim, "adim-geri", () => {
+      setHata(null);
+      setBilgi(null);
+    });
+  };
+  useEffect(() => {
+    const dondu = (e: PopStateEvent) => {
+      gecmis.current = Number(e.state?.akisDerinlik) || 0;
+      // İleri tuşunda seçimi eksik bir adıma atlanmaz
+      const enCok: Adim = !berberSecim ? 1 : !secilen.length ? 2 : !an ? 3 : 4;
+      const hedef = Math.min(Number(e.state?.akisAdim) || ilkAdim, enCok) as Adim;
+      if (hedef === adim) return;
+      adimDegis(hedef, hedef < adim ? "adim-geri" : "adim-ileri", () => {
+        setHata(null);
+        setBilgi(null);
+      });
+    };
+    window.addEventListener("popstate", dondu);
+    return () => window.removeEventListener("popstate", dondu);
+  });
 
   const uygun = uygunBerberler(berberler, fiyatlar, secilen);
   const berberId = berberSecim === FARK_ETMEZ ? null : berberSecim;
@@ -234,6 +267,7 @@ export function RandevuAkisi({
           setSaatYenile((k) => k + 1);
           setAdim(3);
         });
+        if (gecmis.current > 0) window.history.back(); // geçmiş de saat adımına döner
       }
     });
   }
@@ -270,12 +304,7 @@ export function RandevuAkisi({
             <button
               type="button"
               className="mk-geri"
-              onClick={() =>
-                adimaGit((a) => (a - 1) as Adim, "adim-geri", () => {
-                  setHata(null);
-                  setBilgi(null);
-                })
-              }
+              onClick={geriAdim}
             >
               ← {metin.genel.geri}
             </button>
