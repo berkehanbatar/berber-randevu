@@ -10,6 +10,7 @@ import { erisimBitir } from "./yonetim/actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TemaDugmesi } from "@/components/tema";
 import { MenuBaglantilari } from "./menu-baglantilari";
+import { BildirimSorusu } from "./bildirim-sorusu";
 
 export const metadata: Metadata = { title: metin.panel.baslik, robots: { index: false } };
 
@@ -107,6 +108,13 @@ async function UyelikSeridi() {
   );
 }
 
+// Salonu olan berber/sahip bildirimi bu cihazda açmadıysa bir kez sorulur. Geçici şifreyle
+// (önce şifre değişmeli) ve yönetici destek erişiminde sorulmaz (DB de abone olmaya izin vermez).
+async function BildirimSorusuKapisi() {
+  const { salon, sifreDegismeli, yoneticiBitis } = await panelOturumu();
+  return salon && !sifreDegismeli && !yoneticiBitis ? <BildirimSorusu /> : null;
+}
+
 export default function PanelDuzeni({ children }: LayoutProps<"/panel">) {
   return (
     <div className="flex flex-1 flex-col">
@@ -148,6 +156,9 @@ export default function PanelDuzeni({ children }: LayoutProps<"/panel">) {
           <UyelikSeridi />
         </Suspense>
         {children}
+        <Suspense>
+          <BildirimSorusuKapisi />
+        </Suspense>
       </main>
     </div>
   );

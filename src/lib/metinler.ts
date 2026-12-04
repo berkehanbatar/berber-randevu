@@ -36,7 +36,7 @@ export const KART_FOTO_ONAY_SURUMU = "berber-kart-foto-2026-12-02";
 // Salon fotoğrafları (migration 30): sahibin "görünen kişilerin onayı alındı" beyanının sürümü.
 export const SALON_FOTO_ONAY_SURUMU = "salon-foto-2026-12-02";
 // Panel anlık bildirim rızası (push_subscriptions.consent_version)
-export const BILDIRIM_ONAY_SURUMU = "panel-bildirim-2026-12-04";
+export const BILDIRIM_ONAY_SURUMU = "panel-bildirim-2026-12-04b"; // b: metin Hesabım + panel sorusunda ortak
 
 export const metin = {
   site: {
@@ -354,7 +354,20 @@ Berber: ${berber}`,
         "iPhone'da bildirim için önce sitenin Paylaş menüsünden \"Ana Ekrana Ekle\" ile paneli ana ekrana ekle, oradan aç.",
       hata: "Bildirim açılamadı. Biraz sonra yeniden dene.",
       riza:
-        "Bu cihazın bildirim adresinin ve şifreleme anahtarlarının randevu bildirimi için saklanmasına açık rıza veriyorum. Bildirim, tarayıcının bildirim servisi (Google, Apple ya da Mozilla; yurt dışı) üzerinden şifreli gider; kilit ekranında tarih, hizmet ve berber adı görünür, müşteri adı/telefonu görünmez. İstediğin an \"Bu cihazda kapat\" ile geri alabilirsin; ayrıntı yukarıdaki aydınlatma metninde.",
+        "Bu cihazın bildirim adresinin ve şifreleme anahtarlarının randevu bildirimi için saklanmasına açık rıza veriyorum. Bildirim, tarayıcının bildirim servisi (Google, Apple ya da Mozilla; yurt dışı) üzerinden şifreli gider; kilit ekranında tarih, hizmet ve berber adı görünür, müşteri adı/telefonu görünmez. İstediğin an Hesabım > \"Bu cihazda kapat\" ile geri alabilirsin; ayrıntı Hesabım sayfasındaki aydınlatma metninde.",
+      // Panele girince bir kez sorulan pencere (bildirim-sorusu.tsx). İzin penceresi tarayıcı
+      // kuralı gereği ancak düğmeye dokununca açılır.
+      soru: {
+        baslik: "Yeni randevuda telefonun haber versin mi?",
+        aciklama:
+          "Bildirimleri açarsan yeni, iptal edilen ve saati değişen randevular bu cihaza anında düşer; site kapalıyken de.",
+        aydinlatma: "Aydınlatma metni (Hesabım)",
+        sonra: "Şimdi değil",
+        tamam: "Tamam",
+        acildi: "Bildirimler açıldı. Yeni randevu gelince bu cihaz haber verecek.",
+        iphone:
+          "iPhone'da bildirim için: Safari'de Paylaş düğmesine dokun, \"Ana Ekrana Ekle\"yi seç. Sonra paneli ana ekrandaki simgeden aç; bu soru orada yeniden çıkar.",
+      },
       // Bildirimin kendisi (müşteri adı/telefonu YOK)
       yeni: "Yeni randevu",
       iptal: "Randevu iptal edildi",
@@ -400,7 +413,7 @@ Berber: ${berber}`,
         "Barındırma Supabase (Frankfurt/AB) üzerindedir. Saklama: salon sahibi hesabını kapatınca ya da seni pasife alınca e-posta adresin silinir.",
         "Gelme işareti: bir randevuyu “geldi” ya da “gelmedi” olarak işaretlediğinde, işareti senin hesabının koyduğu denetim izi olarak kaydedilir. Amaç: müşterinin puan verebilmesi, salonların aylık sıralamasında işaretleme oranının ölçülmesi ve kötüye kullanımın önlenmesi. Hukuki sebep: meşru menfaat (KVKK m.5/2-f). Bu kayıt müşteriye ya da herkese açık sayfalara gösterilmez; randevu 2 yıl sonra anonimleştirilince silinir. Puanlar salon düzeyinde tutulur; berber bazında puan yoktur.",
         "Fotoğrafının ana sayfadaki salon kartında görünmesi için hem salon sahibinin seni seçmesi hem de bu sayfadan senin ayrıca onay vermen gerekir. Ayrıntılar aşağıdaki kart fotoğrafı aydınlatma metnindedir.",
-        "Anlık bildirim (isteğe bağlı): bildirimleri açtığın cihazın tarayıcısının verdiği bildirim adresi ve şifreleme anahtarları saklanır. Amaç: yeni, iptal edilen ya da saati değişen randevuyu sana haber vermek. Hukuki sebep: açık rızan (KVKK m.5/1). Rızanı panelde “Bu cihazda kapat” ile istediğin an geri alabilirsin; kayıt o an silinir. Hesabın kapanınca ya da son rızandan 12 ay sonra da silinir. Bildirim tarayıcının bildirim servisi (Google, Apple ya da Mozilla; yurt dışı) üzerinden şifreli gider ve müşterinin adını/telefonunu içermez.",
+        "Anlık bildirim (isteğe bağlı): bildirimleri açtığın cihazın tarayıcısının verdiği bildirim adresi ve şifreleme anahtarları saklanır. Amaç: yeni, iptal edilen ya da saati değişen randevuyu sana haber vermek. Hukuki sebep: açık rızan (KVKK m.5/1). Rızanı panelde “Bu cihazda kapat” ile istediğin an geri alabilirsin; kayıt o an silinir. Hesabın kapanınca ya da son rızandan 12 ay sonra da silinir. Bildirim tarayıcının bildirim servisi (Google, Apple ya da Mozilla; yurt dışı) üzerinden şifreli gider ve müşterinin adını/telefonunu içermez. Panel bildirim sorusunu ertelersen bu cihazda yalnız ertelediğin an tutulur (kişisel veri değil, 7 gün sonra soru yeniden çıkar).",
         "KVKK m.11 kapsamındaki hakların için yukarıdaki adrese yazabilirsin (en geç 30 gün içinde yanıtlanır).",
       ],
       // Salon sahibinin kendi Hesabım sayfasında görünür (kendi verisi için aydınlatma).
@@ -411,7 +424,7 @@ Berber: ${berber}`,
         "Barındırma Supabase (Frankfurt/AB) üzerindedir. Saklama: panel hesabın kapatılınca e-posta adresin silinir.",
         "Gelme işareti: bir randevuyu “geldi” ya da “gelmedi” olarak işaretlediğinde, işareti senin hesabının koyduğu denetim izi olarak kaydedilir. Amaç: müşterinin puan verebilmesi, salonların aylık sıralamasında işaretleme oranının ölçülmesi ve kötüye kullanımın önlenmesi. Hukuki sebep: meşru menfaat (KVKK m.5/2-f). Bu kayıt müşteriye ya da herkese açık sayfalara gösterilmez; randevu 2 yıl sonra anonimleştirilince silinir.",
         "Kart fotoğrafı seçimi: ana sayfa kartı için berber seçtiğinde ya da seçimi kaldırdığında, işlemi senin hesabının yaptığı (an ve metin sürümüyle) denetim izi olarak kaydedilir. Bu kayıtlar yalnız gerektiği kadar saklanır: geri alınan ya da yenisiyle değişen kayıtlar 6 ay sonra silinir; hiçbir kayıt 2 yıldan uzun tutulmaz.",
-        "Anlık bildirim (isteğe bağlı): bildirimleri açtığın cihazın tarayıcısının verdiği bildirim adresi ve şifreleme anahtarları saklanır. Amaç: yeni, iptal edilen ya da saati değişen randevuyu sana haber vermek. Hukuki sebep: açık rızan (KVKK m.5/1). Rızanı panelde “Bu cihazda kapat” ile istediğin an geri alabilirsin; kayıt o an silinir. Hesabın kapanınca ya da son rızandan 12 ay sonra da silinir. Bildirim tarayıcının bildirim servisi (Google, Apple ya da Mozilla; yurt dışı) üzerinden şifreli gider ve müşterinin adını/telefonunu içermez.",
+        "Anlık bildirim (isteğe bağlı): bildirimleri açtığın cihazın tarayıcısının verdiği bildirim adresi ve şifreleme anahtarları saklanır. Amaç: yeni, iptal edilen ya da saati değişen randevuyu sana haber vermek. Hukuki sebep: açık rızan (KVKK m.5/1). Rızanı panelde “Bu cihazda kapat” ile istediğin an geri alabilirsin; kayıt o an silinir. Hesabın kapanınca ya da son rızandan 12 ay sonra da silinir. Bildirim tarayıcının bildirim servisi (Google, Apple ya da Mozilla; yurt dışı) üzerinden şifreli gider ve müşterinin adını/telefonunu içermez. Panel bildirim sorusunu ertelersen bu cihazda yalnız ertelediğin an tutulur (kişisel veri değil, 7 gün sonra soru yeniden çıkar).",
         "KVKK m.11 kapsamındaki hakların için yukarıdaki adrese yazabilirsin (en geç 30 gün içinde yanıtlanır).",
       ],
     },

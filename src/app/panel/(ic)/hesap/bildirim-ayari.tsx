@@ -33,10 +33,10 @@ async function kayit() {
   return navigator.serviceWorker.register("/sw.js", { scope: "/" });
 }
 
-export function BildirimAyari() {
+// Bu cihazın bildirim durumu ve aç/kapat/dene işlemleri: Hesabım ayarı ve panel sorusu paylaşır.
+export function useBildirim() {
   const m = metin.panel.bildirim;
   const [hal, setHal] = useState<Hal>("yukleniyor");
-  const [riza, setRiza] = useState(false);
   const [mesaj, setMesaj] = useState<string | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
 
@@ -56,27 +56,32 @@ export function BildirimAyari() {
     })().catch(() => setHal("kapali"));
   }, []);
 
-  async function ac() {
+  // İzin penceresi yalnız kullanıcı dokunuşuyla açılır (iPhone şartı): bunu bir tıklamada çağır.
+  async function ac(riza: boolean) {
     setBekliyor(true);
     setMesaj(null);
     try {
       const izin = await Notification.requestPermission();
       if (izin !== "granted") {
         setHal(izin === "denied" ? "engelli" : "kapali");
-        return;
+        return false;
       }
       const r = await kayit();
       await navigator.serviceWorker.ready;
       const s =
         (await r.pushManager.getSubscription()) ??
         (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: anahtarBaytlari(ACIK_ANAHTAR) }));
-      if (await bildirimAboneOl(abonelikVerisi(s), riza)) setHal("acik");
-      else setMesaj(m.hata);
+      if (await bildirimAboneOl(abonelikVerisi(s), riza)) {
+        setHal("acik");
+        return true;
+      }
+      setMesaj(m.hata);
     } catch {
       setMesaj(m.hata);
     } finally {
       setBekliyor(false);
     }
+    return false;
   }
 
   async function kapat() {
@@ -109,6 +114,14 @@ export function BildirimAyari() {
     }
   }
 
+  return { hal, mesaj, bekliyor, ac, kapat, dene };
+}
+
+export function BildirimAyari() {
+  const m = metin.panel.bildirim;
+  const { hal, mesaj, bekliyor, ac, kapat, dene } = useBildirim();
+  const [riza, setRiza] = useState(false);
+
   if (hal === "yukleniyor") return null;
   return (
     <section className="mt-6 flex max-w-xl flex-col gap-3 rounded-xl border bg-card p-3 text-sm">
@@ -123,7 +136,7 @@ export function BildirimAyari() {
             <input type="checkbox" className="mt-1 size-4" checked={riza} onChange={(e) => setRiza(e.target.checked)} />
             <span>{m.riza}</span>
           </label>
-          <Button className="self-start" onClick={ac} disabled={!riza} bekliyor={bekliyor}>
+          <Button className="self-start" onClick={() => ac(riza)} disabled={!riza} bekliyor={bekliyor}>
             {m.ac}
           </Button>
         </>
