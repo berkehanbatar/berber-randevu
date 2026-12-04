@@ -40,6 +40,19 @@ async function Form() {
         <span className="text-xs text-muted-foreground">{m.telefonAciklama}</span>
       </label>
       <label className="flex flex-col gap-1 text-sm">
+        {m.ufuk}
+        <select name="ufuk" defaultValue={bilgi.booking_horizon_days} className={girdiSinifi}>
+          {[...new Set([7, 14, 21, 30, 45, 60, 90, bilgi.booking_horizon_days])]
+            .sort((x, y) => x - y)
+            .map((g) => (
+              <option key={g} value={g}>
+                {m.ufukGun(g)}
+              </option>
+            ))}
+        </select>
+        <span className="text-xs text-muted-foreground">{m.ufukAciklama}</span>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
         {m.not}
         <input
           name="not"

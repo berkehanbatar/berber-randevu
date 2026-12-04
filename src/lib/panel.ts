@@ -171,11 +171,12 @@ export type PanelBerber = { id: string; name: string; active: boolean; sort_orde
 export async function salonBilgisiGetir(): Promise<{
   name: string;
   phone: string | null;
+  booking_horizon_days: number;
   notice: string | null;
   about: string | null;
 }> {
   const { db, salon } = await sahipSalonu();
-  const { data, error } = await db.from("salons").select("name, phone, notice, about").eq("id", salon.id).single();
+  const { data, error } = await db.from("salons").select("name, phone, booking_horizon_days, notice, about").eq("id", salon.id).single();
   if (error) throw new Error(error.message);
   return data;
 }
