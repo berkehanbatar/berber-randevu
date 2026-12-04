@@ -165,7 +165,7 @@
     transform: translateY(-100%);
   }
 
-  /* ---------- Randevu al düğmesi: şerit süpürmesi + ok kayması + basılı geri bildirim ---------- */
+  /* ---------- Randevu al düğmesi: şerit süpürmesi + basılı geri bildirim ---------- */
   .as-kok [data-dugme-serit] {
     transform: translateX(-101%);
     transition: transform 0.55s var(--kepenk);
@@ -173,10 +173,6 @@
   .as-kok [data-randevu-dugme]:is(:hover, :focus-visible, :active) [data-dugme-serit],
   .as-kok [data-salon-panel][data-etkin] [data-dugme-serit] {
     transform: translateX(0);
-  }
-  .as-kok [data-randevu-dugme]:is(:hover, :focus-visible) .as-dugme-ok-ic,
-  .as-kok [data-randevu-dugme][data-bas] .as-dugme-ok-ic {
-    animation: as-ok-kay 0.55s var(--kepenk);
   }
   .as-kok [data-randevu-dugme] {
     transition: scale 0.3s var(--yay);
@@ -302,12 +298,6 @@
   @keyframes as-kes-alt {
     0%, 100% { transform: rotate(0); }
     50% { transform: rotate(14deg); }
-  }
-  @keyframes as-ok-kay {
-    0% { transform: none; }
-    45% { transform: translateX(140%); }
-    46% { transform: translateX(-140%); }
-    100% { transform: none; }
   }
   @keyframes as-serit-akis {
     from { transform: translateX(0); }

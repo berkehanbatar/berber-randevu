@@ -28,17 +28,15 @@
   --dugme-yazi: #f6f6f3;
   --dugme-kenar: var(--as-pirinc-acik);
   --dugme-serit: #e2b867;
-  --dugme-ok-bg: #e2b867;
-  --dugme-ok-yazi: #1c2733;
   position: relative;
   isolation: isolate;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 1rem;
   width: 100%;
   min-height: 3.5rem;
-  padding: 0.3125rem 0.3125rem 0.3125rem 1.5rem;
+  padding: 0.3125rem 1.5rem;
   border: 2px solid var(--dugme-kenar);
   border-radius: 999px;
   background: var(--dugme-bg);
@@ -71,25 +69,4 @@
 }
 :is(.as-kok, .mk-kok) .as-dugme-yazi {
   display: block;
-}
-:is(.as-kok, .mk-kok) .as-dugme-ok {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 50%;
-  background: var(--dugme-ok-bg);
-  color: var(--dugme-ok-yazi);
-  overflow: clip;
-}
-:is(.as-kok, .mk-kok) .as-dugme-ok-ic {
-  display: block;
-  width: 1.375rem;
-  height: 1.375rem;
-}
-:is(.as-kok, .mk-kok) .as-dugme-ok-ic svg {
-  display: block;
-  width: 100%;
-  height: 100%;
 }

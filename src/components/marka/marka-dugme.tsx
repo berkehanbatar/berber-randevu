@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes } from "react";
 import { KayanEtiket } from "./kayan-etiket";
-import { OkIkonu } from "./ikonlar";
 
 // Markanın büyük birincil düğmesi (genel Button'a dokunmaz).
 // Katmanlar: pirinç kenar + direk şeridi deseni (`data-dugme-serit`, basınca süpürme için),
-// Archivo dar büyük yazı (yuvarlanan etiket), sağda pirinç daire içinde ok (`data-dugme-ok`).
-// Hover/active kancaları: [data-randevu-dugme], [data-dugme-serit], [data-dugme-ok], [data-kayan].
+// Archivo dar büyük yazı (yuvarlanan etiket), ortada. Sağdaki ok dairesi kaldırıldı: kaydırma
+// tutamacı gibi okunuyordu (kullanıcı geri bildirimi).
+// Hover/active kancaları: [data-randevu-dugme], [data-dugme-serit], [data-kayan].
 // `href` varsa Link, yoksa <button>. `bekliyor`: gönderim sürerken `data-bekliyor` + aria-busy.
 type Ortak = {
   children: string;
@@ -26,11 +26,6 @@ function Ic({ children }: { children: string }) {
       <span data-dugme-serit aria-hidden="true" className="as-dugme-serit" />
       <span className="as-dugme-yazi">
         <KayanEtiket>{children}</KayanEtiket>
-      </span>
-      <span data-dugme-ok aria-hidden="true" className="as-dugme-ok">
-        <span className="as-dugme-ok-ic">
-          <OkIkonu />
-        </span>
       </span>
     </>
   );

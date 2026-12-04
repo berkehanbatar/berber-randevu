@@ -648,8 +648,6 @@ html[data-acilis] .as-kok .as-giris-direk {
   --dugme-yazi: #1c2733;
   --dugme-kenar: #f3d79a;
   --dugme-serit: #1c2733;
-  --dugme-ok-bg: #1c2733;
-  --dugme-ok-yazi: #e2b867;
   border-color: rgb(226 184 103 / 0.55);
   background:
     radial-gradient(120% 70% at 85% 0%, rgb(226 184 103 / 0.24), transparent 62%),
@@ -775,16 +773,6 @@ html[data-acilis] .as-kok .as-giris-direk {
 }
 .as-kok .as-kart-dugme {
   z-index: 2;
-  /* Sağdaki ok dairesi kaydırma tutamacı gibi okunuyordu (kullanıcı geri bildirimi): kartta
-     ok yok, yazı ortada. Salon sayfası ve akıştaki düğmeler değişmez. */
-}
-/* .as-dugme (dugme.css) aynı özgüllükte ve sonra yükleniyor: çift sınıfla öne geç */
-.as-kok .as-dugme.as-kart-dugme {
-  justify-content: center;
-  padding-inline: 1.5rem;
-}
-.as-kok .as-kart-dugme .as-dugme-ok {
-  display: none;
 }
 
 .as-kok .as-kartlar {
@@ -804,8 +792,6 @@ html[data-acilis] .as-kok .as-giris-direk {
     --dugme-yazi: #1c2733;
     --dugme-kenar: #f3d79a;
     --dugme-serit: #1c2733;
-    --dugme-ok-bg: #1c2733;
-    --dugme-ok-yazi: #e2b867;
     background: var(--as-gece);
   }
 }
