@@ -268,7 +268,6 @@ export function AnasayfaHareket() {
           import("gsap/ScrollTrigger"),
           import("gsap/SplitText"),
           import("gsap/Flip"),
-          import("gsap/DrawSVGPlugin"),
           import("gsap/CustomEase"),
           import("lenis"),
           import("./sahneler/giris-dalis"),
@@ -301,7 +300,6 @@ export function AnasayfaHareket() {
           { ScrollTrigger },
           { SplitText },
           { Flip },
-          { DrawSVGPlugin },
           { CustomEase },
           { default: Lenis },
           s1,
@@ -317,7 +315,7 @@ export function AnasayfaHareket() {
         ] = await yukle;
         if (iptal) return;
 
-        gsap.registerPlugin(ScrollTrigger, SplitText, Flip, DrawSVGPlugin, CustomEase);
+        gsap.registerPlugin(ScrollTrigger, SplitText, Flip, CustomEase);
         CustomEase.create("kepenk", ".7,0,.2,1");
         CustomEase.create("cikis", ".16,1,.3,1");
         CustomEase.create("yay", ".34,1.56,.64,1");
