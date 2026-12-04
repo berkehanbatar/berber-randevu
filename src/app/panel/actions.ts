@@ -475,7 +475,7 @@ export async function salonFotoTasi(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon } = await sahipSalonu();
   const id = kimlik(fd, "foto");
   const yon = yazi(fd, "yon");
-  if (!id || (yon !== "once" && yon !== "sonra")) return hata("INVALID_INPUT");
+  if (!id || (yon !== "once" && yon !== "sonra" && yon !== "kapak")) return hata("INVALID_INPUT");
   const { data, error } = await db
     .from("salon_photos")
     .select("id")
@@ -485,9 +485,16 @@ export async function salonFotoTasi(_o: Durum, fd: FormData): Promise<Durum> {
   if (error) return dbHatasi(error);
   const ids = data.map((x) => x.id as string);
   const i = ids.indexOf(id);
-  const j = yon === "once" ? i - 1 : i + 1;
-  if (i < 0 || j < 0 || j >= ids.length) return hata("INVALID_INPUT");
-  [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+  if (yon === "kapak") {
+    // Kapak = ilk fotoğraf: seçilen başa alınır, diğerlerinin sırası korunur
+    if (i <= 0) return hata("INVALID_INPUT");
+    ids.splice(i, 1);
+    ids.unshift(id);
+  } else {
+    const j = yon === "once" ? i - 1 : i + 1;
+    if (i < 0 || j < 0 || j >= ids.length) return hata("INVALID_INPUT");
+    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+  }
   for (const [sira, fid] of ids.entries()) {
     const { error: e } = await db.from("salon_photos").update({ sort_order: sira }).eq("id", fid).eq("salon_id", salon.id);
     if (e) return dbHatasi(e);

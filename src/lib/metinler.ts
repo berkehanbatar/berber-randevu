@@ -827,8 +827,9 @@ Kuaför: ${berber}`,
   salonFoto: {
     baslik: "Salon fotoğrafları",
     aciklama:
-      "Dükkânının içinden, dışından ya da logondan en çok 8 fotoğraf ekle; salon sayfasında galeri olarak görünür. İlk fotoğraf salon sayfasının üst kısmında kapak olur; sırayı oklarla değiştirebilirsin. Fotoğraf küçültülür, konum gibi ek bilgiler silinir.",
+      "Dükkânının içinden, dışından ya da logondan en çok 8 fotoğraf ekle; salon sayfasında galeri olarak görünür. İlk fotoğraf salon sayfasının üst kısmında kapak olur: başka bir fotoğrafı kapak yapmak için üstündeki “Kapak yap”a dokun. Sırayı oklarla değiştirebilirsin. Fotoğraf küçültülür, konum gibi ek bilgiler silinir.",
     kapak: "Kapak",
+    kapakYap: "Kapak yap",
     sayac: (n: number) => `${n}/8`,
     ekle: "Fotoğraf ekle",
     hazirlaniyor: "Fotoğraf hazırlanıyor…",
