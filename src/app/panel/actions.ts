@@ -647,17 +647,28 @@ export async function baloncukKapat(_o: Durum, fd: FormData): Promise<Durum> {
   return tamam();
 }
 
+// hepsi=1 (yalnız sahip): "salon kapalı" — aynı aralık salonun bütün aktif berberlerine izin olarak
+// tek insert'le yazılır (hepsi ya da hiçbiri). Var olan randevulara dokunmaz.
 export async function izinEkle(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db, salon } = await panelSalonu();
+  const { db, salon, rol } = await panelSalonu();
+  const hepsi = yazi(fd, "hepsi") === "1";
   const berber = kimlik(fd, "berber");
   const ilk = yazi(fd, "ilk");
   const son = yazi(fd, "son") || ilk;
-  if (!berber || !gecerliGun(ilk) || !gecerliGun(son) || son < ilk) return hata("INVALID_INPUT");
+  if ((!hepsi && !berber) || !gecerliGun(ilk) || !gecerliGun(son) || son < ilk) return hata("INVALID_INPUT");
+  if (hepsi && rol !== "sahip") return hata("NOT_OWNER");
+  let berberler = berber ? [berber] : [];
+  if (hepsi) {
+    const { data: b, error: e } = await db.from("barbers").select("id").eq("salon_id", salon.id).eq("active", true);
+    if (e) return dbHatasi(e);
+    berberler = b.map((x) => x.id as string);
+    if (!berberler.length) return hata("INVALID_INPUT");
+  }
   // Günler salon saatiyle: [ilk günün 00:00'ı, son günün ertesi 00:00'ı)
   const aralik = `[${gunBaslangici(ilk, salon.timezone)},${gunBaslangici(gunEkle(son, 1), salon.timezone)})`;
   const { data, error } = await db
     .from("time_off")
-    .insert({ barber_id: berber, period: aralik })
+    .insert(berberler.map((id) => ({ barber_id: id, period: aralik })))
     .select("id");
   if (error) return error.code === "42501" ? hata("NOT_OWNER") : dbHatasi(error);
   if (!data?.length) return hata("NOT_OWNER");

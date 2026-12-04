@@ -37,7 +37,7 @@ const adres = (b: string, g: string) => `/panel/saatler?${new URLSearchParams({ 
 
 async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
   const sp = await searchParams;
-  const { salon } = await panelSalonu();
+  const { salon, rol } = await panelSalonu();
   const tz = salon.timezone;
   const m = metin.panel.saatler;
   const berberler = (await berberleriGetir()).filter((b) => b.active);
@@ -245,6 +245,12 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
             {m.izinSon}
             <input type="date" name="son" min={bugun} className={girdiSinifi} />
           </label>
+          {rol === "sahip" && berberler.length > 1 && (
+            <label className="flex min-h-11 w-full items-start gap-2 text-sm">
+              <input type="checkbox" name="hepsi" value="1" className="mt-1 size-4 shrink-0" />
+              <span>{m.salonKapali}</span>
+            </label>
+          )}
           <GonderDugmesi>{metin.panel.ekle}</GonderDugmesi>
         </PanelForm>
       </section>
