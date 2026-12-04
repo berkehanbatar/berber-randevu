@@ -775,6 +775,16 @@ html[data-acilis] .as-kok .as-giris-direk {
 }
 .as-kok .as-kart-dugme {
   z-index: 2;
+  /* Sağdaki ok dairesi kaydırma tutamacı gibi okunuyordu (kullanıcı geri bildirimi): kartta
+     ok yok, yazı ortada. Salon sayfası ve akıştaki düğmeler değişmez. */
+}
+/* .as-dugme (dugme.css) aynı özgüllükte ve sonra yükleniyor: çift sınıfla öne geç */
+.as-kok .as-dugme.as-kart-dugme {
+  justify-content: center;
+  padding-inline: 1.5rem;
+}
+.as-kok .as-kart-dugme .as-dugme-ok {
+  display: none;
 }
 
 .as-kok .as-kartlar {
