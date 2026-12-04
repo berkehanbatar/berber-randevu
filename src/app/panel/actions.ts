@@ -162,7 +162,7 @@ async function hesabiSil(salonId: string, berberId: string): Promise<boolean> {
   if (!data?.user_id) return true;
   // auth kullanıcısı silinince barbers.user_id kendiliğinden NULL olur (on delete set null).
   const { error: e } = await admin.auth.admin.deleteUser(data.user_id);
-  if (e) console.error("berber hesabı silinemedi", e.message);
+  if (e) console.error("kuaför hesabı silinemedi", e.message);
   return !e;
 }
 
@@ -373,7 +373,7 @@ export async function berberFotoKaydet(_o: Durum, fd: FormData): Promise<Durum> 
     return error ? dbHatasi(error) : hata("NOT_OWNER");
   }
   if (berber.photo_path && (await kova.remove([berber.photo_path])).error) {
-    console.error("eski berber fotoğrafı silinemedi (yetim dosya):", berber.id);
+    console.error("eski kuaför fotoğrafı silinemedi (yetim dosya):", berber.id);
   }
   return tamam();
 }
@@ -390,7 +390,7 @@ async function fotoyuKaldir(
     .eq("id", berber.id);
   if (error) return error;
   const r = await db.storage.from(FOTO_KOVA).remove([berber.photo_path]);
-  if (r.error) console.error("berber fotoğrafı silinemedi (yetim dosya):", berber.id);
+  if (r.error) console.error("kuaför fotoğrafı silinemedi (yetim dosya):", berber.id);
   return null;
 }
 

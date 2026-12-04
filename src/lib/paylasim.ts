@@ -45,7 +45,7 @@ export function icsMetni(r: TakvimRandevusu, simdi: Date = new Date()): string {
   const satirlar = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Berber Randevu//TR",
+    "PRODID:-//Kuaför Randevun//TR",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
