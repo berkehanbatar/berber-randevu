@@ -214,6 +214,14 @@ html[data-acilis] .as-kok .as-giris-direk {
   font-size: 1rem;
   color: var(--as-murekkep);
 }
+/* Telefonda sağ üstteki sabit grup (Randevu al + giriş ikonu + tema, ~12,5rem; tema.tsx) logonun
+   üstüne binmesin: yer yetmezse logo iki satıra iner (iPhone'da büyük yazı boyutu). */
+@media (max-width: 639px) {
+  .as-kok .as-marka {
+    max-width: calc(100% - 13rem);
+    line-height: 1.05;
+  }
+}
 
 /* Açılış direği: yalnız html[data-acilis] iken görünür (JS'siz / sonraki ziyaretlerde yok). */
 .as-kok .as-giris-direk {

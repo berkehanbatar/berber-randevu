@@ -66,10 +66,12 @@ export function SabitTemaDugmesi() {
         <Link
           href="/panel/giris"
           prefetch={false}
-          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "min-h-10 gap-1.5 bg-background/80 backdrop-blur")}
+          title={metin.anasayfa.altBilgi.girisKisa}
+          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "min-h-10 min-w-10 gap-1.5 bg-background/80 backdrop-blur")}
         >
           <LogIn aria-hidden className="size-4" />
-          <span className="max-[379px]:sr-only sm:hidden">{metin.anasayfa.altBilgi.girisMobil}</span>
+          {/* Telefonda yalnız ikon: yazı logoyla çakışıyordu (büyük yazı boyutlu iPhone) */}
+          <span className="sr-only sm:hidden">{metin.anasayfa.altBilgi.girisMobil}</span>
           <span className="hidden sm:inline">{metin.anasayfa.altBilgi.girisKisa}</span>
         </Link>
       )}
