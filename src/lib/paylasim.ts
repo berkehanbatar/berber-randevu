@@ -1,6 +1,8 @@
 // Randevuyu müşterinin kendi takvimine/WhatsApp'ına taşıyan saf yardımcılar (sunucuya bir şey gitmez).
 // Takvim kaydına ve WhatsApp mesajlarına randevu yönetim bağlantısı (jeton) KONMAZ.
 import { telefonuNormalle } from "@/lib/zaman";
+import { metin } from "@/lib/metinler";
+import type { RandevuDetay } from "@/lib/veri";
 
 export type TakvimRandevusu = {
   kimlik: string; // appointment_id: aynı randevu tekrar eklenince takvim güncellesin
@@ -10,6 +12,18 @@ export type TakvimRandevusu = {
   baslangic: string; // ISO
   bitis: string; // ISO
 };
+
+// Randevu sayfası (düğmeler) ve /randevu/[token]/takvim.ics aynı kaydı üretir.
+export function takvimRandevusu(d: RandevuDetay): TakvimRandevusu {
+  return {
+    kimlik: d.appointment_id,
+    baslik: metin.yonet.takvimBaslik(d.salon_name),
+    aciklama: metin.yonet.takvimAciklama(d.service_name, d.barber_name),
+    konum: d.salon_address,
+    baslangic: d.starts_at,
+    bitis: d.ends_at,
+  };
+}
 
 // 2026-12-02T11:30:00.000Z -> 20261202T113000Z
 function utc(iso: string): string {

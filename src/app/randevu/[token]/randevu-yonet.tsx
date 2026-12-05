@@ -191,7 +191,7 @@ export function RandevuYonet({
             </div>
           )}
 
-          {aktif && mod === "gor" && <TakvimDugmeleri detay={d} ilk={takvimIlk} />}
+          {aktif && mod === "gor" && <TakvimDugmeleri detay={d} jeton={jeton} ilk={takvimIlk} />}
           {aktif && mod === "gor" && <WhatsappDugmeleri detay={d} ilk={takvimIlk + 2} />}
 
           {d.changeable && mod === "iptal" && (
