@@ -864,7 +864,7 @@ Kuaför: ${berber}`,
   salonLogo: {
     baslik: "Salon logosu",
     aciklama:
-      "Logon ana sayfadaki salon kartında yuvarlak alanda görünür. Logo yoksa orada seçtiğin kuaförün fotoğrafı ya da salonun baş harfleri çıkar. Kare ya da yuvarlak, sade bir logo en iyi görünür.",
+      "Logon ana sayfadaki salon kartında yuvarlak alanda görünür. Seçtiğin resmi yuvarlak alana sığacak şekilde kırparsın. Logo yoksa orada seçtiğin kuaförün fotoğrafı ya da salonun baş harfleri çıkar.",
     sec: "Logo seç",
     degistir: "Logoyu değiştir",
     hazirlaniyor: "Logo hazırlanıyor…",
@@ -875,6 +875,11 @@ Kuaför: ${berber}`,
     yok: "Henüz logo yok.",
     kaydedildi: "Logo kaydedildi.",
     kaldirildi: "Logo kaldırıldı.",
+    kirpBaslik: "Logoyu yerleştir",
+    kirpAciklama: "Daire içinde kalan kısım kartta görünür. Sürükleyerek kaydır, kaydırıcıyla yakınlaştır.",
+    kirpAlan: "Kırpma alanı: sürükleyerek ya da ok tuşlarıyla kaydır",
+    yakinlastir: "Yakınlaştır",
+    kirpTamam: "Kırp",
   },
   // Ana sayfa kart fotoğrafı (F5, migration 21). Sahip: Salon sayfası; berber: Hesabım.
   // Onay ve aydınlatma metinleri TASLAKTIR; aydınlatma güncellemesiyle (F8) birlikte hukukçuya gösterilir.
