@@ -432,13 +432,16 @@ export function RandevuAkisi({
 
           {adim === 1 && (
             <div className="flex flex-col gap-2.5">
-              <Secenek secili={berberSecim === FARK_ETMEZ} onClick={() => berberSec(FARK_ETMEZ)}>
-                <BerberDiregi boyut="mini" isik={false} className="mk-farketmez-direk" />
-                <span className="mk-secenek-metin">
-                  <span className="mk-secenek-ad">{metin.akis.farkEtmez}</span>
-                  <span className="mk-secenek-alt">{metin.akis.farkEtmezAciklama}</span>
-                </span>
-              </Secenek>
+              {/* Tek kuaför varsa "Fark etmez" anlamsız: yalnız o kuaför seçenek olarak kalır. */}
+              {hizmetVerenler.length > 1 && (
+                <Secenek secili={berberSecim === FARK_ETMEZ} onClick={() => berberSec(FARK_ETMEZ)}>
+                  <BerberDiregi boyut="mini" isik={false} className="mk-farketmez-direk" />
+                  <span className="mk-secenek-metin">
+                    <span className="mk-secenek-ad">{metin.akis.farkEtmez}</span>
+                    <span className="mk-secenek-alt">{metin.akis.farkEtmezAciklama}</span>
+                  </span>
+                </Secenek>
+              )}
               {hizmetVerenler.map((b) => (
                 <Secenek key={b.id} secili={berberSecim === b.id} onClick={() => berberSec(b.id)}>
                   <HalkaliAvatar ad={b.name} yol={b.photo_path} boyut={56} id={b.id} />
