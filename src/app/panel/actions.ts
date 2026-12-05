@@ -99,6 +99,29 @@ export async function cikisYap() {
   redirect("/panel/giris");
 }
 
+// ------------------------------------------------------------------ salonu sil
+// Migration 38. Yalnız sahibin kendisi (yönetici destek erişiminde olmaz; RPC de owner_id ister).
+export async function salonSilmeIste(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db, yoneticiBitis } = await sahipSalonu();
+  const h = { ok: false, mesaj: metin.panel.salonSil.hata };
+  if (yoneticiBitis || yazi(fd, "anladim") !== "1") return h;
+  const { error } = await db.rpc("salon_delete_request");
+  if (error) return h;
+  updateTag(SALON_ETIKETI);
+  updateTag(PODYUM_ETIKETI);
+  redirect("/panel/silinecek");
+}
+
+// Silme bekleyen salonun paneli kapalı (panelOturumu buraya yönlendirir), bu yüzden doğrudan oturumla.
+export async function salonSilmeIptal() {
+  const db = await oturumIstemcisi();
+  const { error } = await db.rpc("salon_delete_cancel");
+  if (error) redirect("/panel/silinecek?hata=1");
+  updateTag(SALON_ETIKETI);
+  updateTag(PODYUM_ETIKETI);
+  redirect("/panel");
+}
+
 // ------------------------------------------------------------------ berberler
 export async function berberKaydet(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon } = await sahipSalonu();

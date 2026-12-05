@@ -12,6 +12,7 @@ import { KartFotografi } from "./kart-fotografi";
 import { SalonFotograflari } from "./salon-fotograflari";
 import { SalonGorselleri } from "./salon-gorselleri";
 import { SalonKonumu } from "./salon-konumu";
+import { SalonSil } from "./salon-sil";
 
 async function Form() {
   const bilgi = await salonBilgisiGetir();
@@ -102,6 +103,9 @@ export default function SalonBilgiSayfasi() {
       </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <KartFotografi />
+      </Suspense>
+      <Suspense fallback={null}>
+        <SalonSil />
       </Suspense>
     </>
   );

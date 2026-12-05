@@ -30,6 +30,8 @@ export const panelOturumu = cache(async () => {
   // sayfa ve action çalışmaz (service role kullanan action'lar dahil). Veritabanı da reddeder
   // (owns_salon / is_my_barber aktiflik ister). Hesap silinmez; salon açılınca giriş yeniden çalışır.
   // Üyeliği dolup kapanan salonun sahibi (migration 27) yalnız yaklaşan randevularını görür.
+  // Silme bekleyen salonun sahibi (migration 38) yalnız silme sayfasını görür (geri alabilir).
+  if (s && !s.active && s.role === "owner" && (await silmeTarihi(db))) redirect("/panel/silinecek");
   if (s && !s.active && s.role === "owner" && (await uyelikDurumu(db))?.lapsed) redirect("/panel/uyelik");
   if (s && !s.active) redirect(s.role === "barber" ? "/panel/giris?salon=pasif-berber" : "/panel/giris?salon=pasif");
   return {
@@ -57,6 +59,36 @@ export const uyelikDurumu = cache(async (db: Db): Promise<Uyelik | null> => {
   const r = (data as { paid_until: string; lapsed: boolean; days_left: number }[] | null)?.[0];
   return r ? { bitis: r.paid_until, lapsed: r.lapsed, kalanGun: r.days_left } : null;
 });
+// Salonu sil (migration 38): sahibin silme bekleyen salonu varsa kalıcı silinme zamanı.
+export const silmeTarihi = cache(async (db: Db): Promise<string | null> => {
+  const { data, error } = await db.rpc("panel_deletion");
+  if (error) throw new Error("panel_deletion: " + error.message);
+  return (data as string | null) ?? null;
+});
+
+// Silme penceresinde listelenecek, silmeyle iptal olacak gelecekteki onaylı randevular.
+export type SilinecekRandevu = { id: string; starts_at: string; customer_name: string; customer_phone: string; berber: string };
+export async function silinecekRandevular(): Promise<SilinecekRandevu[]> {
+  const { db, salon } = await sahipSalonu();
+  const { data, error } = await db
+    .from("appointments")
+    .select("id, starts_at, customer_name, customer_phone, barbers(name)")
+    .eq("salon_id", salon.id)
+    .eq("status", "confirmed")
+    .gt("starts_at", new Date(simdiMs()).toISOString())
+    .order("starts_at")
+    .limit(500);
+  if (error) throw new Error(error.message);
+  type Satir = { id: string; starts_at: string; customer_name: string; customer_phone: string; barbers: { name: string } | null };
+  return ((data ?? []) as unknown as Satir[]).map((r) => ({
+    id: r.id,
+    starts_at: r.starts_at,
+    customer_name: r.customer_name,
+    customer_phone: r.customer_phone,
+    berber: r.barbers?.name ?? "",
+  }));
+}
+
 export const UYELIK_EK_SURE_GUN = 3; // migration 28 membership_sweep ile aynı olmalı
 export const AY_SECENEKLERI = [1, 3, 6, 12] as const; // yönetici ödeme formu
 
