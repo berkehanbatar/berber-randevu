@@ -71,7 +71,7 @@ export function RandevuYonet({
   function iptalEt() {
     setHata(null);
     baslat(async () => {
-      const s = await randevuIptal(jeton);
+      const s = await randevuIptal(jeton).catch(() => ({ ok: false as const, hata: "BAGLANTI" }));
       if (!s.ok) return setHata(hataMetni(s.hata));
       // Aynı oturumda iptal: bilet "İptal edildi" damgasını bir kez vurur (marka-hareket.css).
       document.querySelector("[data-bilet]")?.setAttribute("data-iptal-an", "");
@@ -85,9 +85,11 @@ export function RandevuYonet({
     if (!yeni) return;
     setHata(null);
     baslat(async () => {
-      const s = await randevuDegistir(jeton, yeni);
+      const s = await randevuDegistir(jeton, yeni).catch(() => ({ ok: false as const, hata: "BAGLANTI" }));
       if (s.ok) {
-        randevuUnut(jeton); // eski bağlantı geçersiz; yeni sayfa yenisini kaydeder
+        // Önce yeni bağlantı cihaza yazılır, sonra eskisi silinir: yönlendirme yarıda kalsa da kaybolmaz.
+        randevuKaydet({ jeton: s.jeton, salon: d.salon_name, salonSlug: d.salon_slug, baslangic: yeni, tz: d.salon_timezone });
+        randevuUnut(jeton);
         return router.replace(`/randevu/${s.jeton}?degisti=1`);
       }
       setHata(hataMetni(s.hata));

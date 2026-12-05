@@ -21,6 +21,7 @@ import { EN_COK_HIZMET, aralik, uygunBerberler, type Fiyat } from "@/lib/fiyat";
 import { fiyatEtiketi, saatEtiketi, telefonuNormalle } from "@/lib/zaman";
 import { cakismaHaritasi, type Cakisma } from "@/lib/cakisma";
 import { gecerliSecim } from "@/lib/son-secim";
+import { randevuKaydet } from "@/lib/randevularim";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -243,17 +244,26 @@ export function RandevuAkisi({
     }
     setHata(null);
     baslat(async () => {
-      const s = await randevuAl({
-        hizmetIdleri: secilen,
-        berberId,
-        baslangic: an,
-        ad,
-        telefon,
-        riza,
-        turnstile: jeton!,
-      });
+      let s: Awaited<ReturnType<typeof randevuAl>>;
+      try {
+        s = await randevuAl({
+          hizmetIdleri: secilen,
+          berberId,
+          baslangic: an,
+          ad,
+          telefon,
+          riza,
+          turnstile: jeton!,
+        });
+      } catch {
+        // Ağ koptu ya da sürüm değişti: form korunur, randevunun durumu bilinmez.
+        s = { ok: false, hata: "BAGLANTI" };
+      }
       if (s.ok) {
-        router.push(`/randevu/${s.jeton}?yeni=1`);
+        // Bağlantı önce bu cihaza yazılır: yönlendirme yarıda kalsa da "Randevun" kutusunda görünür.
+        randevuKaydet({ jeton: s.jeton, salon: salon.name, salonSlug: salon.slug, baslangic: an, tz: salon.timezone });
+        // replace: geri tuşu dolu forma dönüp ikinci randevu aldırmasın.
+        router.replace(`/randevu/${s.jeton}?yeni=1`);
         return;
       }
       setHata(hataMetni(s.hata));

@@ -66,7 +66,9 @@ export function SaatSecici({
   const sonrakiGun = gunler.slice(gunler.indexOf(gun) + 1).find((x) => !kapali(x));
   // Sonuç, hangi istek için geldiğiyle birlikte tutulur; anahtar değişince "yükleniyor" türetilir.
   const hizmetAnahtari = hizmetIdleri.join(",");
-  const anahtar = `${hizmetAnahtari}|${gun}|${berberId}|${yenile}`;
+  // Ağ hatasından sonra "Tekrar dene" aynı günü yeniden yükler.
+  const [deneme, setDeneme] = useState(0);
+  const anahtar = `${hizmetAnahtari}|${gun}|${berberId}|${yenile}|${deneme}`;
   const [sonuc, setSonuc] = useState<{
     anahtar: string;
     deger: { tur: "hazir"; saatler: { an: string; bos: boolean }[] } | { tur: "hata"; mesaj: string };
@@ -76,13 +78,15 @@ export function SaatSecici({
 
   useEffect(() => {
     let iptal = false;
-    bosSaatler(hizmetAnahtari.split(","), gun, berberId).then((s) => {
-      if (iptal) return;
-      setSonuc({
-        anahtar,
-        deger: s.ok ? { tur: "hazir", saatler: s.saatler } : { tur: "hata", mesaj: hataMetni(s.hata) },
+    bosSaatler(hizmetAnahtari.split(","), gun, berberId)
+      .catch(() => ({ ok: false as const, hata: "GENEL" }))
+      .then((s) => {
+        if (iptal) return;
+        setSonuc({
+          anahtar,
+          deger: s.ok ? { tur: "hazir", saatler: s.saatler } : { tur: "hata", mesaj: hataMetni(s.hata) },
+        });
       });
-    });
     return () => {
       iptal = true;
     };
@@ -137,9 +141,12 @@ export function SaatSecici({
           </div>
         )}
         {durum.tur === "hata" && (
-          <p role="alert" className="mk-hata">
-            {durum.mesaj}
-          </p>
+          <div role="alert" className="mk-hata">
+            <p>{durum.mesaj}</p>
+            <button type="button" className="mk-saat-sonraki" onClick={() => setDeneme((k) => k + 1)}>
+              {metin.genel.tekrarDene}
+            </button>
+          </div>
         )}
         {/* Hiç boş saat yoksa (gün kapalı ya da tamamen dolu) sonraki güne yönlendir. */}
         {durum.tur === "hazir" && !bosVar && (

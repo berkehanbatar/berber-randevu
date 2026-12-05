@@ -74,6 +74,7 @@ export const metin = {
   },
   genel: {
     yukleniyor: "Yükleniyor…",
+    tekrarDene: "Tekrar dene",
     geri: "Geri",
     devam: "Devam",
     anaSayfa: "Ana sayfa",
@@ -156,6 +157,14 @@ export const metin = {
     ],
     digerBaslik: "Diğer",
     aydinlatma: "Kişisel verilerin nasıl işlendiği (KVKK).",
+  },
+  hataSayfasi: {
+    baslik: "Bir sorun çıktı",
+    aciklama:
+      "Sayfa şu an yüklenemedi. İnternet bağlantını kontrol edip tekrar dene. Sorun sürerse randevu için salonu telefonla arayabilirsin.",
+    tekrar: "Tekrar dene",
+    anaSayfa: "Ana sayfaya dön",
+    kod: "Hata kodu",
   },
   bulunamadi: {
     baslik: "Sayfa bulunamadı",
@@ -803,6 +812,8 @@ Kuaför: ${berber}`,
     TOO_OLD: "Randevunun üzerinden 7 günden fazla geçti; artık işaretlenemez.",
     DOGRULAMA: "Güvenlik doğrulaması başarısız. Sayfayı yenileyip tekrar dene.",
     GENEL: "Bir şeyler ters gitti. Birkaç saniye sonra tekrar dene; olmazsa salonu ara.",
+    BAGLANTI:
+      "Bağlantı koptu, işlemin sonucunu alamadık. İnternetini kontrol edip tekrar dene. Saat dolu görünürse işlem tamamlanmış olabilir; salonu arayıp sorabilirsin.",
   },
   tekrarAl: {
     baslik: "Geçen seferki seçimin",
