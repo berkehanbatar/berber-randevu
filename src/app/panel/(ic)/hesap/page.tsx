@@ -2,9 +2,7 @@ import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
 import { panelOturumu } from "@/lib/panel";
 import { gorunenKimlik } from "@/lib/kullanici-adi";
-import { sifreDegistir } from "../../actions";
-import { GonderDugmesi, PanelForm } from "../../panel-form";
-import { girdiSinifi } from "@/lib/stiller";
+import { SifreFormu } from "./sifre-formu";
 import { KartOnayim } from "./kart-onayim";
 import { BildirimAyari } from "./bildirim-ayari";
 
@@ -18,7 +16,7 @@ async function Form() {
   const { eposta, rol, sifreDegismeli } = await panelOturumu();
   const m = metin.panel.hesap;
   return (
-    <PanelForm action={sifreDegistir} sifirla className="flex max-w-xl flex-col gap-4">
+    <div className="flex max-w-xl flex-col gap-4">
       {sifreDegismeli && (
         <p role="status" className="rounded-xl border border-warning bg-warning-muted px-4 py-3 text-sm text-foreground">
           {m.geciciUyari}
@@ -48,34 +46,8 @@ async function Form() {
           )}
         </ul>
       </details>
-      <h2>{m.sifreBaslik}</h2>
-      <label className="flex flex-col gap-1 text-sm">
-        {m.yeniSifre}
-        <input
-          type="password"
-          name="sifre"
-          required
-          minLength={8}
-          maxLength={72}
-          autoComplete="new-password"
-          className={girdiSinifi}
-        />
-        <span className="text-xs text-muted-foreground">{m.sifreIpucu}</span>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {m.tekrar}
-        <input
-          type="password"
-          name="tekrar"
-          required
-          minLength={8}
-          maxLength={72}
-          autoComplete="new-password"
-          className={girdiSinifi}
-        />
-      </label>
-      <GonderDugmesi className="self-start">{m.degistir}</GonderDugmesi>
-    </PanelForm>
+      <SifreFormu siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "1x00000000000000000000AA"} />
+    </div>
   );
 }
 

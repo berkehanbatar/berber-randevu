@@ -6,7 +6,7 @@ import { KISA_OTURUM_CEREZI } from "@/lib/supabase/oturum-suresi";
 import { updateTag } from "next/cache";
 import { panelOturumu, panelSalonu, sahipSalonu, uyelikDurumu } from "@/lib/panel";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
-import { yetkiliIstemci } from "@/lib/supabase/sunucu";
+import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { PODYUM_ETIKETI, SALON_ETIKETI } from "@/lib/veri";
 import { haritaLinkiGecerli } from "@/lib/harita-linki";
 import { metin, KART_FOTO_ONAY_SURUMU } from "@/lib/metinler";
@@ -221,12 +221,33 @@ export async function berberHesapKapat(_o: Durum, fd: FormData): Promise<Durum> 
 }
 
 // Oturumdaki kullanıcı kendi şifresini değiştirir (geçici şifre uyarısı da kalkar).
+// Denetim D8: mevcut şifre istenir. Açık kalmış bir oturumu ele geçiren, şifreyi değiştirip
+// hesabı sahibinden alamaz. Mevcut şifre ayrı, kalıcı olmayan bir istemciyle Supabase'e sorulur
+// (Turnstile jetonu gerekir); yanlış denemeler giriş kilidine sayılır (migration 50), doğrulama
+// için açılan geçici oturum hemen kapatılır.
 export async function sifreDegistir(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db, kullaniciId } = await panelOturumu();
+  const { db, kullaniciId, eposta } = await panelOturumu();
+  const mevcut = typeof fd.get("mevcut") === "string" ? (fd.get("mevcut") as string).slice(0, 200) : "";
   const sifre = typeof fd.get("sifre") === "string" ? (fd.get("sifre") as string) : "";
   const tekrar = typeof fd.get("tekrar") === "string" ? (fd.get("tekrar") as string) : "";
+  if (!mevcut) return hata("CURRENT_PASSWORD_WRONG");
   if (sifre.length < 8 || sifre.length > 72) return hata("WEAK_PASSWORD");
   if (sifre !== tekrar) return hata("PASSWORD_MISMATCH");
+  const captchaToken = yazi(fd, "turnstile");
+  if (!captchaToken || captchaToken.length > 2048) return { ok: false, mesaj: metin.panel.giris.dogrulama };
+
+  const admin = yetkiliIstemci();
+  const ip = (await headers()).get("cf-connecting-ip")?.slice(0, 64) ?? "";
+  const { data: kalan, error: e1 } = await admin.rpc("login_begin", { p_email: eposta, p_ip: ip });
+  if (e1) return hata("GENEL");
+  if ((kalan as number) > 0) return { ok: false, mesaj: metin.panel.giris.kilitli(Math.ceil((kalan as number) / 60)) };
+  const gecici = anonIstemci();
+  const { error: ge } = await gecici.auth.signInWithPassword({ email: eposta, password: mevcut, options: { captchaToken } });
+  const sonuc = !ge ? "ok" : ge.code === "invalid_credentials" ? "fail" : "void";
+  if (sonuc !== "fail") await admin.rpc("login_finish", { p_email: eposta, p_ip: ip, p_result: sonuc });
+  if (!ge) await gecici.auth.signOut({ scope: "local" }); // yalnız bu geçici oturum kapanır
+  if (ge?.code === "captcha_failed") return { ok: false, mesaj: metin.panel.giris.dogrulama };
+  if (ge) return hata(sonuc === "fail" ? "CURRENT_PASSWORD_WRONG" : "GENEL");
   const { error } = await db.auth.updateUser({ password: sifre });
   if (error) return error.code === "same_password" ? hata("SAME_PASSWORD") : error.code === "weak_password" ? hata("WEAK_PASSWORD") : hata("GENEL");
   const { error: e } = await yetkiliIstemci().auth.admin.updateUserById(kullaniciId, { app_metadata: { sifre_degismeli: false } });
