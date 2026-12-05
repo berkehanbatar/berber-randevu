@@ -784,6 +784,15 @@ Kuaför: ${berber}`,
       bitir: "Erişimi bitir",
       yonetim: "Yönetime dön",
     },
+    // Şüpheli puan uyarısı (migration 48)
+    puanUyari: {
+      baslik: "Puan uyarıları",
+      aciklama:
+        "Son 30 günde en az 5 puan alan, puanların en az %80'i 5 yıldız ve puanlanan randevuların en az yarısı 24 saatten kısa süre önce alınmış salonlar. Sahte randevuyla puan şişirme belirtisi olabilir; otomatik işlem yapılmaz, incele.",
+      yok: "Uyarı yok.",
+      satir: (n: number, ort: string, bes: number, kisa: number) =>
+        `${n} puan · ortalama ${ort} · ${bes} tane 5 yıldız · ${kisa} tanesi 24 saatten kısa sürede alınmış`,
+    },
     // Kural ihlali yapan müşterinin numarası (migration 41)
     yasak: {
       baslik: "Yasaklı numaralar",

@@ -146,6 +146,39 @@ async function Liste() {
   );
 }
 
+type PuanUyari = { salon_id: string; name: string; slug: string; n: number; ortalama: number; bes: number; kisa: number };
+
+// Şüpheli puan örüntüsü (migration 48, denetim O2): yalnız uyarı, yaptırım yönetici kararı.
+async function PuanUyarilari() {
+  const { db } = await yoneticiOturumu();
+  const m = metin.yonetim.puanUyari;
+  const { data, error } = await db.rpc("admin_rating_alerts");
+  if (error) throw new Error("admin_rating_alerts: " + error.message);
+  const liste = (data ?? []) as PuanUyari[];
+  return (
+    <section className="flex flex-col gap-3 rounded-md border bg-card p-4 text-sm">
+      <h2>{m.baslik}</h2>
+      <p className="text-muted-foreground">{m.aciklama}</p>
+      {liste.length === 0 ? (
+        <p className="text-muted-foreground">{m.yok}</p>
+      ) : (
+        <ul className="flex flex-col divide-y">
+          {liste.map((u) => (
+            <li key={u.salon_id} className="flex flex-col py-2">
+              <span className="font-medium">
+                {u.name} <span className="font-normal text-muted-foreground">/{u.slug}</span>
+              </span>
+              <span className="tabular-nums text-muted-foreground">
+                {m.satir(u.n, Number(u.ortalama).toFixed(2), u.bes, u.kisa)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 type Yasak = { id: string; last2: string; reason: string; created_at: string; expires_at: string };
 
 // Kural ihlali yapan müşterilerin numaraları (migration 41). Numara gösterilmez, yalnız son 2 hanesi.
@@ -202,6 +235,9 @@ export default function YonetimSayfasi() {
       </header>
       <Suspense fallback={null}>
         <Liste />
+      </Suspense>
+      <Suspense fallback={null}>
+        <PuanUyarilari />
       </Suspense>
       <Suspense fallback={null}>
         <Yasaklar />
