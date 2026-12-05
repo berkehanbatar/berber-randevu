@@ -3,19 +3,24 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { metin, hataMetni } from "@/lib/metinler";
 import { SALON_FOTO_EN_COK_BAYT } from "@/lib/foto";
-import { salonLogoKaydet, salonLogoSil, type Durum } from "../../actions";
+import { salonKapakKaydet, salonKapakSil, salonLogoKaydet, salonLogoSil, type Durum } from "../../actions";
 import { Button } from "@/components/ui/button";
 import { OnayPenceresi } from "../../onay-penceresi";
 import { cn } from "@/lib/utils";
 
-const LOGO_KENAR = 512;
+// Logo ve kapak aynı bileşenle yüklenir; fark: uzun kenar ve önizleme biçimi.
+const CESIT = {
+  logo: { kenar: 512, kaydet: salonLogoKaydet, sil: salonLogoSil, m: () => metin.salonLogo, ad: "logo" },
+  kapak: { kenar: 1600, kaydet: salonKapakKaydet, sil: salonKapakSil, m: () => metin.salonKapak, ad: "kapak" },
+} as const;
+type Cesit = keyof typeof CESIT;
 
-// Logo oranı korunarak uzun kenarı 512 px'e küçültülür ve yeniden kodlanır (EXIF gider).
+// Oran korunarak uzun kenar sınıra küçültülür ve yeniden kodlanır (EXIF gider).
 // webp şeffaflığı korur; webp desteklenmezse beyaz zemin üstüne jpeg.
-async function hazirla(dosya: File): Promise<Blob | null> {
+async function hazirla(dosya: File, kenar: number): Promise<Blob | null> {
   try {
     const resim = await createImageBitmap(dosya, { imageOrientation: "from-image" });
-    const oran = Math.min(1, LOGO_KENAR / Math.max(resim.width, resim.height));
+    const oran = Math.min(1, kenar / Math.max(resim.width, resim.height));
     const tuval = document.createElement("canvas");
     tuval.width = Math.max(1, Math.round(resim.width * oran));
     tuval.height = Math.max(1, Math.round(resim.height * oran));
@@ -23,7 +28,7 @@ async function hazirla(dosya: File): Promise<Blob | null> {
     if (!c) return null;
     c.drawImage(resim, 0, 0, tuval.width, tuval.height);
     const kodla = (tur: string, kalite: number) => new Promise<Blob | null>((r) => tuval.toBlob(r, tur, kalite));
-    for (const kalite of [0.9, 0.8, 0.65]) {
+    for (const kalite of [0.85, 0.75, 0.6, 0.45]) {
       const blob = await kodla("image/webp", kalite);
       if (blob && blob.type === "image/webp" && blob.size <= SALON_FOTO_EN_COK_BAYT) return resim.close(), blob;
     }
@@ -32,8 +37,11 @@ async function hazirla(dosya: File): Promise<Blob | null> {
     c.fillStyle = "#ffffff";
     c.fillRect(0, 0, tuval.width, tuval.height);
     resim.close();
-    const jpeg = await kodla("image/jpeg", 0.85);
-    return jpeg && jpeg.size <= SALON_FOTO_EN_COK_BAYT ? jpeg : null;
+    for (const kalite of [0.82, 0.65, 0.5]) {
+      const jpeg = await kodla("image/jpeg", kalite);
+      if (jpeg && jpeg.size <= SALON_FOTO_EN_COK_BAYT) return jpeg;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -54,15 +62,19 @@ function Mesaj({ durum }: { durum: Durum | null }) {
   );
 }
 
-function Onizleme({ adres }: { adres: string }) {
-  return (
+function Onizleme({ adres, cesit }: { adres: string; cesit: Cesit }) {
+  return cesit === "logo" ? (
     // eslint-disable-next-line @next/next/no-img-element -- yerel blob ya da Supabase genel adresi
     <img src={adres} alt="" className="size-28 rounded-full border bg-[#fbfaf6] object-contain p-3" />
+  ) : (
+    // eslint-disable-next-line @next/next/no-img-element -- yerel blob ya da Supabase genel adresi
+    <img src={adres} alt="" className="aspect-[16/9] w-full rounded-xl border object-cover" />
   );
 }
 
-export function SalonLogoIstemci({ adres }: { adres: string | null }) {
-  const m = metin.salonLogo;
+export function SalonGorselIstemci({ cesit, adres }: { cesit: Cesit; adres: string | null }) {
+  const c = CESIT[cesit];
+  const m = c.m();
   const [blob, setBlob] = useState<Blob | null>(null);
   const [onizleme, setOnizleme] = useState<string | null>(null);
   const [hazirlaniyor, setHazirlaniyor] = useState(false);
@@ -73,11 +85,11 @@ export function SalonLogoIstemci({ adres }: { adres: string | null }) {
     setOnizleme(null);
   };
   const [durum, kaydet, kaydediliyor] = useActionState(async (o: Durum, fd: FormData) => {
-    const r = await salonLogoKaydet(o, fd);
+    const r = await c.kaydet(o, fd);
     if (r?.ok) temizle();
     return r;
   }, null);
-  const [silDurum, sil, siliniyor] = useActionState(salonLogoSil, null);
+  const [silDurum, sil, siliniyor] = useActionState(c.sil, null);
   const bekliyor = kaydediliyor || siliniyor || hazirlaniyor;
 
   useEffect(() => () => void (onizleme && URL.revokeObjectURL(onizleme)), [onizleme]);
@@ -86,7 +98,7 @@ export function SalonLogoIstemci({ adres }: { adres: string | null }) {
     setYerelHata(null);
     if (!dosya) return;
     setHazirlaniyor(true);
-    const b = await hazirla(dosya);
+    const b = await hazirla(dosya, c.kenar);
     setHazirlaniyor(false);
     if (girdi.current) girdi.current.value = "";
     if (!b) return setYerelHata(hataMetni("PHOTO_INVALID"));
@@ -97,7 +109,7 @@ export function SalonLogoIstemci({ adres }: { adres: string | null }) {
   function gonder() {
     if (!blob) return;
     const fd = new FormData();
-    fd.set("logo", blob, blob.type === "image/webp" ? "logo.webp" : "logo.jpg");
+    fd.set("gorsel", blob, `${c.ad}.${blob.type === "image/webp" ? "webp" : "jpg"}`);
     startTransition(() => kaydet(fd));
   }
 
@@ -114,7 +126,7 @@ export function SalonLogoIstemci({ adres }: { adres: string | null }) {
       />
       {blob && onizleme ? (
         <>
-          <Onizleme adres={onizleme} />
+          <Onizleme adres={onizleme} cesit={cesit} />
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" disabled={bekliyor} bekliyor={kaydediliyor} onClick={gonder}>
               {m.yukle}
@@ -127,7 +139,7 @@ export function SalonLogoIstemci({ adres }: { adres: string | null }) {
       ) : (
         <>
           {adres ? (
-            <Onizleme adres={adres} />
+            <Onizleme adres={adres} cesit={cesit} />
           ) : (
             <p className="rounded-xl border bg-card px-4 py-3 text-muted-foreground">{m.yok}</p>
           )}

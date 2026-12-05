@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { telefonGoster } from "@/lib/zaman";
 import { KartFotografi } from "./kart-fotografi";
 import { SalonFotograflari } from "./salon-fotograflari";
-import { SalonLogosu } from "./salon-logosu";
+import { SalonGorselleri } from "./salon-gorselleri";
 import { SalonKonumu } from "./salon-konumu";
 
 async function Form() {
@@ -95,10 +95,10 @@ export default function SalonBilgiSayfasi() {
         <SalonKonumu />
       </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
-        <SalonFotograflari />
+        <SalonGorselleri />
       </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
-        <SalonLogosu />
+        <SalonFotograflari />
       </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <KartFotografi />

@@ -49,7 +49,7 @@ function KartGorsel({ s, boyut }: { s: SalonOzet; boyut: number }) {
   );
 }
 
-// Kart arka planı: salonun kapak fotoğrafı (ilk salon fotoğrafı), üstünde okunurluk için koyu örtü.
+// Kart arka planı: salonun ayrı kapak fotoğrafı (migration 37), üstünde okunurluk için koyu örtü.
 function KartKapak({ s }: { s: SalonOzet }) {
   if (!s.kapak) return null;
   return (

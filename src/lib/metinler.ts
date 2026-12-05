@@ -823,7 +823,7 @@ Kuaför: ${berber}`,
   salonFoto: {
     baslik: "Salon fotoğrafları",
     aciklama:
-      "Dükkânının içinden, dışından ya da logondan en çok 8 fotoğraf ekle; salon sayfasında galeri olarak görünür. İlk fotoğraf salon sayfasının üst kısmında kapak olur: başka bir fotoğrafı kapak yapmak için üstündeki “Kapak yap”a dokun. Sırayı oklarla değiştirebilirsin. Fotoğraf küçültülür, konum gibi ek bilgiler silinir.",
+      "Dükkânının içinden, dışından ya da logondan en çok 8 fotoğraf ekle; salon sayfasında galeri olarak görünür. Ayrı kapak fotoğrafı eklemediysen ilk fotoğraf salon sayfasının üst kısmında kapak olur. Sırayı oklarla değiştirebilirsin. Fotoğraf küçültülür, konum gibi ek bilgiler silinir.",
     kapak: "Kapak",
     kapakYap: "Kapak yap",
     sayac: (n: number) => `${n}/8`,
@@ -843,8 +843,22 @@ Kuaför: ${berber}`,
     bos: "Henüz fotoğraf yok.",
     eklendi: "Fotoğraf eklendi.",
     kaldirildi: "Fotoğraf kaldırıldı.",
-    kartKapakNotu:
-      "Kapak fotoğrafında kimse yoksa ana sayfadaki salon kartının arka planında da görünür. Kapakta biri varsa kart arka plansız kalır.",
+  },
+  // Salon kapak fotoğrafı (migration 37): salon sayfasının üstü + ana sayfa kartının arka planı.
+  salonKapak: {
+    baslik: "Kapak fotoğrafı",
+    aciklama:
+      "Salon sayfasının üst kısmında ve ana sayfadaki salon kartının arka planında görünür. Dükkânın içini ya da dışını gösteren yatay bir fotoğraf en iyi görünür. Kapak yoksa salon sayfasında galerinin ilk fotoğrafı kullanılır.",
+    sec: "Kapak fotoğrafı seç",
+    degistir: "Kapağı değiştir",
+    hazirlaniyor: "Fotoğraf hazırlanıyor…",
+    yukle: "Kaydet",
+    vazgec: "Vazgeç",
+    kaldir: "Kapağı kaldır",
+    kaldirOnay: "Kapak fotoğrafı kaldırılsın mı?",
+    yok: "Henüz kapak fotoğrafı yok.",
+    kaydedildi: "Kapak fotoğrafı kaydedildi.",
+    kaldirildi: "Kapak fotoğrafı kaldırıldı.",
   },
   // Salon logosu (migration 37): ana sayfa kartındaki yuvarlak alanda görünür.
   salonLogo: {

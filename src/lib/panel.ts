@@ -112,7 +112,7 @@ export async function salonOnizlemeGetir(): Promise<SalonVerisi> {
   const [sa, h, b, k, c, f, w, g] = await Promise.all([
     db
       .from("salons")
-      .select("id, slug, name, address, phone, city, timezone, booking_horizon_days, notice, about, maps_url")
+      .select("id, slug, name, address, phone, city, timezone, booking_horizon_days, notice, about, maps_url, cover_path")
       .eq("id", id)
       .single(),
     db.from("services").select("id, name, category_id").eq("salon_id", id).eq("active", true).order("sort_order").order("name"),
@@ -155,11 +155,12 @@ export async function salonOnizlemeGetir(): Promise<SalonVerisi> {
 export type PanelBerber = { id: string; name: string; active: boolean; sort_order: number; photo_path: string | null; title: string | null };
 // Salon sayfasında görünen serbest metinler
 // Salon logosu (migration 37): salon-photos kovasındaki yol ya da null.
-export async function salonLogosuGetir(): Promise<string | null> {
+export async function salonGorselleriGetir(): Promise<{ logo: string | null; kapak: string | null }> {
   const { db, salon } = await sahipSalonu();
-  const { data, error } = await db.from("salons").select("logo_path").eq("id", salon.id).single();
-  if (error) throw new Error("salon logo: " + error.message);
-  return (data as { logo_path: string | null }).logo_path;
+  const { data, error } = await db.from("salons").select("logo_path, cover_path").eq("id", salon.id).single();
+  if (error) throw new Error("salon görselleri: " + error.message);
+  const d = data as { logo_path: string | null; cover_path: string | null };
+  return { logo: d.logo_path, kapak: d.cover_path };
 }
 
 export async function salonBilgisiGetir(): Promise<{

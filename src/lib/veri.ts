@@ -18,6 +18,7 @@ export type Salon = {
   notice: string | null;
   about: string | null;
   maps_url: string | null; // Google Haritalar paylaşım linki (migration 23; yalnız izinli alan adları)
+  cover_path: string | null; // ayrı kapak fotoğrafı (migration 37); yoksa galerinin ilk fotoğrafı
 };
 export type Hizmet = { id: string; name: string; category_id: number };
 export type Kategori = { id: number; name: string };
@@ -32,7 +33,7 @@ export const SALON_ETIKETI = "salon-verisi";
 // Puan verilince temizlenir (actions.ts puanVer). Salon ortalaması/kartlar (F7) bu etiketi taşır.
 export const PUAN_ETIKETI = "puan-verisi";
 
-const SALON_ALANLARI = "id, slug, name, address, phone, city, timezone, booking_horizon_days, notice, about, maps_url";
+const SALON_ALANLARI = "id, slug, name, address, phone, city, timezone, booking_horizon_days, notice, about, maps_url, cover_path";
 
 export async function salonlariGetir(): Promise<Salon[]> {
   "use cache";

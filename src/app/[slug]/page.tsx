@@ -9,7 +9,7 @@ import { OG_TEMEL } from "@/lib/site";
 import { jsonLdMetni, salonYapisalVerisi } from "@/lib/yapisal-veri";
 
 // Arama/paylaşım önizlemesi: salon adı + il, açıklama, kanonik adres; paylaşım görseli salonun
-// ilk galeri fotoğrafı (galeride insan yüzü olmayan kareler; berber fotoğrafı kullanılmaz).
+// kapak fotoğrafı (yoksa ilk galeri fotoğrafı) (galeride insan yüzü olmayan kareler; berber fotoğrafı kullanılmaz).
 // Berber fotoğrafları dizine girmesin (ana sayfadaki gibi noimageindex).
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -17,6 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
   if (!veri) return { title: metin.bulunamadi.baslik, robots: { index: false } };
   const { salon, fotolar } = veri;
   const baslik = metin.seo.salonBaslik(salon.name, salon.city);
+  const kapak = salon.cover_path ?? fotolar[0];
   const aciklama = metin.seo.salonAciklama(salon.name, salon.city, salon.address);
   const yol = `/${salon.slug}`;
   return {
@@ -28,9 +29,9 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
       title: baslik,
       description: aciklama,
       url: yol,
-      images: fotolar[0] ? [{ url: salonFotoAdresi(fotolar[0]), alt: metin.seo.kapakAlt(salon.name) }] : undefined,
+      images: kapak ? [{ url: salonFotoAdresi(kapak), alt: metin.seo.kapakAlt(salon.name) }] : undefined,
     },
-    twitter: fotolar[0] ? { card: "summary_large_image" } : undefined,
+    twitter: kapak ? { card: "summary_large_image" } : undefined,
     robots: { noimageindex: true },
   };
 }

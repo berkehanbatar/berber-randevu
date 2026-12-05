@@ -147,12 +147,14 @@ export function SalonFotoSatiri({
   adres,
   sira,
   ilk,
+  kapakVar,
   son,
 }: {
   id: string;
   adres: string;
   sira: number;
   ilk: boolean;
+  kapakVar: boolean;
   son: boolean;
 }) {
   const m = metin.salonFoto;
@@ -172,7 +174,7 @@ export function SalonFotoSatiri({
       <div className="relative">
         {/* eslint-disable-next-line @next/next/no-img-element -- Supabase genel adresi, panelde küçük önizleme */}
         <img src={adres} alt={`${m.baslik} ${sira}`} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />
-        {ilk ? (
+        {kapakVar ? null : ilk ? (
           <span className="absolute left-1.5 top-1.5 rounded-md bg-background/90 px-1.5 py-0.5 text-xs font-semibold">
             {m.kapak}
           </span>

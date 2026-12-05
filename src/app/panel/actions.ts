@@ -458,16 +458,25 @@ export async function salonFotoEkle(_o: Durum, fd: FormData): Promise<Durum> {
 // ------------------------------------------------------------------ salon logosu
 // Migration 37. Tarayıcıda en çok 512 px'e küçültülüp yeniden çizilir (webp, şeffaflık korunur).
 // Sıra: yeni dosyayı yükle → logo_path → eskisini sil (hata olursa yeni dosya silinir).
-export async function salonLogoKaydet(_o: Durum, fd: FormData): Promise<Durum> {
-  const dosya = fd.get("logo");
+// Salon logosu ve kapak fotoğrafı (migration 37): salons.logo_path / cover_path, dosya
+// salon-photos kovasında <salon_id>/<logo|cover><32 hex>.<webp|jpg>.
+const GORSEL = {
+  logo: { sutun: "logo_path", onEk: "logo", m: () => metin.salonLogo },
+  kapak: { sutun: "cover_path", onEk: "cover", m: () => metin.salonKapak },
+} as const;
+type GorselTuru = keyof typeof GORSEL;
+
+async function gorselKaydet(cesit: GorselTuru, fd: FormData): Promise<Durum> {
+  const { sutun, onEk, m } = GORSEL[cesit];
+  const dosya = fd.get("gorsel");
   if (!(dosya instanceof Blob) || dosya.size === 0 || dosya.size > SALON_FOTO_EN_COK_BAYT) return hata("PHOTO_INVALID");
   const baytlar = new Uint8Array(await dosya.arrayBuffer());
   const tur = fotoTuru(baytlar);
   if (!tur) return hata("PHOTO_INVALID");
 
   const { db, salon } = await sahipSalonu();
-  const { data: eski } = await db.from("salons").select("logo_path").eq("id", salon.id).single();
-  const yol = `${salon.id}/logo${crypto.randomUUID().replaceAll("-", "")}.${tur}`;
+  const { data: eski } = await db.from("salons").select(sutun).eq("id", salon.id).single();
+  const yol = `${salon.id}/${onEk}${crypto.randomUUID().replaceAll("-", "")}.${tur}`;
   const kova = db.storage.from(SALON_FOTO_KOVA);
   const yukle = await kova.upload(yol, baytlar, {
     contentType: tur === "webp" ? "image/webp" : "image/jpeg",
@@ -475,25 +484,39 @@ export async function salonLogoKaydet(_o: Durum, fd: FormData): Promise<Durum> {
     upsert: false,
   });
   if (yukle.error) return hata("GENEL");
-  const { error } = await db.from("salons").update({ logo_path: yol }).eq("id", salon.id);
+  const { error } = await db.from("salons").update({ [sutun]: yol }).eq("id", salon.id);
   if (error) {
     await kova.remove([yol]); // yetim dosya kalmasın
     return dbHatasi(error);
   }
-  const eskiYol = (eski as { logo_path: string | null } | null)?.logo_path;
+  const eskiYol = (eski as Record<string, string | null> | null)?.[sutun];
   if (eskiYol) await kova.remove([eskiYol]);
-  return tamam(metin.salonLogo.kaydedildi);
+  return tamam(m().kaydedildi);
 }
 
-export async function salonLogoSil(): Promise<Durum> {
+async function gorselSil(cesit: GorselTuru): Promise<Durum> {
+  const { sutun, m } = GORSEL[cesit];
   const { db, salon } = await sahipSalonu();
-  const { data } = await db.from("salons").select("logo_path").eq("id", salon.id).single();
-  const yol = (data as { logo_path: string | null } | null)?.logo_path;
-  if (!yol) return tamam(metin.salonLogo.kaldirildi);
-  const { error } = await db.from("salons").update({ logo_path: null }).eq("id", salon.id);
+  const { data } = await db.from("salons").select(sutun).eq("id", salon.id).single();
+  const yol = (data as Record<string, string | null> | null)?.[sutun];
+  if (!yol) return tamam(m().kaldirildi);
+  const { error } = await db.from("salons").update({ [sutun]: null }).eq("id", salon.id);
   if (error) return dbHatasi(error);
   await db.storage.from(SALON_FOTO_KOVA).remove([yol]);
-  return tamam(metin.salonLogo.kaldirildi);
+  return tamam(m().kaldirildi);
+}
+
+export async function salonLogoKaydet(_o: Durum, fd: FormData): Promise<Durum> {
+  return gorselKaydet("logo", fd);
+}
+export async function salonLogoSil(): Promise<Durum> {
+  return gorselSil("logo");
+}
+export async function salonKapakKaydet(_o: Durum, fd: FormData): Promise<Durum> {
+  return gorselKaydet("kapak", fd);
+}
+export async function salonKapakSil(): Promise<Durum> {
+  return gorselSil("kapak");
 }
 
 export async function salonFotoSil(_o: Durum, fd: FormData): Promise<Durum> {
