@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { metin } from "@/lib/metinler";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
-import { uyelikDurumu } from "@/lib/panel";
+import { silmeTarihi, uyelikDurumu } from "@/lib/panel";
+import { SalonSil } from "../salon-sil";
 import { tamTarih } from "@/lib/zaman";
 import { cikisYap } from "../actions";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ async function Icerik() {
   if (!k.user) redirect("/panel/giris");
   const u = await uyelikDurumu(db);
   if (!u?.lapsed) redirect("/panel");
+  if (await silmeTarihi(db)) redirect("/panel/silinecek");
   const { data, error } = await db.rpc("panel_lapsed_upcoming");
   if (error) throw new Error("panel_lapsed_upcoming: " + error.message);
   const satirlar = (data ?? []) as Satir[];
@@ -78,6 +80,9 @@ export default function UyelikSayfasi() {
       </p>
       <Suspense fallback={null}>
         <Icerik />
+      </Suspense>
+      <Suspense fallback={null}>
+        <SalonSil />
       </Suspense>
     </main>
   );

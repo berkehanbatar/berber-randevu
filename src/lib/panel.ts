@@ -66,27 +66,13 @@ export const silmeTarihi = cache(async (db: Db): Promise<string | null> => {
   return (data as string | null) ?? null;
 });
 
-// Silme penceresinde listelenecek, silmeyle iptal olacak gelecekteki onaylı randevular.
-export type SilinecekRandevu = { id: string; starts_at: string; customer_name: string; customer_phone: string; berber: string };
-export async function silinecekRandevular(): Promise<SilinecekRandevu[]> {
-  const { db, salon } = await sahipSalonu();
-  const { data, error } = await db
-    .from("appointments")
-    .select("id, starts_at, customer_name, customer_phone, barbers(name)")
-    .eq("salon_id", salon.id)
-    .eq("status", "confirmed")
-    .gt("starts_at", new Date(simdiMs()).toISOString())
-    .order("starts_at")
-    .limit(500);
-  if (error) throw new Error(error.message);
-  type Satir = { id: string; starts_at: string; customer_name: string; customer_phone: string; barbers: { name: string } | null };
-  return ((data ?? []) as unknown as Satir[]).map((r) => ({
-    id: r.id,
-    starts_at: r.starts_at,
-    customer_name: r.customer_name,
-    customer_phone: r.customer_phone,
-    berber: r.barbers?.name ?? "",
-  }));
+// Silme penceresinde listelenecek, silmeyle iptal olacak gelecekteki onaylı randevular
+// (salon_delete_preview, migration 39: üyeliği dolan salonda da çalışır).
+export type SilinecekRandevu = { id: string; starts_at: string; customer_name: string; customer_phone: string; barber_name: string | null };
+export async function silinecekRandevular(db: Db): Promise<SilinecekRandevu[]> {
+  const { data, error } = await db.rpc("salon_delete_preview");
+  if (error) throw new Error("salon_delete_preview: " + error.message);
+  return (data ?? []) as SilinecekRandevu[];
 }
 
 export const UYELIK_EK_SURE_GUN = 3; // migration 28 membership_sweep ile aynı olmalı

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { metin } from "@/lib/metinler";
-import { salonBilgisiGetir } from "@/lib/panel";
+import { sahipSalonu, salonBilgisiGetir } from "@/lib/panel";
 import { salonBilgiKaydet } from "../../actions";
 import { GonderDugmesi, PanelForm } from "../../panel-form";
 import { girdiSinifi } from "@/lib/stiller";
@@ -12,7 +12,7 @@ import { KartFotografi } from "./kart-fotografi";
 import { SalonFotograflari } from "./salon-fotograflari";
 import { SalonGorselleri } from "./salon-gorselleri";
 import { SalonKonumu } from "./salon-konumu";
-import { SalonSil } from "./salon-sil";
+import { SalonSil } from "../../salon-sil";
 
 async function Form() {
   const bilgi = await salonBilgisiGetir();
@@ -105,8 +105,15 @@ export default function SalonBilgiSayfasi() {
         <KartFotografi />
       </Suspense>
       <Suspense fallback={null}>
-        <SalonSil />
+        <SalonSilBolumu />
       </Suspense>
     </>
   );
+}
+
+// Salonu sil: yönetici destek erişiminde gösterilmez.
+async function SalonSilBolumu() {
+  const { salon, yoneticiBitis } = await sahipSalonu();
+  if (yoneticiBitis) return null;
+  return <SalonSil tz={salon.timezone} />;
 }

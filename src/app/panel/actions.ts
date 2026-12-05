@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { KISA_OTURUM_CEREZI } from "@/lib/supabase/oturum-suresi";
 import { refresh, updateTag } from "next/cache";
-import { panelOturumu, panelSalonu, sahipSalonu } from "@/lib/panel";
+import { panelOturumu, panelSalonu, sahipSalonu, uyelikDurumu } from "@/lib/panel";
 import { oturumIstemcisi } from "@/lib/supabase/oturum";
 import { yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { PODYUM_ETIKETI, SALON_ETIKETI } from "@/lib/veri";
@@ -102,9 +102,12 @@ export async function cikisYap() {
 // ------------------------------------------------------------------ salonu sil
 // Migration 38. Yalnız sahibin kendisi (yönetici destek erişiminde olmaz; RPC de owner_id ister).
 export async function salonSilmeIste(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db, yoneticiBitis } = await sahipSalonu();
   const h = { ok: false, mesaj: metin.panel.salonSil.hata };
-  if (yoneticiBitis || yazi(fd, "anladim") !== "1") return h;
+  if (yazi(fd, "anladim") !== "1") return h;
+  // Üyeliği dolan salonun sahibi paneli açamaz (sahipSalonu yönlendirir); onun dışında
+  // yönetici destek erişimiyle silme istenemez. RPC zaten yalnız kendi salonunu siler.
+  const db = await oturumIstemcisi();
+  if (!(await uyelikDurumu(db))?.lapsed && (await sahipSalonu()).yoneticiBitis) return h;
   const { error } = await db.rpc("salon_delete_request");
   if (error) return h;
   updateTag(SALON_ETIKETI);

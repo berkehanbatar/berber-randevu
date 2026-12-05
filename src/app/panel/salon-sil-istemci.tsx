@@ -3,7 +3,7 @@
 import { useActionState, useId, useRef, useState } from "react";
 import { metin } from "@/lib/metinler";
 import { Button } from "@/components/ui/button";
-import { salonSilmeIste } from "../../actions";
+import { salonSilmeIste } from "./actions";
 
 export type SilRandevu = { id: string; zaman: string; ad: string; telefon: string; berber: string };
 
