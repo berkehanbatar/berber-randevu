@@ -239,15 +239,21 @@ export async function salonBilgiKaydet(_o: Durum, fd: FormData): Promise<Durum> 
   const telGirdi = yazi(fd, "telefon");
   const telefon = telGirdi ? telefonuNormalle(telGirdi) : null;
   const ufuk = Number(yazi(fd, "ufuk"));
+  const onSure = Number(yazi(fd, "on_sure"));
+  const iptalKesim = Number(yazi(fd, "iptal_kesim"));
   const not = yazi(fd, "not").replace(/\s+/g, " ") || null;
   const hakkinda = yazi(fd, "hakkinda").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n") || null;
   if (ad.length < 2 || ad.length > 100) return { ok: false, mesaj: h.ad };
   if (telGirdi && !telefon) return { ok: false, mesaj: h.telefon };
   if (!Number.isInteger(ufuk) || ufuk < 1 || ufuk > 90) return hata("INVALID_INPUT");
+  for (const dk of [onSure, iptalKesim]) if (!Number.isInteger(dk) || dk < 0 || dk > 1440) return hata("INVALID_INPUT");
   if ((not && not.length > 200) || (hakkinda && hakkinda.length > 1000)) return hata("INVALID_INPUT");
   const { data, error } = await db
     .from("salons")
-    .update({ name: ad, phone: telefon, booking_horizon_days: ufuk, notice: not, about: hakkinda })
+    .update({
+      name: ad, phone: telefon, booking_horizon_days: ufuk, notice: not, about: hakkinda,
+      min_notice_minutes: onSure, cancel_cutoff_minutes: iptalKesim,
+    })
     .eq("id", salon.id)
     .select("id");
   if (error) return dbHatasi(error);

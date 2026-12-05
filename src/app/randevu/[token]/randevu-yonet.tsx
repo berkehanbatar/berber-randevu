@@ -155,7 +155,7 @@ export function RandevuYonet({
           )}
 
           {!d.changeable && !iptalMi && (
-            <p className="mk-soluk">{metin.yonet.degistirilemez}</p>
+            <p className="mk-soluk">{aktif ? metin.yonet.kesimGecti : metin.yonet.degistirilemez}</p>
           )}
 
           {/* İptal edilen randevudan aynı salona yeni randevuya tek dokunuş. */}

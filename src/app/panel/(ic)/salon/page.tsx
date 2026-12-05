@@ -54,6 +54,32 @@ async function Form() {
         <span className="text-xs text-muted-foreground">{m.ufukAciklama}</span>
       </label>
       <label className="flex flex-col gap-1 text-sm">
+        {m.onSure}
+        <select name="on_sure" defaultValue={bilgi.min_notice_minutes} className={girdiSinifi}>
+          {[...new Set([0, 15, 30, 60, 120, 180, 1440, bilgi.min_notice_minutes])]
+            .sort((x, y) => x - y)
+            .map((d) => (
+              <option key={d} value={d}>
+                {m.sure(d)}
+              </option>
+            ))}
+        </select>
+        <span className="text-xs text-muted-foreground">{m.onSureAciklama}</span>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        {m.iptalKesim}
+        <select name="iptal_kesim" defaultValue={bilgi.cancel_cutoff_minutes} className={girdiSinifi}>
+          {[...new Set([0, 30, 60, 120, 180, 360, 720, 1440, bilgi.cancel_cutoff_minutes])]
+            .sort((x, y) => x - y)
+            .map((d) => (
+              <option key={d} value={d}>
+                {m.sure(d)}
+              </option>
+            ))}
+        </select>
+        <span className="text-xs text-muted-foreground">{m.iptalKesimAciklama}</span>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
         {m.not}
         <input
           name="not"

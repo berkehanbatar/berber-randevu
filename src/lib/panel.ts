@@ -180,11 +180,13 @@ export async function salonBilgisiGetir(): Promise<{
   name: string;
   phone: string | null;
   booking_horizon_days: number;
+  min_notice_minutes: number;
+  cancel_cutoff_minutes: number;
   notice: string | null;
   about: string | null;
 }> {
   const { db, salon } = await sahipSalonu();
-  const { data, error } = await db.from("salons").select("name, phone, booking_horizon_days, notice, about").eq("id", salon.id).single();
+  const { data, error } = await db.from("salons").select("name, phone, booking_horizon_days, min_notice_minutes, cancel_cutoff_minutes, notice, about").eq("id", salon.id).single();
   if (error) throw new Error(error.message);
   return data;
 }
