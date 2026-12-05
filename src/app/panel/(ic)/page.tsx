@@ -58,22 +58,22 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
   const bas = v === "hafta" ? haftaBasi(g) : g;
   const gunSayisi = v === "hafta" ? 7 : 1;
   const gunler = Array.from({ length: gunSayisi }, (_, i) => gunEkle(bas, i));
-  const randevular = await randevulariGetir(
-    gunBaslangici(bas, tz),
-    gunBaslangici(gunEkle(bas, gunSayisi), tz),
-    b,
-  );
   const simdi = simdiMs();
   const m = metin.panel.takvim;
-  const isaretsiz = await isaretsizRandevular(berberId);
   const aktifBerberler = berberler.filter((x) => x.active);
 
   // Kesim sayacı: dönemler salon saatine göre, bugüne (gerçek "şimdi") göre hesaplanır.
   const bugunGercek = gunAnahtari(new Date(simdi), tz);
   const buHaftaBasi = haftaBasi(bugunGercek);
   const buAyBasi = ayBasi(bugunGercek);
-  const kesimler = (
-    await kesimSayaci(
+  // Izgara: gün görünümünde sütunlar berberler, tek berberin haftasında sütunlar günler.
+  // Tüm berberlerin haftası ızgaraya sığmaz; o zaman yalnız liste gösterilir.
+  const izgaraBerberleri = b ? berberler.filter((x) => x.id === b) : v === "gun" ? aktifBerberler : [];
+  // Birbirinden bağımsız dört sorgu aynı anda (sırayla beklemek sayfayı her sorgu kadar uzatıyordu).
+  const [randevular, isaretsiz, tumKesimler, { saatler, izinler }] = await Promise.all([
+    randevulariGetir(gunBaslangici(bas, tz), gunBaslangici(gunEkle(bas, gunSayisi), tz), b),
+    isaretsizRandevular(berberId),
+    kesimSayaci(
       berberler.map((x) => x.id),
       {
         haftaBasi: gunBaslangici(buHaftaBasi, tz),
@@ -82,16 +82,13 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
         oncekiAyBasi: gunBaslangici(oncekiAyBasi(bugunGercek), tz),
         simdi: gunBaslangici(gunEkle(bugunGercek, 1), tz),
       },
-    )
-  ).filter((k) => {
+    ),
+    saatleriGetir(izgaraBerberleri.map((x) => x.id)),
+  ]);
+  const kesimler = tumKesimler.filter((k) => {
     const x = berberler.find((b) => b.id === k.berberId);
     return x?.active || k.hafta + k.oncekiHafta + k.ay + k.oncekiAy > 0;
   });
-
-  // Izgara: gün görünümünde sütunlar berberler, tek berberin haftasında sütunlar günler.
-  // Tüm berberlerin haftası ızgaraya sığmaz; o zaman yalnız liste gösterilir.
-  const izgaraBerberleri = b ? berberler.filter((x) => x.id === b) : v === "gun" ? aktifBerberler : [];
-  const { saatler, izinler } = await saatleriGetir(izgaraBerberleri.map((x) => x.id));
   const hucreler = (berberId: string, gun: string) =>
     gunHucreleri({
       gun,
