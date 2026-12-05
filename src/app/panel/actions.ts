@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { KISA_OTURUM_CEREZI } from "@/lib/supabase/oturum-suresi";
 import { updateTag } from "next/cache";
 import { panelOturumu, panelSalonu, sahipSalonu, uyelikDurumu } from "@/lib/panel";
@@ -35,9 +35,12 @@ export async function girisYap(_o: Durum, fd: FormData): Promise<Durum> {
   const captchaToken = yazi(fd, "turnstile");
   if (!captchaToken || captchaToken.length > 2048) return { ok: false, mesaj: m.dogrulama };
 
-  // Deneme sınırı (migration 14): kilitliyken doğru şifre de denenmez.
+  // Deneme sınırı (migration 50): deneme, şifre denenmeden önce atomik sayılır. Kilit e-posta + IP
+  // çiftine bağlı (başkası sahibin hesabını kilitleyemez); çok IP'den gelene e-posta başına gevşek
+  // sınır. Kilitliyken doğru şifre de denenmez. IP Cloudflare'in başlığından; saklanmaz, özetlenir.
   const admin = yetkiliIstemci();
-  const { data: kalan, error: e1 } = await admin.rpc("login_lock_seconds", { p_email: eposta });
+  const ip = (await headers()).get("cf-connecting-ip")?.slice(0, 64) ?? "";
+  const { data: kalan, error: e1 } = await admin.rpc("login_begin", { p_email: eposta, p_ip: ip });
   if (e1) return { ok: false, mesaj: metin.hata.GENEL };
   if ((kalan as number) > 0) return { ok: false, mesaj: m.kilitli(Math.ceil((kalan as number) / 60)) };
 
@@ -48,12 +51,14 @@ export async function girisYap(_o: Durum, fd: FormData): Promise<Durum> {
   else depo.delete(KISA_OTURUM_CEREZI);
   const db = await oturumIstemcisi(kisa);
   const { error } = await db.auth.signInWithPassword({ email: eposta, password: sifre, options: { captchaToken } });
-  if (error?.code === "captcha_failed") return { ok: false, mesaj: m.dogrulama }; // deneme sayılmaz
-  // Yalnız yanlış kimlik bilgisi sayılır; Supabase/ağ hatası hesabı kilitlemesin.
-  if (!error || error.code === "invalid_credentials") {
-    const { error: e2 } = await admin.rpc("login_record", { p_email: eposta, p_success: !error });
+  // Yalnız yanlış kimlik bilgisi sayılı kalır; başarıda sayaç sıfırlanır, Turnstile/Supabase/ağ
+  // hatasında (şifre denenmedi) sayılan deneme geri alınır.
+  const sonuc = !error ? "ok" : error.code === "invalid_credentials" ? "fail" : "void";
+  if (sonuc !== "fail") {
+    const { error: e2 } = await admin.rpc("login_finish", { p_email: eposta, p_ip: ip, p_result: sonuc });
     if (e2) console.error("[giris] deneme sayacı yazılamadı", e2.code); // e-posta loglanmaz
   }
+  if (error?.code === "captcha_failed") return { ok: false, mesaj: m.dogrulama };
   if (error) return { ok: false, mesaj: m.hatali };
   redirect("/panel");
 }
