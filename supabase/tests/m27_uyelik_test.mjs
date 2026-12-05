@@ -81,12 +81,12 @@ try {
   s = await salonOku();
   kontrol("3. (son) ek süre gününde salon açık", s.active && !s.lapsed, JSON.stringify(s));
 
-  // Kapalı salona ödeme: bugünden başlar, yeniden açılır
+  // Kapalı salona ödeme: kullanılan 3 gün ek süre düşülür (m40), kapalı günler düşülmez; yeniden açılır
   await salonAyarla({ active: false, lapsed: true, paid_until: gun(-20) });
   let r = await yonetici.rpc("admin_record_payment", { p_salon_id: bSalon.id, p_months: 1, p_amount: 500, p_note: "m27 test" });
   s = await salonOku();
   kontrol("kapalı salona ödeme: açıldı", s.active && !s.lapsed, JSON.stringify(s));
-  kontrol("kapalı salona ödeme: bugün-1 + 1 ay", r.data === ayEkle(gun(-1), 1) && s.paid_until === r.data, `${r.data} ${r.error?.message}`);
+  kontrol("kapalı salona ödeme (m40): bugün-1-3 + 1 ay", r.data === ayEkle(gun(-4), 1) && s.paid_until === r.data, `${r.data} ${r.error?.message}`);
 
   // Ek süredeki salona ödeme: eski bitişten uzar
   await salonAyarla({ active: true, lapsed: false, paid_until: gun(-3) });
