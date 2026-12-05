@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { PanelForm } from "../../panel-form";
 import { OnayPenceresi } from "../../onay-penceresi";
 import { GonderDugmesi } from "../../panel-form";
-import { erisimBaslat, odemeKaydet } from "./actions";
+import { erisimBaslat, numaraYasakla, odemeKaydet, yasakKaldir } from "./actions";
 
 // Yalnız yönetici (profiles.role = 'admin'): salon üyelikleri ve elle ödeme kaydı (migration 27).
 type Salon = {
@@ -146,6 +146,52 @@ async function Liste() {
   );
 }
 
+type Yasak = { id: string; last2: string; reason: string; created_at: string; expires_at: string };
+
+// Kural ihlali yapan müşterilerin numaraları (migration 41). Numara gösterilmez, yalnız son 2 hanesi.
+async function Yasaklar() {
+  const { db } = await yoneticiOturumu();
+  const m = metin.yonetim.yasak;
+  const { data, error } = await db.rpc("admin_blocked_phones");
+  if (error) throw new Error("admin_blocked_phones: " + error.message);
+  const liste = (data ?? []) as Yasak[];
+  return (
+    <section className="flex flex-col gap-3 rounded-md border bg-card p-4 text-sm">
+      <h2>{m.baslik}</h2>
+      <p className="text-muted-foreground">{m.aciklama}</p>
+      <PanelForm action={numaraYasakla} sifirla className="flex flex-col gap-2">
+        <label className="flex flex-col gap-1">
+          {m.telefon}
+          <input name="telefon" type="tel" inputMode="tel" required maxLength={40} autoComplete="off" className={girdiSinifi} />
+        </label>
+        <label className="flex flex-col gap-1">
+          {m.gerekce}
+          <input name="gerekce" required minLength={10} maxLength={300} autoComplete="off" placeholder={m.gerekceIpucu} className={girdiSinifi} />
+        </label>
+        <OnayPenceresi etiket={m.ekle} varyant="destructive-outline" boyut="default" baslik={m.ekle} metni={m.onay} onayEtiketi={m.ekle} />
+      </PanelForm>
+      {liste.length === 0 ? (
+        <p className="text-muted-foreground">{m.yok}</p>
+      ) : (
+        <ul className="flex flex-col divide-y">
+          {liste.map((y) => (
+            <li key={y.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <div className="flex min-w-0 flex-col">
+                <span className="font-medium tabular-nums">{m.satir(y.last2, tamTarih(y.expires_at, TZ))}</span>
+                <span className="break-words text-muted-foreground">{y.reason}</span>
+              </div>
+              <PanelForm action={yasakKaldir} mesajGizle>
+                <input type="hidden" name="id" value={y.id} />
+                <OnayPenceresi etiket={m.kaldir} metni={m.kaldirOnay(y.last2)} onayEtiketi={m.kaldir} />
+              </PanelForm>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function YonetimSayfasi() {
   const m = metin.yonetim;
   return (
@@ -156,6 +202,9 @@ export default function YonetimSayfasi() {
       </header>
       <Suspense fallback={null}>
         <Liste />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Yasaklar />
       </Suspense>
     </>
   );

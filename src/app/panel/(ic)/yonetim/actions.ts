@@ -55,3 +55,29 @@ export async function erisimBitir(): Promise<void> {
   revalidatePath("/panel", "layout");
   redirect("/panel/yonetim");
 }
+
+// Yönetici: kural ihlali yapan müşterinin numarasını yasaklar (migration 41). Yetkiyi admin_block_phone
+// (is_admin) uygular; numara veritabanında normalize edilip yalnız karma özeti saklanır.
+export async function numaraYasakla(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db } = await yoneticiOturumu();
+  const telefon = String(fd.get("telefon") ?? "").slice(0, 40);
+  const gerekce = String(fd.get("gerekce") ?? "").trim().slice(0, 300);
+  if (gerekce.length < 10) return { ok: false, mesaj: hataMetni("INVALID_INPUT") };
+  const { error } = await db.rpc("admin_block_phone", { p_phone: telefon, p_reason: gerekce });
+  if (error) {
+    const kod = error.message === "NOT_ADMIN" ? "NOT_OWNER" : error.message === "INVALID_PHONE" ? "INVALID_PHONE" : "GENEL";
+    return { ok: false, mesaj: hataMetni(kod) };
+  }
+  refresh();
+  return { ok: true, mesaj: metin.yonetim.yasak.eklendi };
+}
+
+export async function yasakKaldir(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db } = await yoneticiOturumu();
+  const id = String(fd.get("id") ?? "");
+  if (!UUID.test(id)) return { ok: false, mesaj: hataMetni("INVALID_INPUT") };
+  const { error } = await db.rpc("admin_unblock_phone", { p_id: id });
+  if (error) return { ok: false, mesaj: hataMetni(error.message === "NOT_ADMIN" ? "NOT_OWNER" : "GENEL") };
+  refresh();
+  return { ok: true, mesaj: metin.yonetim.yasak.kaldirildi };
+}
