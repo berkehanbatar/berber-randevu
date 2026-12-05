@@ -809,6 +809,14 @@ Kuaför: ${berber}`,
       kaldirildi: "Yasak kaldırıldı.",
       yok: "Yasaklı numara yok.",
       satir: (son2: string, bitis: string) => `•• ${son2} · ${bitis} tarihine kadar`,
+      // Yasaklamadan önce numaranın son randevuları (migration 49, denetim D21)
+      gecmis: "Önce numaranın son randevularını gör",
+      gecmisAciklama:
+        "Telefonla ya da panelden girilen randevularda numara doğrulanmaz. Numaranın yalnız elle girilmiş randevuları varsa salon yanlış yazmış olabilir; yasaklamadan önce kontrol et.",
+      gecmisYok: "Bu numarayla randevu yok.",
+      gecmisBaslik: (n: number) => `Son ${n} randevu:`,
+      gecmisSatir: (salon: string, zaman: string, kaynak: string, durum: string) => `${salon} · ${zaman} · ${kaynak} · ${durum}`,
+      kaynak: { online: "internetten", phone: "telefonla (elle)", walk_in: "kapıdan" } as Record<string, string>,
     },
   },
   hata: {

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { PanelForm } from "../../panel-form";
 import { OnayPenceresi } from "../../onay-penceresi";
 import { GonderDugmesi } from "../../panel-form";
-import { erisimBaslat, numaraYasakla, odemeKaydet, yasakKaldir } from "./actions";
+import { erisimBaslat, numaraGecmisi, numaraYasakla, odemeKaydet, yasakKaldir } from "./actions";
 
 // Yalnız yönetici (profiles.role = 'admin'): salon üyelikleri ve elle ödeme kaydı (migration 27).
 type Salon = {
@@ -192,6 +192,17 @@ async function Yasaklar() {
     <section className="flex flex-col gap-3 rounded-md border bg-card p-4 text-sm">
       <h2>{m.baslik}</h2>
       <p className="text-muted-foreground">{m.aciklama}</p>
+      <details className="rounded-md border p-3">
+        <summary className="cursor-pointer">{m.gecmis}</summary>
+        <p className="pt-2 text-muted-foreground">{m.gecmisAciklama}</p>
+        <PanelForm action={numaraGecmisi} className="flex flex-col gap-2 pt-2 [&_[role=status]]:whitespace-pre-line">
+          <label className="flex flex-col gap-1">
+            {m.telefon}
+            <input name="telefon" type="tel" inputMode="tel" required maxLength={40} autoComplete="off" className={girdiSinifi} />
+          </label>
+          <GonderDugmesi>{m.gecmis}</GonderDugmesi>
+        </PanelForm>
+      </details>
       <PanelForm action={numaraYasakla} sifirla className="flex flex-col gap-2">
         <label className="flex flex-col gap-1">
           {m.telefon}

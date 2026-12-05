@@ -7,7 +7,7 @@ import { randevuBildir } from "@/lib/bildirim";
 import { yoneticiOturumu, yoneticiMi, panelOturumu, AY_SECENEKLERI } from "@/lib/panel";
 import { SALON_ETIKETI } from "@/lib/veri";
 import { metin, hataMetni } from "@/lib/metinler";
-import { gunEtiketi } from "@/lib/zaman";
+import { gunEtiketi, tamTarih } from "@/lib/zaman";
 import type { Durum } from "../../actions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -76,6 +76,31 @@ export async function numaraYasakla(_o: Durum, fd: FormData): Promise<Durum> {
   if (iptaller.length) after(() => Promise.all(iptaller.map((id) => randevuBildir(id, "iptal"))));
   refresh();
   return { ok: true, mesaj: metin.yonetim.yasak.eklendi(iptaller.length) };
+}
+
+// Yasaklamadan önce numaranın son 10 randevusu (migration 49). Numara URL'ye yazılmaz, yalnız
+// form gövdesiyle gider; sonuç ad içermez.
+export async function numaraGecmisi(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db } = await yoneticiOturumu();
+  const telefon = String(fd.get("telefon") ?? "").slice(0, 40);
+  const { data, error } = await db.rpc("admin_phone_history", { p_phone: telefon });
+  if (error) {
+    const kod = error.message === "NOT_ADMIN" ? "NOT_OWNER" : error.message === "INVALID_PHONE" ? "INVALID_PHONE" : "GENEL";
+    return { ok: false, mesaj: hataMetni(kod) };
+  }
+  const m = metin.yonetim.yasak;
+  const satirlar = (data ?? []) as { salon: string; starts_at: string; source: string; status: string }[];
+  if (!satirlar.length) return { ok: true, mesaj: m.gecmisYok };
+  const durum = metin.yonet.durum as Record<string, string>;
+  return {
+    ok: true,
+    mesaj: [
+      m.gecmisBaslik(satirlar.length),
+      ...satirlar.map((r) =>
+        m.gecmisSatir(r.salon, tamTarih(r.starts_at, "Europe/Istanbul"), m.kaynak[r.source] ?? r.source, durum[r.status] ?? r.status),
+      ),
+    ].join("\n"),
+  };
 }
 
 export async function yasakKaldir(_o: Durum, fd: FormData): Promise<Durum> {
