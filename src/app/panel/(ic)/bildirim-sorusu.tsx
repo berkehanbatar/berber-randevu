@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { metin } from "@/lib/metinler";
 import { Button } from "@/components/ui/button";
 import { useBildirim } from "./hesap/bildirim-ayari";
+import { AnaEkranAdimlari } from "./hesap/ana-ekran";
+import { useYukleme } from "./hesap/yukleme";
 
 // Panele girince (girişten hemen sonra ya da ana ekran simgesinden açınca) bildirimler bu cihazda
 // kapalıysa bir kez sorulur. Tarayıcının izin penceresi kural gereği ancak "Bildirimleri aç"a
@@ -31,6 +33,7 @@ export function BildirimSorusu() {
   const m = metin.panel.bildirim;
   const s = m.soru;
   const { hal, mesaj, bekliyor, ac } = useBildirim();
+  const { yuklenebilir, yukle } = useYukleme();
   const [riza, setRiza] = useState(false);
   const [acildi, setAcildi] = useState(false);
   const pencere = useRef<HTMLDialogElement>(null);
@@ -65,7 +68,12 @@ export function BildirimSorusu() {
           <p role="status" className="mt-2 text-sm">
             {s.acildi}
           </p>
-          <div className="mt-5 flex justify-end">
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            {yuklenebilir && (
+              <Button type="button" variant="outline" onClick={yukle}>
+                {m.yukle.dugme}
+              </Button>
+            )}
             <Button type="button" onClick={() => pencere.current?.close()} autoFocus>
               {s.tamam}
             </Button>
@@ -73,7 +81,9 @@ export function BildirimSorusu() {
         </>
       ) : hal === "iphone" ? (
         <>
-          <p className="mt-2 text-sm">{s.iphone}</p>
+          <div className="mt-2">
+            <AnaEkranAdimlari />
+          </div>
           <div className="mt-5 flex justify-end">
             <Button type="button" onClick={() => pencere.current?.close()} autoFocus>
               {s.tamam}

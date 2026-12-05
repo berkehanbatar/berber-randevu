@@ -10,12 +10,14 @@ import {
   bildirimDurumu,
   type Abonelik,
 } from "../../bildirim-actions";
+import { AnaEkranAdimlari } from "./ana-ekran";
+import { useYukleme } from "./yukleme";
 
 // Bu cihazda randevu bildirimlerini aç/kapat. Abonelik tarayıcının push servisindedir; sunucuda
 // yalnız adresi ve şifreleme anahtarları tutulur (açık rızayla).
 const ACIK_ANAHTAR = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
-type Hal = "yukleniyor" | "desteklenmiyor" | "iphone" | "engelli" | "kapali" | "acik";
+type Hal = "yukleniyor" | "desteklenmiyor" | "iphone" | "iosEski" | "engelli" | "kapali" | "acik";
 
 function anahtarBaytlari(b64: string): Uint8Array<ArrayBuffer> {
   const s = atob((b64 + "=".repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
@@ -44,9 +46,12 @@ export function useBildirim() {
     (async () => {
       const destek = ACIK_ANAHTAR && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
       if (!destek) {
-        // iPhone/iPad Safari push'u yalnız ana ekrana eklenmiş uygulamada açar.
-        const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
-        setHal(ios ? "iphone" : "desteklenmiyor");
+        // iPhone/iPad Safari push'u yalnız ana ekrana eklenmiş uygulamada açar (iOS 16.4+).
+        // iPadOS kendini Mac gibi tanıtır: dokunmatik Mac yok, dokunma noktasıyla ayrılır.
+        const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+        const anaEkranda = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia("(display-mode: standalone)").matches;
+        // Ana ekrandan açılmış ama push yok: iOS eski, adımları yeniden göstermek döngü olur.
+        setHal(!ios ? "desteklenmiyor" : anaEkranda ? "iosEski" : "iphone");
         return;
       }
       if (Notification.permission === "denied") return setHal("engelli");
@@ -121,14 +126,17 @@ export function BildirimAyari() {
   const m = metin.panel.bildirim;
   const { hal, mesaj, bekliyor, ac, kapat, dene } = useBildirim();
   const [riza, setRiza] = useState(false);
+  const { yuklenebilir, yukle } = useYukleme();
 
   if (hal === "yukleniyor") return null;
   return (
+    <>
     <section className="mt-6 flex max-w-xl flex-col gap-3 rounded-xl border bg-card p-3 text-sm">
       <h2>{m.baslik}</h2>
       <p className="text-muted-foreground">{m.aciklama}</p>
       {hal === "desteklenmiyor" && <p>{m.desteklenmiyor}</p>}
-      {hal === "iphone" && <p>{m.iphone}</p>}
+      {hal === "iphone" && <AnaEkranAdimlari />}
+      {hal === "iosEski" && <p>{m.iosEski}</p>}
       {hal === "engelli" && <p>{m.engelli}</p>}
       {hal === "kapali" && (
         <>
@@ -156,5 +164,15 @@ export function BildirimAyari() {
       )}
       {mesaj && <p role="status">{mesaj}</p>}
     </section>
+    {yuklenebilir && (
+      <section className="mt-4 flex max-w-xl flex-col gap-3 rounded-xl border bg-card p-3 text-sm">
+        <h2>{m.yukle.baslik}</h2>
+        <p className="text-muted-foreground">{m.yukle.aciklama}</p>
+        <Button className="self-start" variant="outline" onClick={yukle}>
+          {m.yukle.dugme}
+        </Button>
+      </section>
+    )}
+    </>
   );
 }

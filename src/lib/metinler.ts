@@ -367,9 +367,53 @@ Kuaför: ${berber}`,
       engelli:
         "Bildirimlere izin verilmemiş. Tarayıcı ayarlarından bu site için bildirim iznini aç, sonra yeniden dene.",
       desteklenmiyor: "Bu tarayıcı anlık bildirimi desteklemiyor.",
-      iphone:
-        "iPhone'da bildirim için önce sitenin Paylaş menüsünden \"Ana Ekrana Ekle\" ile paneli ana ekrana ekle, oradan aç.",
       hata: "Bildirim açılamadı. Biraz sonra yeniden dene.",
+      iosEski: "Bu iPhone'da anlık bildirim için iOS 16.4 ya da sonrası gerekir. Ayarlar > Genel > Yazılım Güncelleme'den güncelleyebilirsin.",
+      // iPhone'da ana ekrana ekleme: kaydırmalı adımlar (ana-ekran.tsx). Site bunu kendisi yapamaz (Apple kuralı).
+      anaEkran: {
+        giris: "iPhone'da bildirim için paneli ana ekrana eklemen gerekiyor. Kaydırarak adımları izle:",
+        bolge: "Ana ekrana ekleme adımları",
+        adim: (n: number, toplam: number) => `Adım ${n} / ${toplam}`,
+        git: (n: number) => `${n}. adıma git`,
+        onceki: "Önceki adım",
+        sonraki: "Sonraki adım",
+        // Çizimlerin içindeki küçük yazılar (iOS'un kendi düğme adları)
+        cizim: { anaEkranaEkle: "Ana Ekrana Ekle", ekle: "Ekle", safaridaAc: "Safari'de aç" },
+        uygulamaIci: {
+          baslik: "Sayfayı Safari'de aç",
+          metin: "Instagram, WhatsApp gibi uygulamaların içinden ana ekrana eklenemez. Sağ üstteki ••• menüsünden \"Tarayıcıda aç\" ya da \"Safari'de aç\"ı seç.",
+        },
+        paylasSafari: {
+          baslik: "Paylaş'a dokun",
+          metin: "Alttaki çubukta, kareden yukarı ok çıkan simge. Göremiyorsan önce ••• düğmesine dokun.",
+        },
+        paylasChrome: {
+          baslik: "Paylaş'a dokun",
+          metin: "Adres çubuğunun sağındaki, kareden yukarı ok çıkan simge.",
+        },
+        paylasDiger: {
+          baslik: "Paylaş'a dokun",
+          metin: "Tarayıcının menüsünden Paylaş'ı aç (kareden yukarı ok çıkan simge).",
+        },
+        ekleSec: {
+          baslik: "\"Ana Ekrana Ekle\"yi seç",
+          metin: "Açılan listede bulamazsan biraz aşağı kaydır.",
+        },
+        ekleOnay: {
+          baslik: "\"Ekle\"ye dokun",
+          metin: "Sağ üstteki Ekle'ye dokun. \"Web uygulaması olarak aç\" seçeneği çıkarsa açık kalsın.",
+        },
+        simgedenAc: {
+          baslik: "Simgeden aç",
+          metin: "Ana ekrandaki Kuaför Randevun simgesiyle aç ve panele gir. Bildirim sorusu orada çıkar.",
+        },
+      },
+      // Android/masaüstü Chrome: tarayıcının kendi yükleme penceresi (beforeinstallprompt).
+      yukle: {
+        baslik: "Paneli uygulama olarak yükle",
+        aciklama: "Ana ekranına simge eklenir; panel tarayıcı çubuğu olmadan, uygulama gibi açılır.",
+        dugme: "Uygulamayı yükle",
+      },
       riza:
         "Bu cihazın bildirim adresinin ve şifreleme anahtarlarının randevu bildirimi için saklanmasına açık rıza veriyorum. Bildirim, tarayıcının bildirim servisi (Google, Apple ya da Mozilla; yurt dışı) üzerinden şifreli gider; kilit ekranında tarih, hizmet ve kuaför adı görünür, müşteri adı/telefonu görünmez. İstediğin an Hesabım > \"Bu cihazda kapat\" ile geri alabilirsin; ayrıntı Hesabım sayfasındaki aydınlatma metninde.",
       // Panele girince bir kez sorulan pencere (bildirim-sorusu.tsx). İzin penceresi tarayıcı
@@ -382,8 +426,6 @@ Kuaför: ${berber}`,
         sonra: "Şimdi değil",
         tamam: "Tamam",
         acildi: "Bildirimler açıldı. Yeni randevu gelince bu cihaz haber verecek.",
-        iphone:
-          "iPhone'da bildirim için: Safari'de Paylaş düğmesine dokun, \"Ana Ekrana Ekle\"yi seç. Sonra paneli ana ekrandaki simgeden aç; bu soru orada yeniden çıkar.",
       },
       // Bildirimin kendisi (müşteri adı/telefonu YOK)
       yeni: "Yeni randevu",
