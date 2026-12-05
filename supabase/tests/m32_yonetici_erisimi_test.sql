@@ -91,10 +91,16 @@ begin
   end;
   if public.owns_salon(s1) then raise exception '8c: yabancı s1 sahibi'; end if;
 
-  -- 9) sahip kendi salonundaki erişimleri görür, başkasınınkini görmez
+  -- 9) sahip erişim kaydını göremez (m36: panel_admin_accesses kaldırıldı, tablolar kapalı)
   perform set_config('request.jwt.claims', json_build_object('sub', sahip, 'role', 'authenticated')::text, true);
-  select count(*) into n from public.panel_admin_accesses();
-  if n <> 1 then raise exception '9: sahip % erişim görüyor (1 bekleniyor)', n; end if;
+  if to_regprocedure('public.panel_admin_accesses()') is not null then
+    raise exception '9: panel_admin_accesses hâlâ var';
+  end if;
+  begin
+    select count(*) into n from public.admin_access_log;
+    raise exception '9a: sahip admin_access_log okuyabildi';
+  exception when insufficient_privilege then null;
+  end;
   -- sahibin kendi yazması iz bırakmaz
   insert into public.barbers (salon_id, name) values (s1, 'M32 Sahip Berber');
   reset role;
