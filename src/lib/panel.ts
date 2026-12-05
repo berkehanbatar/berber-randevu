@@ -101,20 +101,6 @@ export async function sahipAdiGetir(): Promise<string | null> {
   return data?.full_name ?? null;
 }
 
-// Sahibe görünen yönetici erişim kaydı (migration 32). bitis null = sürüyor.
-export type YoneticiErisimi = { baslangic: string; bitis: string | null; gerekce: string; degisiklik: number };
-export async function yoneticiErisimleriGetir(): Promise<YoneticiErisimi[]> {
-  const { db } = await sahipSalonu();
-  const { data, error } = await db.rpc("panel_admin_accesses");
-  if (error) throw new Error("panel_admin_accesses: " + error.message);
-  type Satir = { started_at: string; ended_at: string | null; reason: string; changes: number };
-  return ((data ?? []) as Satir[]).map((r) => ({
-    baslangic: r.started_at,
-    bitis: r.ended_at,
-    gerekce: r.reason,
-    degisiklik: Number(r.changes),
-  }));
-}
 
 // Salon sayfası önizlemesi: herkese açık sayfanın göstereceği veri, sahibin oturumuyla (RLS) okunur.
 // Yayında olmayan (hazırlık modundaki) salonda da çalışır. Herkese açık okumadaki süzgeçler

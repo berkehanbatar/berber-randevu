@@ -11,7 +11,6 @@ import { telefonGoster } from "@/lib/zaman";
 import { KartFotografi } from "./kart-fotografi";
 import { SalonFotograflari } from "./salon-fotograflari";
 import { SalonKonumu } from "./salon-konumu";
-import { YoneticiKaydi } from "./yonetici-kaydi";
 
 async function Form() {
   const bilgi = await salonBilgisiGetir();
@@ -99,9 +98,6 @@ export default function SalonBilgiSayfasi() {
       </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
         <KartFotografi />
-      </Suspense>
-      <Suspense fallback={null}>
-        <YoneticiKaydi />
       </Suspense>
     </>
   );
