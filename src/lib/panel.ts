@@ -7,7 +7,7 @@ import { yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { simdiMs } from "@/lib/zaman";
 import type { Fiyat } from "@/lib/fiyat";
 import type { Cakisma } from "@/lib/cakisma";
-import type { SalonVerisi } from "@/lib/veri";
+import { SALON_ALANLARI, salonVerisiKur, type SalonVerisi } from "@/lib/veri";
 
 // Panel veri erişim katmanı. Her okuma/yazma önce panelOturumu() ile oturumu doğrular;
 // sorgular sahibin oturumuyla çalışır, yani RLS başka salonun verisini zaten döndürmez.
@@ -130,7 +130,7 @@ export async function salonOnizlemeGetir(): Promise<SalonVerisi> {
   const [sa, h, b, k, c, f, w, g] = await Promise.all([
     db
       .from("salons")
-      .select("id, slug, name, address, phone, city, timezone, booking_horizon_days, notice, about, maps_url, cover_path")
+      .select(SALON_ALANLARI)
       .eq("id", id)
       .single(),
     db.from("services").select("id, name, category_id").eq("salon_id", id).eq("active", true).order("sort_order").order("name"),
@@ -143,11 +143,6 @@ export async function salonOnizlemeGetir(): Promise<SalonVerisi> {
   ]);
   for (const r of [sa, h, b, k, c, f, w, g]) if (r.error) throw new Error(r.error.message);
   const berberIdleri = new Set(b.data!.map((x) => x.id));
-  const hizmetIdleri = new Set(h.data!.map((x) => x.id));
-  const fiyatlar = f
-    .data!.filter((x) => berberIdleri.has(x.barber_id) && hizmetIdleri.has(x.service_id))
-    .map((x) => ({ barber_id: x.barber_id, service_id: x.service_id, price: Number(x.price) }));
-  const yapilan = new Set(fiyatlar.map((x) => x.service_id));
   // salon_hours ile aynı: aktif berberlerin gün başına en erken açılış, en geç kapanış.
   const gunler = new Map<number, { opens: string; closes: string }>();
   for (const x of w.data!) {
@@ -158,16 +153,16 @@ export async function salonOnizlemeGetir(): Promise<SalonVerisi> {
       closes: !v || x.end_time > v.closes ? x.end_time : v.closes,
     });
   }
-  return {
+  return salonVerisiKur({
     salon: sa.data!,
     kategoriler: k.data!,
-    hizmetler: h.data!.filter((x) => yapilan.has(x.id)),
+    hizmetler: h.data!,
     berberler: b.data!,
-    fiyatlar,
+    fiyatlar: f.data!,
     cakismalar: c.data!,
     saatler: [...gunler].sort(([a], [z]) => a - z).map(([weekday, s]) => ({ weekday, ...s })),
-    fotolar: g.data!.map((x) => x.path),
-  };
+    fotolar: g.data!,
+  });
 }
 
 export type PanelBerber = { id: string; name: string; active: boolean; sort_order: number; photo_path: string | null; title: string | null };

@@ -33,7 +33,7 @@ export const SALON_ETIKETI = "salon-verisi";
 // Puan verilince temizlenir (actions.ts puanVer). Salon ortalaması/kartlar (F7) bu etiketi taşır.
 export const PUAN_ETIKETI = "puan-verisi";
 
-const SALON_ALANLARI = "id, slug, name, address, phone, city, timezone, booking_horizon_days, notice, about, maps_url, cover_path";
+export const SALON_ALANLARI = "id, slug, name, address, phone, city, timezone, booking_horizon_days, notice, about, maps_url, cover_path";
 
 export async function salonlariGetir(): Promise<Salon[]> {
   "use cache";
@@ -173,6 +173,37 @@ export type SalonVerisi = {
   fotolar: string[];
 };
 
+// Herkese açık salon sayfası (salonGetir) ve panel önizlemesi (lib/panel.ts salonOnizlemeGetir) aynı
+// kuralla kurulur: yalnız aktif berber ve hizmetin fiyatı sayılır, hiçbir berberin yapmadığı hizmet
+// listelenmez. Girdideki berber ve hizmet listeleri yalnız aktif olanlardır.
+export function salonVerisiKur(p: {
+  salon: Salon;
+  kategoriler: Kategori[];
+  hizmetler: Hizmet[];
+  berberler: Berber[];
+  fiyatlar: { barber_id: string; service_id: string; price: number | string }[];
+  cakismalar: Cakisma[];
+  saatler: SalonSaati[];
+  fotolar: { path: string }[];
+}): SalonVerisi {
+  const berberIdleri = new Set(p.berberler.map((x) => x.id));
+  const hizmetIdleri = new Set(p.hizmetler.map((x) => x.id));
+  const fiyatlar = p.fiyatlar
+    .filter((x) => berberIdleri.has(x.barber_id) && hizmetIdleri.has(x.service_id))
+    .map((x) => ({ barber_id: x.barber_id, service_id: x.service_id, price: Number(x.price) }));
+  const yapilan = new Set(fiyatlar.map((x) => x.service_id));
+  return {
+    salon: p.salon,
+    kategoriler: p.kategoriler,
+    hizmetler: p.hizmetler.filter((x) => yapilan.has(x.id)),
+    berberler: p.berberler,
+    fiyatlar,
+    cakismalar: p.cakismalar,
+    saatler: p.saatler,
+    fotolar: p.fotolar.map((x) => x.path),
+  };
+}
+
 // Tarayıcı botları (/.env, /wp-admin…) salon adresi gibi görünür. Bilinmeyen adreste salonGetir
 // çağrılmaz (her adres ayrı "use cache" girdisi = bir KV yazımı); sayfa da connection() ile
 // önbellek dışı 404 döner (vinext ISR 404'ü de html+rsc olarak KV'ye yazar). Ücretsiz KV günde
@@ -228,19 +259,16 @@ export async function salonGetir(slug: string): Promise<SalonVerisi | null> {
   if (b.error) throw b.error;
   if (k.error) throw k.error;
   if (f.error) throw f.error;
-  const fiyatlar = f.data.map((x) => ({ ...x, price: Number(x.price) }));
-  // Hiçbir berberin yapmadığı hizmet listelenmez.
-  const yapilan = new Set(fiyatlar.map((x) => x.service_id));
-  return {
+  return salonVerisiKur({
     salon,
     kategoriler: k.data,
-    hizmetler: h.data.filter((x) => yapilan.has(x.id)),
+    hizmetler: h.data,
     berberler: b.data,
-    fiyatlar,
+    fiyatlar: f.data,
     cakismalar: c.data,
     saatler: (s.data ?? []) as SalonSaati[],
-    fotolar: g.data.map((x) => x.path),
-  };
+    fotolar: g.data,
+  });
 }
 
 export type RandevuDetay = {
