@@ -128,7 +128,8 @@ export async function salonSilmeIptal() {
 // ------------------------------------------------------------------ berberler
 export async function berberKaydet(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon } = await sahipSalonu();
-  const ad = yazi(fd, "ad");
+  // Satır sonu/sekme tek boşluğa iner: ad .ics ve bildirim metinlerine olduğu gibi girer.
+  const ad = yazi(fd, "ad").replace(/\s+/g, " ");
   if (ad.length < 2 || ad.length > 60) return hata("INVALID_NAME");
   const id = kimlik(fd, "id");
   const sira = Number(yazi(fd, "sira") || 0);
@@ -146,10 +147,13 @@ export async function berberKaydet(_o: Durum, fd: FormData): Promise<Durum> {
 }
 
 export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db, salon } = await sahipSalonu();
+  const { db, salon, yoneticiBitis } = await sahipSalonu();
   const id = kimlik(fd, "id");
   if (!id) return hata("GENEL");
   const aktif = yazi(fd, "aktif") === "1";
+  // Pasife almak berberin panel hesabını service role ile siler (geri alınamaz): yönetici erişiminde,
+  // berberHesapAc/Kapat gibi, yalnız salon sahibi yapabilir.
+  if (!aktif && yoneticiBitis) return hata("ADMIN_ACCOUNT_BLOCKED");
   const { data, error } = await db
     .from("barbers")
     .update({ active: aktif })
@@ -603,7 +607,7 @@ export async function hizmetKaydet(_o: Durum, fd: FormData): Promise<Durum> {
   if (!Number.isInteger(kategori) || kategori < 1 || kategori > 99) return hata("INVALID_INPUT");
   const id = kimlik(fd, "id");
   // Aynı adla ikinci hizmet açılmasın (öneriden tekrar eklemeye karşı).
-  const ayni = await db.from("services").select("id").eq("salon_id", salon.id).ilike("name", ad);
+  const ayni = await db.from("services").select("id").eq("salon_id", salon.id).ilike("name", ad.replace(/[\\%_]/g, "\\$&")); // % ve _ joker değil, düz harf
   if (ayni.data?.some((x) => x.id !== id)) return hata("SERVICE_EXISTS");
   // Bütün hizmetler tek baloncuk (30 dk) sürer; fiyat berber başına girilir.
   const alanlar = { name: ad, category_id: kategori, duration_minutes: BALONCUK_DK };
