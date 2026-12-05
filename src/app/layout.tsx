@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { metin } from "@/lib/metinler";
 import { OG_TEMEL, SITE_ADRESI } from "@/lib/site";
 import { SabitTemaDugmesi, TemaSaglayici } from "@/components/tema";
+import { ZiyaretIstatistigi } from "@/components/ziyaret-istatistigi";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </Suspense>
           {children}
         </TemaSaglayici>
+        <ZiyaretIstatistigi />
       </body>
     </html>
   );

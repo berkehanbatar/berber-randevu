@@ -3,15 +3,16 @@ import type { NextConfig } from "next";
 // Nonce'suz CSP (node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md "Without Nonces"):
 // nonce sayfaları dinamik yapar, cacheComponents/önbellekle uyumsuz. Asıl kazanç: başka sitenin
 // paneli çerçeveye alamaması (frame-ancestors), dış betik/form hedefi ve <base> kaçırma engeli.
-// Dış kaynaklar: Turnstile (betik + iframe), berber fotoğrafları (Supabase Storage genel URL).
+// Dış kaynaklar: Turnstile (betik + iframe), berber fotoğrafları (Supabase Storage genel URL),
+// Cloudflare Web Analytics (çerezsiz sayaç: betik static.cloudflareinsights.com, gönderim cloudflareinsights.com).
 const gelistirme = process.env.NODE_ENV === "development";
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${gelistirme ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
+  `script-src 'self' 'unsafe-inline'${gelistirme ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com https://static.cloudflareinsights.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data: https://*.supabase.co",
   "font-src 'self'",
-  `connect-src 'self' https://challenges.cloudflare.com${gelistirme ? " ws: wss:" : ""}`,
+  `connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com${gelistirme ? " ws: wss:" : ""}`,
   "frame-src https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
