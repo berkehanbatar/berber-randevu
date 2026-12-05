@@ -47,6 +47,12 @@ const tamam = (mesaj: string = metin.panel.kaydedildi): Durum => {
   refresh();
   return { ok: true, mesaj };
 };
+// Takvim (randevu) değişikliği: randevular vitrin önbelleğinde değil (boş saatler canlı sorgulanır),
+// tüm salonların önbelleğini temizlemeye gerek yok; yalnız panel sayfası yenilenir.
+const takvimTamam = (mesaj: string): Durum => {
+  refresh();
+  return { ok: true, mesaj };
+};
 // Postgres hata kodları: 23P01 çakışma (EXCLUDE), 23514 CHECK ihlali; P0001 bizim kodlarımız
 function dbHatasi(e: { code?: string; message?: string }): Durum {
   if (e.code === "23P01") return hata("OVERLAP");
@@ -803,7 +809,7 @@ export async function randevuEkle(_o: Durum, fd: FormData): Promise<Durum> {
     p_notice_version: AYDINLATMA_SURUMU,
   });
   if (error) return dbHatasi(error);
-  return tamam(metin.panel.takvim.eklendi);
+  return takvimTamam(metin.panel.takvim.eklendi);
 }
 
 export async function randevuIptal(_o: Durum, fd: FormData): Promise<Durum> {
@@ -812,7 +818,7 @@ export async function randevuIptal(_o: Durum, fd: FormData): Promise<Durum> {
   if (!id) return hata("GENEL");
   const { error } = await db.rpc("panel_cancel_appointment", { p_appointment_id: id });
   if (error) return dbHatasi(error);
-  return tamam(metin.panel.takvim.iptalEdildi);
+  return takvimTamam(metin.panel.takvim.iptalEdildi);
 }
 
 export async function gelmeIsaretle(_o: Durum, fd: FormData): Promise<Durum> {
@@ -823,7 +829,7 @@ export async function gelmeIsaretle(_o: Durum, fd: FormData): Promise<Durum> {
   const { error } = await db.rpc("panel_mark_attendance", { p_appointment_id: id, p_attended: sonuc === "geldi" });
   if (error) return dbHatasi(error);
   const m = metin.panel.takvim;
-  return tamam(sonuc === "geldi" ? m.isaretlendiGeldi : m.isaretlendiGelmedi);
+  return takvimTamam(sonuc === "geldi" ? m.isaretlendiGeldi : m.isaretlendiGelmedi);
 }
 
 export async function randevuDegistir(_o: Durum, fd: FormData): Promise<Durum> {
@@ -840,5 +846,5 @@ export async function randevuDegistir(_o: Durum, fd: FormData): Promise<Durum> {
     p_time: saat,
   });
   if (error) return dbHatasi(error);
-  return tamam(metin.panel.takvim.degisti);
+  return takvimTamam(metin.panel.takvim.degisti);
 }
