@@ -22,7 +22,16 @@ export default function Aydinlatma() {
           </span>
           <span className="mk-ayd-cizgi" />
         </div>
-        {metin.aydinlatma.paragraflar.map((p) => {
+        {metin.aydinlatma.paragraflar.map((p, n) => {
+          // İç dizi: kural ihlali maddeleri, liste olarak.
+          if (typeof p !== "string")
+            return (
+              <ul key={n} className="mk-ayd-p list-disc pl-5">
+                {p.map((k) => (
+                  <li key={k}>{k}</li>
+                ))}
+              </ul>
+            );
           // "Saklama süresi: …" gibi başlıklı paragraflarda etiket kalın: metin taranabilir olsun.
           const i = p.indexOf(": ");
           const etiket = i > 0 && i <= 30 ? p.slice(0, i) : null;

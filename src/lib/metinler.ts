@@ -4,7 +4,7 @@
 // Randevu verisi sözleşmenin ifası (KVKK m.5/2-c) ile işlenir, açık rıza istenmez;
 // müşterinin aydınlatma metnini okuduğunu onayladığı kutu kayıt altına alınır.
 export const ONAY_SURUMU = "aydinlatma-okundu-2026-11-29";
-export const AYDINLATMA_SURUMU = "aydinlatma-2026-12-05d"; // 12-05d: kural ihlalinde telefon yasağı (HMAC özet, 2 yıl); 12-05c: salon silinince 7 gün sonra anonimleştirme/silme; 12-05b: yönetici erişim kaydı sahibe gösterilmez (yalnız kayıt altında); 12-05: çerezsiz ziyaret istatistiği (Cloudflare Web Analytics); b: üyeliği biten salonun salt-okunur erişimi; c: salon fotoğrafları; 12-03: yönetici destek erişimi
+export const AYDINLATMA_SURUMU = "aydinlatma-2026-12-05e"; // 12-05e: kural ihlalleri madde madde, yasakta ileri tarihli randevular iptal; 12-05d: kural ihlalinde telefon yasağı (HMAC özet, 2 yıl); 12-05c: salon silinince 7 gün sonra anonimleştirme/silme; 12-05b: yönetici erişim kaydı sahibe gösterilmez (yalnız kayıt altında); 12-05: çerezsiz ziyaret istatistiği (Cloudflare Web Analytics); b: üyeliği biten salonun salt-okunur erişimi; c: salon fotoğrafları; 12-03: yönetici destek erişimi
 // Telefon randevusunda salonun müşteriyi sözlü bilgilendirdiğini onayladığı metnin sürümü
 export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-12-01";
 export const ILETISIM_EPOSTA = "berkehanbtr@gmail.com";
@@ -37,6 +37,35 @@ export const KART_FOTO_ONAY_SURUMU = "berber-kart-foto-2026-12-02";
 export const SALON_FOTO_ONAY_SURUMU = "salon-foto-2026-12-02";
 // Panel anlık bildirim rızası (push_subscriptions.consent_version)
 export const BILDIRIM_ONAY_SURUMU = "panel-bildirim-2026-12-04b"; // b: metin Hesabım + panel sorusunda ortak
+
+// Kural ihlalleri: aydınlatma metinlerinde iç içe liste olarak gösterilir (dizi içinde dizi = madde listesi).
+// Yasal dayanaklar okura yol göstermek içindir; hukukçu onayından geçmeli.
+const MUSTERI_IHLALLERI = [
+  "Sahte, başkası adına ya da otomatik araçla (bot) randevu almak; güvenlik doğrulamasını ya da randevu sınırlarını aşmaya çalışmak.",
+  "Aldığın randevulara sürekli haber vermeden gitmemek ya da bir salonun takvimini doldurmak için toplu randevu almak (bir rakip salon adına yapılırsa haksız rekabettir, TTK m.54-55).",
+  "Başkasının telefon numarasını ya da kimliğini izinsiz kullanmak (TCK m.135-136).",
+  "Sahte değerlendirme: gitmediğin salona ya da ücret, indirim veya başka bir çıkar karşılığı puan vermek (Ticari Reklam ve Haksız Ticari Uygulamalar Yönetmeliği m.28/B).",
+  "Salona, çalışanlarına ya da diğer müşterilere hakaret, tehdit, taciz ya da cinsel taciz (TCK m.125, 106, 105); dil, ırk, cinsiyet, din, engellilik gibi nedenlerle aşağılayıcı ya da nefret içeren söylem (TCK m.122, 216).",
+  "Salonu ya da platformu dolandırmaya yönelik girişimler (TCK m.157-158).",
+  "Siteye saldırmak, açıklarını kötüye kullanmak ya da siteden otomatik veri çekmek (TCK m.243-244).",
+] as const;
+const SALON_IHLALLERI = [
+  "Müstehcen, çıplaklık ya da cinsellik içeren, şiddeti özendiren ya da çocukları uygunsuz biçimde gösteren fotoğraf ve içerik yayımlamak (TCK m.226).",
+  "Başkasına ait fotoğrafı, logoyu, markayı ya da salon adını izinsiz kullanmak; başka bir salonu taklit etmek (5846 sayılı FSEK, 6769 sayılı SMK, TTK m.55).",
+  "Yanıltıcı salon bilgisi: sahte adres, verilmeyen hizmet, çalışmayan kuaför, gerçeğe aykırı fiyat, süre ya da indirim (TTK m.55; 6502 sayılı Kanun m.61-62).",
+  "Sahte değerlendirme: kendi salonuna puan verdirmek, puan karşılığı indirim ya da çıkar sağlamak, rakip salona düşük puan vermek ya da verdirmek (Ticari Reklam ve Haksız Ticari Uygulamalar Yönetmeliği m.28/B).",
+  "Haksız rekabet: rakip salonu ya da kuaförü kötülemek, takvimini sahte randevuyla doldurmak, müşterisini yanıltıcı yollarla ayartmak (TTK m.54-55).",
+  "Dolandırıcılık: randevu için platform adına müşteriden kapora, ön ödeme ya da kart bilgisi istemek, gerçekte olmayan bir salon açmak (TCK m.157-158). Platform üzerinden ödeme alınmaz.",
+  "Sahte ya da başkası adına randevu girmek.",
+  "Müşteri bilgilerini randevu dışında kullanmak: izinsiz reklam mesajı ya da araması, bilgileri başkasıyla paylaşmak, satmak ya da dışarı aktarmak (KVKK m.4-5, TCK m.136, 6563 sayılı Kanun).",
+  "Müşterilere, çalışanlara ya da diğer salonlara hakaret, tehdit, taciz ya da cinsel taciz (TCK m.125, 106, 105); dil, ırk, cinsiyet, din, engellilik gibi nedenlerle hizmet vermemek ya da ayrımcılık yapmak (TCK m.122).",
+  "Hesabı başkasına devretmek, satmak ya da kiralamak; panel erişimini yetkisiz kişilerle paylaşmak.",
+  "Yasa dışı ürün ya da hizmet tanıtmak.",
+  "Siteye saldırmak, açıklarını kötüye kullanmak ya da siteden otomatik veri çekmek (TCK m.243-244).",
+] as const;
+const IHLAL_BILDIRIMI = `İhlal bildirimi: uygunsuz bir içerik ya da kural ihlali gördüğünde ${ILETISIM_EPOSTA} adresine bildirebilirsin; hukuka aykırı içerik incelenip yayından kaldırılır.`;
+const SALON_IHLAL_GIRIS =
+  "Kural ihlali: aşağıdaki davranışlar platform kurallarının ihlalidir. Platform yöneticisi ihlalin ağırlığına göre uyarabilir, içeriği kaldırabilir, erişimi geçici olarak askıya alabilir ya da kalıcı olarak kapatabilir; suç oluşturan durumlar yetkili makamlara bildirilir:";
 
 export const metin = {
   site: {
@@ -473,7 +502,10 @@ Kuaför: ${berber}`,
         "Gelme işareti: bir randevuyu “geldi” ya da “gelmedi” olarak işaretlediğinde, işareti senin hesabının koyduğu denetim izi olarak kaydedilir. Amaç: müşterinin puan verebilmesi, salonların aylık sıralamasında işaretleme oranının ölçülmesi ve kötüye kullanımın önlenmesi. Hukuki sebep: meşru menfaat (KVKK m.5/2-f). Bu kayıt müşteriye ya da herkese açık sayfalara gösterilmez; randevu 2 yıl sonra anonimleştirilince silinir. Puanlar salon düzeyinde tutulur; kuaför bazında puan yoktur.",
         "Fotoğrafının ana sayfadaki salon kartında görünmesi için hem salon sahibinin seni seçmesi hem de bu sayfadan senin ayrıca onay vermen gerekir. Ayrıntılar aşağıdaki kart fotoğrafı aydınlatma metnindedir.",
         "Anlık bildirim (isteğe bağlı): bildirimleri açtığın cihazın tarayıcısının verdiği bildirim adresi ve şifreleme anahtarları saklanır. Amaç: yeni, iptal edilen ya da saati değişen randevuyu sana haber vermek. Hukuki sebep: açık rızan (KVKK m.5/1). Rızanı panelde “Bu cihazda kapat” ile istediğin an geri alabilirsin; kayıt o an silinir. Hesabın kapanınca ya da son rızandan 12 ay sonra da silinir. Bildirim tarayıcının bildirim servisi (Google, Apple ya da Mozilla; yurt dışı) üzerinden şifreli gider ve müşterinin adını/telefonunu içermez. Panel bildirim sorusunu ertelersen bu cihazda yalnız ertelediğin an tutulur (kişisel veri değil, 7 gün sonra soru yeniden çıkar).",
-        "Kural ihlali: platform kurallarını ihlal eden (ör. sahte ya da başkası adına randevu oluşturmak, sahte puan vermek, müşteri bilgilerini randevu dışında kullanmak, yanıltıcı salon bilgisi ya da uygunsuz fotoğraf yayımlamak, müşterilere ya da salonlara hakaret, tehdit veya taciz) kuaförün panel hesabı platform yöneticisinin kararıyla kalıcı olarak kapatılabilir; karara itiraz için yukarıdaki adrese yazabilirsin. Hesap kapatılınca giriş e-posta adresin yukarıdaki gibi silinir; işlediğin randevular salon kaydı olarak kalır.",
+        SALON_IHLAL_GIRIS,
+        SALON_IHLALLERI,
+        "Kalıcı kapatmada kuaförün panel hesabı kapatılır; giriş e-posta adresin yukarıdaki gibi silinir, işlediğin randevular salon kaydı olarak kalır. Karara itiraz için yukarıdaki adrese yazabilirsin.",
+        IHLAL_BILDIRIMI,
         "KVKK m.11 kapsamındaki hakların için yukarıdaki adrese yazabilirsin (en geç 30 gün içinde yanıtlanır).",
       ],
       // Salon sahibinin kendi Hesabım sayfasında görünür (kendi verisi için aydınlatma).
@@ -485,7 +517,10 @@ Kuaför: ${berber}`,
         "Gelme işareti: bir randevuyu “geldi” ya da “gelmedi” olarak işaretlediğinde, işareti senin hesabının koyduğu denetim izi olarak kaydedilir. Amaç: müşterinin puan verebilmesi, salonların aylık sıralamasında işaretleme oranının ölçülmesi ve kötüye kullanımın önlenmesi. Hukuki sebep: meşru menfaat (KVKK m.5/2-f). Bu kayıt müşteriye ya da herkese açık sayfalara gösterilmez; randevu 2 yıl sonra anonimleştirilince silinir.",
         "Kart fotoğrafı seçimi: ana sayfa kartı için kuaför seçtiğinde ya da seçimi kaldırdığında, işlemi senin hesabının yaptığı (an ve metin sürümüyle) denetim izi olarak kaydedilir. Bu kayıtlar yalnız gerektiği kadar saklanır: geri alınan ya da yenisiyle değişen kayıtlar 6 ay sonra silinir; hiçbir kayıt 2 yıldan uzun tutulmaz.",
         "Anlık bildirim (isteğe bağlı): bildirimleri açtığın cihazın tarayıcısının verdiği bildirim adresi ve şifreleme anahtarları saklanır. Amaç: yeni, iptal edilen ya da saati değişen randevuyu sana haber vermek. Hukuki sebep: açık rızan (KVKK m.5/1). Rızanı panelde “Bu cihazda kapat” ile istediğin an geri alabilirsin; kayıt o an silinir. Hesabın kapanınca ya da son rızandan 12 ay sonra da silinir. Bildirim tarayıcının bildirim servisi (Google, Apple ya da Mozilla; yurt dışı) üzerinden şifreli gider ve müşterinin adını/telefonunu içermez. Panel bildirim sorusunu ertelersen bu cihazda yalnız ertelediğin an tutulur (kişisel veri değil, 7 gün sonra soru yeniden çıkar).",
-        "Kural ihlali: platform kurallarını ihlal eden (ör. sahte ya da başkası adına randevu oluşturmak, sahte puan vermek, müşteri bilgilerini randevu dışında kullanmak, yanıltıcı salon bilgisi ya da uygunsuz fotoğraf yayımlamak, müşterilere ya da salonlara hakaret, tehdit veya taciz) salonun ve sahibinin erişimi platform yöneticisinin kararıyla kalıcı olarak kapatılabilir. Bu durumda üyelik, ödenmiş ücret iade edilmeden sona erdirilir ve platformla ilişki kesilir. Karara itiraz için yukarıdaki adrese yazabilirsin.",
+        SALON_IHLAL_GIRIS,
+        SALON_IHLALLERI,
+        "Kalıcı kapatmada salonun ve sahibinin erişimi kapatılır; üyelik, ödenmiş ücret iade edilmeden sona erdirilir ve platformla ilişki kesilir. Karara itiraz için yukarıdaki adrese yazabilirsin.",
+        IHLAL_BILDIRIMI,
         "KVKK m.11 kapsamındaki hakların için yukarıdaki adrese yazabilirsin (en geç 30 gün içinde yanıtlanır).",
       ],
     },
@@ -717,13 +752,13 @@ Kuaför: ${berber}`,
     yasak: {
       baslik: "Yasaklı numaralar",
       aciklama:
-        "Yasaklanan numarayla internetten yeni randevu alınamaz; salonun telefonla aldığı randevular ve mevcut randevular etkilenmez. Numaranın kendisi saklanmaz; gizli anahtarlı tek yönlü özeti (kişisel veri sayılır) ve son 2 hanesi saklanır. Yasak 2 yıl sonra kendiliğinden kalkar.",
+        "Yasaklanan numarayla internetten yeni randevu alınamaz ve o numaranın ileri tarihli tüm randevuları (salonun telefonla girdikleri dahil) iptal edilir; salona iptal bildirimi gider. Numaranın kendisi saklanmaz; gizli anahtarlı tek yönlü özeti (kişisel veri sayılır) ve son 2 hanesi saklanır. Yasak 2 yıl sonra kendiliğinden kalkar.",
       telefon: "Telefon",
       gerekce: "Gerekçe (en az 10 karakter; kişi adı, telefon, sağlık ya da suç bilgisi gibi kişisel veri yazma)",
       gerekceIpucu: "ör. 3 kez sahte randevu alıp gelmedi",
       ekle: "Numarayı yasakla",
-      onay: "Bu numara 2 yıl boyunca internetten randevu alamayacak. Yasaklansın mı?",
-      eklendi: "Numara yasaklandı.",
+      onay: "Bu numara 2 yıl boyunca internetten randevu alamayacak ve ileri tarihli tüm randevuları iptal edilecek. Yasaklansın mı?",
+      eklendi: (iptal: number) => (iptal ? `Numara yasaklandı; ${iptal} ileri tarihli randevu iptal edildi.` : "Numara yasaklandı."),
       kaldir: "Yasağı kaldır",
       kaldirOnay: (son2: string) => `Sonu ${son2} olan numaranın yasağı kaldırılsın mı?`,
       kaldirildi: "Yasak kaldırıldı.",
@@ -803,7 +838,10 @@ Kuaför: ${berber}`,
       `Salon fotoğrafları: salon sahibi, salon sayfasındaki galeriye dükkânın içinden, dışından ya da logosundan en çok 8 fotoğraf ekleyebilir. Müşteri yüzü görünen fotoğraf eklenmez. Fotoğrafta yüzü tanınabilen bir salon çalışanı varsa sahip, o kişiyi bilgilendirip açık rızasını aldığını panelde beyan eder; hukuki sebep açık rızadır (KVKK m.5/1). Fotoğraflar küçültülür, konum gibi ek bilgiler silinir; Supabase (Frankfurt/AB) üzerinde saklanır ve Cloudflare ağı üzerinden yayınlanır. Salon pasife alınınca galeri herkese kapanır; salon kalıcı olarak kapanınca fotoğraflar silinir. Fotoğrafta sen varsan ve kaldırılmasını istiyorsan salona ya da ${ILETISIM_EPOSTA} adresine yaz. Kaldırılan fotoğrafın beyan kaydı (fotoğrafın kendisi değil; kimin, ne zaman, hangi metin sürümüyle beyan verdiği) hesap verebilirlik için 2 yıl saklanır, sonra silinir.`,
       "Saklama süresi: randevu bilgileri randevu tarihinden itibaren en çok 2 yıl saklanır, sonra kişisel veriler anonimleştirilir. Anonimleştirmeden sonra puanın, adın ve telefonun kaldırılmış olarak, yalnız istatistik için kalır; gelme işaretini koyan çalışanın kaydı da silinir. Salon platformdan silinirse o salondaki randevularında adın ve telefonun 7 gün sonra, 2 yıl beklenmeden anonimleştirilir.",
       "Çerezler: site analitik veya reklam çerezi kullanmaz; ziyaret istatistiği çerezsizdir. Kötüye kullanımı önlemek için Cloudflare Turnstile güvenlik doğrulaması kullanılır. Salon panelinde yalnız giriş için zorunlu oturum çerezi kullanılır. Randevunun bağlantısı, aynı cihazdan randevunu görebilmen için tarayıcının yerel depolamasında (localStorage) tutulur; güncel saati göstermek için sayfa açılırken sunucumuza gönderilir, başka amaçla kullanılmaz. Bir sonraki randevuyu kolaylaştırmak için bu salonda en son seçtiğin kuaför ve hizmetler de aynı yerde en çok 180 gün tutulur; adın ve telefonun tutulmaz, sunucuya gönderilmez. Ortak kullanılan bir cihazda “Bu cihazdan kaldır” ya da “Kaldır” ile silebilirsin. Tema tercihin de yerel depolamada tutulur, sunucuya gönderilmez. Ana sayfadaki açılış animasyonunu bir oturumda yalnız bir kez göstermek için tarayıcının oturum deposuna (sessionStorage) teknik bir işaret yazılır; kişisel veri içermez, sunucuya gönderilmez, izleme için kullanılmaz ve sekme kapanınca silinir.",
-      `Kural ihlali ve yasaklama: sahte ya da başkası adına randevu almak, randevuları sürekli gelmeden boş bırakmak, salona ya da çalışanlarına hakaret, tehdit veya taciz gibi kötüye kullanımlarda platform yöneticisinin kararıyla telefon numaran yasaklanır ve o numarayla internetten randevu alınamaz; salonu arayarak alınan randevular etkilenmez. Numaran açık hâliyle değil, gizli anahtarla üretilen tek yönlü bir özet (hash) olarak saklanır; bu özet de kişisel veri sayılır ve yalnız yasak listesiyle eşleştirmek için kullanılır. Ayrıca numaranın son 2 hanesi ve yasak gerekçesi saklanır. Hukuki sebep: kötüye kullanımın önlenmesi için meşru menfaat (KVKK m.5/2-f). Yasak 2 yıl sürer, yeniden ihlalde süre baştan başlar; süre dolunca kayıt kendiliğinden silinir. Numaranın yasaklı olup olmadığını ve gerekçesini öğrenmek ya da itiraz etmek için ${ILETISIM_EPOSTA} adresine numaranı yazarak başvurabilirsin.`,
+      "Kural ihlali ve yasaklama: aşağıdaki davranışlar platform kurallarının ihlalidir. Platform yöneticisi ihlalin ağırlığına göre uyarabilir ya da telefon numaranı yasaklayabilir; suç oluşturan durumlar yetkili makamlara bildirilir:",
+      MUSTERI_IHLALLERI,
+      `Yasağın sonuçları: yasaklanan numarayla internetten yeni randevu alınamaz ve yasak anında o numaranın ileri tarihli tüm randevuları (salonun telefonla girdikleri dahil) iptal edilir. Karar otomatik değildir, platform yöneticisi gerekçe yazarak verir. İptal salona yasak gerekçesi belirtilmeden bildirilir; sana ayrıca mesaj gitmez, randevu bağlantında "iptal edildi" görünür. Yasak kaldırılsa da iptal edilen randevular geri gelmez. Numaran açık hâliyle değil, gizli anahtarla üretilen tek yönlü bir özet (hash) olarak saklanır; bu özet de kişisel veri sayılır ve yalnız yasak listesiyle eşleştirmek için kullanılır. Ayrıca numaranın son 2 hanesi ve yasak gerekçesi saklanır. Hukuki sebep: kötüye kullanımın önlenmesi için meşru menfaat (KVKK m.5/2-f). Yasak 2 yıl sürer, yeniden ihlalde süre baştan başlar; süre dolunca kayıt kendiliğinden silinir. Numaranın yasaklı olup olmadığını ve gerekçesini öğrenmek ya da itiraz etmek için ${ILETISIM_EPOSTA} adresine numaranı yazarak başvurabilirsin.`,
+      IHLAL_BILDIRIMI,
       `Hakların (KVKK m.11): verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltme, silme ve itiraz dahil haklarını kullanmak için ${ILETISIM_EPOSTA} adresine yazabilirsin. Başvurun en geç 30 gün içinde sonuçlandırılır. Randevunu, aldığın cihazdan sitedeki “Yaklaşan randevun” kutusundan ya da salonu arayarak iptal edebilirsin.`,
     ],
   },

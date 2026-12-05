@@ -2,6 +2,8 @@
 
 import { refresh, revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { randevuBildir } from "@/lib/bildirim";
 import { yoneticiOturumu, yoneticiMi, panelOturumu, AY_SECENEKLERI } from "@/lib/panel";
 import { SALON_ETIKETI } from "@/lib/veri";
 import { metin, hataMetni } from "@/lib/metinler";
@@ -63,13 +65,17 @@ export async function numaraYasakla(_o: Durum, fd: FormData): Promise<Durum> {
   const telefon = String(fd.get("telefon") ?? "").slice(0, 40);
   const gerekce = String(fd.get("gerekce") ?? "").trim().slice(0, 300);
   if (gerekce.length < 10) return { ok: false, mesaj: hataMetni("INVALID_INPUT") };
-  const { error } = await db.rpc("admin_block_phone", { p_phone: telefon, p_reason: gerekce });
+  const { data, error } = await db.rpc("admin_block_phone", { p_phone: telefon, p_reason: gerekce });
   if (error) {
-    const kod = error.message === "NOT_ADMIN" ? "NOT_OWNER" : error.message === "INVALID_PHONE" ? "INVALID_PHONE" : "GENEL";
+    const kod =
+      error.message === "NOT_ADMIN" ? "NOT_OWNER" : ["INVALID_PHONE", "INVALID_INPUT"].includes(error.message) ? error.message : "GENEL";
     return { ok: false, mesaj: hataMetni(kod) };
   }
+  // Yasakla iptal edilen ileri tarihli randevular (migration 42): salon personeline iptal bildirimi.
+  const iptaller = ((data ?? []) as { appointment_id: string }[]).map((r) => r.appointment_id);
+  if (iptaller.length) after(() => Promise.all(iptaller.map((id) => randevuBildir(id, "iptal"))));
   refresh();
-  return { ok: true, mesaj: metin.yonetim.yasak.eklendi };
+  return { ok: true, mesaj: metin.yonetim.yasak.eklendi(iptaller.length) };
 }
 
 export async function yasakKaldir(_o: Durum, fd: FormData): Promise<Durum> {

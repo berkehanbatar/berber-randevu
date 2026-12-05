@@ -32,9 +32,20 @@ async function Form() {
           {rol === "berber" ? m.berberAydinlatmaBaslik : m.sahipAydinlatmaBaslik}
         </summary>
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
-          {(rol === "berber" ? m.berberAydinlatma : m.sahipAydinlatma).map((s) => (
-            <li key={s}>{s}</li>
-          ))}
+          {(rol === "berber" ? m.berberAydinlatma : m.sahipAydinlatma).map((s, n) =>
+            typeof s === "string" ? (
+              <li key={s}>{s}</li>
+            ) : (
+              // İç dizi: kural ihlali maddeleri, alt liste olarak.
+              <li key={n} className="list-none">
+                <ul className="flex list-[circle] flex-col gap-1 pl-5">
+                  {s.map((k) => (
+                    <li key={k}>{k}</li>
+                  ))}
+                </ul>
+              </li>
+            ),
+          )}
         </ul>
       </details>
       <h2>{m.sifreBaslik}</h2>
