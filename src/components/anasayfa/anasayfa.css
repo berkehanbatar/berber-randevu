@@ -701,39 +701,6 @@ html[data-acilis] .as-kok .as-giris-direk {
   object-fit: cover; /* logo panelde yuvarlak alana göre kırpılır (yuvarlak-kirp.tsx) */
   background: #fbfaf6;
 }
-/* Kapaklı kart: arka planda ilk salon fotoğrafı + koyu örtü; yazılar açık renge döner
-   (podyum birincisi gece kartıyla aynı değişkenler). */
-.as-kok .as-kart[data-kapak] {
-  --as-panel-yazi: #f6f6f3;
-  --as-soluk: #d3d7dc;
-  --as-pirinc: #e2b867;
-  --dugme-bg: #e2b867;
-  --dugme-yazi: #1c2733;
-  --dugme-kenar: #f3d79a;
-  --dugme-serit: #1c2733;
-  background: var(--as-gece);
-}
-.as-kok .as-kart-kapak {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-.as-kok .as-kart-kapak img {
-  object-fit: cover;
-}
-.as-kok .as-kart-kapak::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(to top, rgb(14 20 28 / 0.94) 0%, rgb(14 20 28 / 0.72) 50%, rgb(14 20 28 / 0.5) 100%);
-}
-.as-kok .as-podyum-kart[data-sira="1"][data-kapak] .as-kart-kapak::after {
-  background:
-    radial-gradient(120% 70% at 85% 0%, rgb(226 184 103 / 0.22), transparent 62%),
-    linear-gradient(to top, rgb(14 20 28 / 0.95) 0%, rgb(14 20 28 / 0.74) 50%, rgb(14 20 28 / 0.52) 100%);
-}
 .as-kok .as-kart-harf {
   display: grid;
   place-items: center;

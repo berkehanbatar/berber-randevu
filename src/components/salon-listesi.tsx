@@ -19,7 +19,6 @@ type SalonOzet = {
   city: string;
   address: string | null;
   kartFoto: string | null;
-  kapak: string | null;
   logo: string | null;
   puanOrt: number | null;
   puanSayisi: number | null;
@@ -45,16 +44,6 @@ function KartGorsel({ s, boyut }: { s: SalonOzet; boyut: number }) {
       ) : (
         <span className="as-kart-harf">{basHarfler(s.name)}</span>
       )}
-    </span>
-  );
-}
-
-// Kart arka planı: salonun ayrı kapak fotoğrafı (migration 37), üstünde okunurluk için koyu örtü.
-function KartKapak({ s }: { s: SalonOzet }) {
-  if (!s.kapak) return null;
-  return (
-    <span aria-hidden="true" className="as-kart-kapak">
-      <Image src={s.kapak} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" loading="lazy" unoptimized />
     </span>
   );
 }
@@ -180,10 +169,8 @@ export function SalonListesiFiltreli({ salonlar, podyum }: { salonlar: SalonOzet
                 data-podyum-kart
                 data-flip-id={s.id}
                 data-sira={p.sira}
-                data-kapak={s.kapak ? "" : undefined}
                 className="as-kart as-podyum-kart"
               >
-                <KartKapak s={s} />
                 <div data-panel-ic className="as-kart-ic">
                   <div className="as-podyum-ust">
                     <span data-podyum-sira className="as-podyum-sira">
@@ -242,11 +229,9 @@ export function SalonListesiFiltreli({ salonlar, podyum }: { salonlar: SalonOzet
               data-salon-panel
               data-salon-kart
               data-flip-id={s.id}
-              data-kapak={s.kapak ? "" : undefined}
               className="as-kart"
               style={{ "--i": i } as CSSProperties}
             >
-              <KartKapak s={s} />
               <div data-panel-ic className="as-kart-ic">
                 <div className="as-kart-ust">
                   <KartGorsel s={s} boyut={88} />

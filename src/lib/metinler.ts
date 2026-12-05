@@ -844,11 +844,11 @@ Kuaför: ${berber}`,
     eklendi: "Fotoğraf eklendi.",
     kaldirildi: "Fotoğraf kaldırıldı.",
   },
-  // Salon kapak fotoğrafı (migration 37): salon sayfasının üstü + ana sayfa kartının arka planı.
+  // Salon kapak fotoğrafı (migration 37): yalnız salon sayfasının üstü (ana sayfa kartı fotoğrafsız).
   salonKapak: {
     baslik: "Kapak fotoğrafı",
     aciklama:
-      "Salon sayfasının üst kısmında ve ana sayfadaki salon kartının arka planında görünür. Dükkânın içini ya da dışını gösteren yatay bir fotoğraf en iyi görünür. Kapak yoksa salon sayfasında galerinin ilk fotoğrafı kullanılır.",
+      "Salon sayfasının üst kısmında görünür. Dükkânın içini ya da dışını gösteren yatay bir fotoğraf en iyi görünür. Kapak yoksa salon sayfasında galerinin ilk fotoğrafı kullanılır.",
     sec: "Kapak fotoğrafı seç",
     degistir: "Kapağı değiştir",
     hazirlaniyor: "Fotoğraf hazırlanıyor…",

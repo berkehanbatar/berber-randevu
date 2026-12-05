@@ -3,8 +3,8 @@ import { salonGorselleriGetir } from "@/lib/panel";
 import { salonFotoAdresi } from "@/lib/foto";
 import { SalonGorselIstemci } from "./salon-gorsel-istemci";
 
-// Kapak fotoğrafı ve logo (migration 37): kapak salon sayfasının üstünde ve ana sayfa kartının
-// arka planında, logo kartın yuvarlak alanında görünür.
+// Kapak fotoğrafı ve logo (migration 37): kapak yalnız salon sayfasının üstünde,
+// logo ana sayfa kartının yuvarlak alanında görünür.
 export async function SalonGorselleri() {
   const { kapak, logo } = await salonGorselleriGetir();
   return (

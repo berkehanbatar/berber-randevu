@@ -63,7 +63,6 @@ export type SalonKarti = {
   city: string;
   address: string | null;
   kartFoto: string | null;
-  kapak: string | null; // ilk salon fotoğrafı (kart arka planı)
   logo: string | null; // salon logosu (baloncuk; yoksa kartFoto)
   puanOrt: number | null;
   puanSayisi: number | null;
@@ -86,7 +85,6 @@ export async function salonKartlariGetir(): Promise<SalonKarti[]> {
     card_photo_path: string | null;
     avg_stars: number | string | null;
     n: number | null;
-    cover_path?: string | null; // migration 37
     logo_path?: string | null;
   };
   return ((data ?? []) as Satir[]).map((s) => ({
@@ -96,7 +94,6 @@ export async function salonKartlariGetir(): Promise<SalonKarti[]> {
     city: s.city,
     address: s.address,
     kartFoto: fotoAdresi(s.card_photo_path),
-    kapak: s.cover_path ? salonFotoAdresi(s.cover_path) : null,
     logo: s.logo_path ? salonFotoAdresi(s.logo_path) : null,
     puanOrt: s.avg_stars == null ? null : Number(s.avg_stars),
     puanSayisi: s.n ?? null,
