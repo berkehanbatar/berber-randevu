@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { metin } from "@/lib/metinler";
-import { salonGetir } from "@/lib/veri";
+import { salonGetir, salonVarMi } from "@/lib/veri";
 import { simdiMs, telefonGoster } from "@/lib/zaman";
 import { MarkaKok } from "@/components/marka/marka-kok";
 import { SalonTabelasi } from "@/components/marka/tabela";
@@ -13,7 +13,7 @@ import type { Metadata } from "next";
 // Akış sayfası tek başına içerik değil: dizine salon sayfası girer (noindex, bağlantılar izlenir).
 export async function generateMetadata({ params }: PageProps<"/[slug]/randevu">): Promise<Metadata> {
   const { slug } = await params;
-  const veri = await salonGetir(slug);
+  const veri = (await salonVarMi(slug)) ? await salonGetir(slug) : null;
   return {
     title: { absolute: veri ? metin.seo.randevuBaslik(veri.salon.name) : metin.bulunamadi.baslik },
     robots: { index: false, follow: true },
@@ -68,6 +68,11 @@ async function AkisIcerik({
 // Salon yoksa notFound() akış başlamadan atılır: gerçek HTTP 404 (Suspense içinde 200 kalıyordu).
 export default async function RandevuSayfasi({ params, searchParams }: PageProps<"/[slug]/randevu">) {
   const { slug } = await params;
+  // Bilinmeyen adres (tarayıcı botu): connection() sayfayı ISR dışı tutar, 404 KV'ye yazılmaz (lib/veri.ts salonVarMi).
+  if (!(await salonVarMi(slug))) {
+    await connection();
+    notFound();
+  }
   const veri = await salonGetir(slug);
   if (!veri) notFound();
   return (

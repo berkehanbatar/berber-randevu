@@ -173,6 +173,17 @@ export type SalonVerisi = {
   fotolar: string[];
 };
 
+// Tarayıcı botları (/.env, /wp-admin…) salon adresi gibi görünür. Bilinmeyen adreste salonGetir
+// çağrılmaz (her adres ayrı "use cache" girdisi = bir KV yazımı); sayfa da connection() ile
+// önbellek dışı 404 döner (vinext ISR 404'ü de html+rsc olarak KV'ye yazar). Ücretsiz KV günde
+// 1000 yazım sınırlı; 2026-12-05'te bir tarayıcı ~300 adresle sınırı doldurdu. Liste salonlariGetir
+// önbelleğinden gelir (tek girdi), slug biçimi veritabanı kuralıyla aynı (migration 1).
+const SLUG_BICIMI = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export async function salonVarMi(slug: string): Promise<boolean> {
+  if (slug.length > 60 || !SLUG_BICIMI.test(slug)) return false;
+  return (await salonlariGetir()).some((s) => s.slug === slug);
+}
+
 export async function salonGetir(slug: string): Promise<SalonVerisi | null> {
   "use cache";
   cacheTag(SALON_ETIKETI);

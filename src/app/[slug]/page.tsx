@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { metin } from "@/lib/metinler";
-import { salonGetir } from "@/lib/veri";
+import { salonGetir, salonVarMi } from "@/lib/veri";
 import { MarkaKok } from "@/components/marka/marka-kok";
 import { SalonGorunumu } from "./salon-gorunumu";
 import { salonFotoAdresi } from "@/lib/foto";
@@ -13,7 +14,7 @@ import { jsonLdMetni, salonYapisalVerisi } from "@/lib/yapisal-veri";
 // Berber fotoğrafları dizine girmesin (ana sayfadaki gibi noimageindex).
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const veri = await salonGetir(slug);
+  const veri = (await salonVarMi(slug)) ? await salonGetir(slug) : null;
   if (!veri) return { title: metin.bulunamadi.baslik, robots: { index: false } };
   const { salon, fotolar } = veri;
   const baslik = metin.seo.salonBaslik(salon.name, salon.city);
@@ -40,6 +41,11 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
 // atılınca durum 200 kalıyordu). salonGetir önbellekli ("use cache"), ek sorgu maliyeti yok.
 export default async function SalonSayfasi({ params }: PageProps<"/[slug]">) {
   const { slug } = await params;
+  // Bilinmeyen adres (tarayıcı botu): connection() sayfayı ISR dışı tutar, 404 KV'ye yazılmaz (lib/veri.ts salonVarMi).
+  if (!(await salonVarMi(slug))) {
+    await connection();
+    notFound();
+  }
   const veri = await salonGetir(slug);
   if (!veri) notFound();
   return (
