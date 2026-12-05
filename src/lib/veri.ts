@@ -229,7 +229,7 @@ export async function salonGetir(slug: string): Promise<SalonVerisi | null> {
   if (error) throw error;
   if (!salon) return null;
 
-  const [h, b, k, c, s, g, f] = await Promise.all([
+  const [h, b, k, c, s, g] = await Promise.all([
     db
       .from("services")
       .select("id, name, category_id")
@@ -249,8 +249,6 @@ export async function salonGetir(slug: string): Promise<SalonVerisi | null> {
     db.rpc("salon_hours", { p_salon_id: salon.id }),
     // Salon fotoğrafları (migration 30): RLS yalnız aktif salonunkileri gösterir.
     db.from("salon_photos").select("path").eq("salon_id", salon.id).order("sort_order").order("id"),
-    // RLS: yalnız aktif berber + aktif hizmet fiyatları görünür (salon_id tabloda; hizmet listesini beklemeye gerek yok)
-    db.from("barber_services").select("barber_id, service_id, price").eq("salon_id", salon.id),
   ]);
   if (g.error) throw g.error;
   if (s.error) throw s.error;
@@ -258,6 +256,14 @@ export async function salonGetir(slug: string): Promise<SalonVerisi | null> {
   if (c.error) throw c.error;
   if (b.error) throw b.error;
   if (k.error) throw k.error;
+  // RLS: yalnız aktif berber + aktif hizmet fiyatları görünür. Anon yalnız barber_id, service_id ve
+  // price sütunlarını okuyabilir (migration 6); salon_id ile süzmek "permission denied" verir.
+  const f = h.data.length
+    ? await db
+        .from("barber_services")
+        .select("barber_id, service_id, price")
+        .in("service_id", h.data.map((x) => x.id))
+    : { data: [], error: null };
   if (f.error) throw f.error;
   return salonVerisiKur({
     salon,
