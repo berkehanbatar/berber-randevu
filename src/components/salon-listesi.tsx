@@ -204,7 +204,7 @@ export function SalonListesiFiltreli({ salonlar, podyum }: { salonlar: SalonOzet
                     />
                   </div>
                   {p.sira === 1 ? (
-                    <RandevuDugmesi href={`/${s.slug}/randevu`} className="as-kart-dugme">
+                    <RandevuDugmesi href={`/${s.slug}`} className="as-kart-dugme">
                       {metin.liste.randevuAl}
                     </RandevuDugmesi>
                   ) : null}
@@ -249,7 +249,7 @@ export function SalonListesiFiltreli({ salonlar, podyum }: { salonlar: SalonOzet
                   {s.address ? <p className="as-kart-adres">{s.address}</p> : null}
                   <KartPuani s={s} />
                 </div>
-                <RandevuDugmesi href={`/${s.slug}/randevu`} className="as-kart-dugme">
+                <RandevuDugmesi href={`/${s.slug}`} className="as-kart-dugme">
                   {metin.liste.randevuAl}
                 </RandevuDugmesi>
               </div>
