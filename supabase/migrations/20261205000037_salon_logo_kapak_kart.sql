@@ -1,13 +1,14 @@
--- Ana sayfa salon kartı: arka planda kapak (ilk salon fotoğrafı), baloncukta salon logosu
--- (yoksa onaylı berber fotoğrafı, o da yoksa baş harfler). Berke, 2026-12-05.
+-- Salon kapak fotoğrafı + salon logosu (Berke, 2026-12-05).
 --
--- Logo işletme görseli (kişisel veri değil); dosya salon-photos kovasında, salonun klasöründe
--- "logo" + 32 hex adıyla durur: mevcut _salon_photo_ok depolama kuralları (yalnız sahip
--- yükler/siler) aynen geçerli. Kapak: salon sayfasının kapağı (ilk fotoğraf); ama yalnız sahip
--- "fotoğrafta kimse yok" (consent_version ...:kisi-yok) dediyse. Kişili fotoğrafın onayı salon
--- sayfası içindir; ana sayfa kartına taşınmaz (KVKK amaçla sınırlılık).
+-- Kapak: galeriden ayrı, sahibin panelde yüklediği tek fotoğraf. Salon sayfasının üst kısmında ve
+-- ana sayfa salon kartının arka planında görünür (kapak yoksa salon sayfası galerinin ilk
+-- fotoğrafını kullanır, kart arka plansız kalır).
+-- Logo: kartın yuvarlak alanında görünür (yoksa onaylı berber fotoğrafı, o da yoksa baş harfler).
+-- İki dosya da salon-photos kovasında, salonun klasöründe "cover"/"logo" + 32 hex adıyla durur:
+-- mevcut _salon_photo_ok depolama kuralları (yalnız sahip yükler/siler) aynen geçerli.
 
 alter table public.salons add column if not exists logo_path text;
+alter table public.salons add column if not exists cover_path text;
 
 alter table public.salons drop constraint if exists salons_logo_path_check;
 alter table public.salons add constraint salons_logo_path_check check (
@@ -16,8 +17,15 @@ alter table public.salons add constraint salons_logo_path_check check (
       and split_part(logo_path, '/', 1) = id::text)
 );
 
-grant select (logo_path) on public.salons to anon, authenticated;
-grant update (logo_path) on public.salons to authenticated; -- RLS: salons_owner_update (yalnız sahip)
+alter table public.salons drop constraint if exists salons_cover_path_check;
+alter table public.salons add constraint salons_cover_path_check check (
+  cover_path is null
+  or (cover_path ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/cover[0-9a-f]{32}\.(webp|jpg)$'
+      and split_part(cover_path, '/', 1) = id::text)
+);
+
+grant select (logo_path, cover_path) on public.salons to anon, authenticated;
+grant update (logo_path, cover_path) on public.salons to authenticated; -- RLS: salons_owner_update (yalnız sahip)
 
 -- Dönüş tipi değiştiği için drop + create (yetkiler aşağıda yeniden verilir).
 drop function if exists public.salon_cards();
@@ -36,17 +44,11 @@ as $$
               then b.photo_path end,
          case when st.n >= 5 then round(st.ortalama, 1) end,
          case when st.n >= 5 then st.n end,
-         case when k.consent_version like '%:kisi-yok' then k.path end,
+         s.cover_path,
          s.logo_path
   from public.salons s
   left join public.barbers b on b.id = s.card_barber_id and b.salon_id = s.id
   left join public.salon_rating_stats st on st.salon_id = s.id
-  left join lateral (
-    select p.path, p.consent_version from public.salon_photos p
-    where p.salon_id = s.id
-    order by p.sort_order, p.id
-    limit 1
-  ) k on true
   where s.active
   order by s.name;
 $$;
