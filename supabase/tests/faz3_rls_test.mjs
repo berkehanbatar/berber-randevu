@@ -96,7 +96,7 @@ kontrol("B demo berbere çalışma saati ekleyemez", !!r.error, JSON.stringify(r
 r = await B.from("time_off").insert({ barber_id: berber, period: "[2030-01-01,2030-01-02)" });
 kontrol("B demo berbere izin ekleyemez", !!r.error, JSON.stringify(r));
 r = await B.from("working_hours").delete().eq("barber_id", berber).select("id");
-kontrol("B demo çalışma saatlerini silemez", !r.error && r.data.length === 0, JSON.stringify(r));
+kontrol("B demo çalışma saatlerini silemez", !!r.error || r.data.length === 0, JSON.stringify(r)); // m43: yazma yetkisi yok
 r = await B.rpc("panel_cancel_appointment", { p_appointment_id: randevuId });
 kontrol("B demo randevuyu iptal edemez", r.error?.message === "NOT_CHANGEABLE", JSON.stringify(r.error));
 r = await B.rpc("panel_reschedule_appointment", {
