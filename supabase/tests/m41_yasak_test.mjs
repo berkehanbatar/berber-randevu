@@ -1,4 +1,4 @@
-// Migration 41: yasaklı telefon. Çalıştır:
+// Migration 41-42: yasaklı telefon ve yasakta ileri tarihli randevuların iptali. Çalıştır:
 //   node --env-file=.env.local supabase/tests/m41_yasak_test.mjs .env.demo-hesaplar.json
 // Geçici yönetici hesabı açılır ve silinir. Tetikleyici gerçek internet randevusu yoluyla (book_appointment,
 // demo-berber) sınanır; oluşan randevu kendi yönetim jetonuyla hemen iptal edilir. service_role ne randevu ne
@@ -27,16 +27,25 @@ const oturum = async (eposta) => {
 const { data: salon } = await anon.from("salons").select("id").eq("slug", "demo-berber").single();
 const { data: hizmetler } = await anon.from("services").select("id, name").eq("salon_id", salon.id);
 const sac = hizmetler.find((h) => h.name === "Saç kesimi").id;
-let bosSaat;
-for (let i = 1; i <= 7 && !bosSaat; i++) {
+const { data: bs } = await anon.from("barber_services").select("barber_id").eq("service_id", sac).limit(1);
+const berber = bs[0].barber_id;
+// Aynı berberde iki boş saat: biri internet, biri salonun telefonla girdiği randevu için.
+let bosSaat, panelSaat;
+for (let i = 1; i <= 7 && !panelSaat; i++) {
   const g = new Date(Date.now() + i * 864e5).toISOString().slice(0, 10);
-  const r = await anon.rpc("slot_grid", { p_service_ids: [sac], p_date: g, p_barber_id: null });
-  bosSaat = r.data?.find((x) => x.available)?.starts_at;
+  const r = await anon.rpc("slot_grid", { p_service_ids: [sac], p_date: g, p_barber_id: berber });
+  const bos = (r.data ?? []).filter((x) => x.available);
+  if (bos.length >= 4) [bosSaat, panelSaat] = [bos[0].starts_at, bos[bos.length - 1].starts_at];
 }
-if (!bosSaat) throw new Error("demo-berber: 7 günde boş saat yok");
+if (!panelSaat) throw new Error("demo-berber: 7 günde boş saat yok");
+const yerel = (iso) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit",
+    day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return { p_date: `${p.year}-${p.month}-${p.day}`, p_time: `${p.hour}:${p.minute}` };
+};
 // Randevu alınır; alınırsa hemen iptal. Dönen: hata iletisi ya da "" (başarılı).
 const randevu = async (tel) => {
-  const r = await servis.rpc("book_appointment", { p_service_ids: [sac], p_barber_id: null, p_starts_at: bosSaat,
+  const r = await servis.rpc("book_appointment", { p_service_ids: [sac], p_barber_id: berber, p_starts_at: bosSaat,
     p_customer_name: "Yasak Test", p_customer_phone: tel, p_consent_version: "test", p_notice_version: "test" });
   const jeton = r.data?.[0]?.manage_token;
   if (jeton) await servis.rpc("cancel_appointment_by_token", { p_token: jeton });
@@ -50,6 +59,8 @@ const { data: yeni, error: ye } = await servis.auth.admin.createUser({
   email: adminEposta, password: "Gecici-" + Math.random().toString(36).slice(2) + "A1!", email_confirm: true });
 if (ye) throw ye;
 const adminId = yeni.user.id;
+const jetonlar = [];
+const panelIdler = [];
 
 try {
   const { error: pe } = await servis.from("profiles").upsert({ id: adminId, full_name: "Test Yonetici", role: "admin" });
@@ -73,10 +84,30 @@ try {
   const once = await randevu(NUMARA);
   kontrol("yasaktan önce internet randevusu alınır", once === "", once);
 
+  // Yasaktan önce alınmış ileri tarihli iki randevu (internet + salonun telefonla girdiği): yasakla iptal olmalı.
+  const ri = await servis.rpc("book_appointment", { p_service_ids: [sac], p_barber_id: berber, p_starts_at: bosSaat,
+    p_customer_name: "Yasak Test", p_customer_phone: NUMARA, p_consent_version: "test", p_notice_version: "test" });
+  const internetId = ri.data?.[0]?.appointment_id;
+  jetonlar.push(ri.data?.[0]?.manage_token);
+  const rp = await sahip.rpc("panel_add_appointment", { p_service_ids: [sac], p_barber_id: berber, ...yerel(panelSaat),
+    p_customer_name: "Yasak Test", p_customer_phone: NUMARA, p_consent_version: "test", p_notice_version: "test" });
+  const panelId = rp.data?.[0]?.appointment_id;
+  if (panelId) panelIdler.push(panelId);
+  kontrol("yasak öncesi internet + telefon randevusu alındı", !!internetId && !!panelId, ri.error?.message ?? rp.error?.message);
+
   const r = await yonetici.rpc("admin_block_phone", { p_phone: NUMARA, p_reason: "m41 test: sahte randevu" });
   kontrol("yönetici yasaklar", !r.error, r.error?.message);
+  const iptalIdler = (r.data ?? []).map((x) => x.appointment_id);
+  kontrol("yasak iki ileri randevuyu iptal edip kimliklerini döndürür",
+    iptalIdler.length === 2 && iptalIdler.includes(internetId) && iptalIdler.includes(panelId), JSON.stringify(r.data));
+  const g = await servis.rpc("get_appointment_by_token", { p_token: jetonlar[0] });
+  kontrol("müşteri bağlantısında randevu iptal görünür", g.data?.[0]?.status === "cancelled", JSON.stringify(g.data ?? g.error));
+  const pa = await sahip.from("appointments").select("status, cancelled_by").eq("id", panelId).single();
+  kontrol("telefon randevusu platform tarafından iptal", pa.data?.status === "cancelled" && pa.data?.cancelled_by === "platform",
+    JSON.stringify(pa.data ?? pa.error));
   const r2 = await yonetici.rpc("admin_block_phone", { p_phone: "+90 599 000 4141", p_reason: "m41 test: ikinci kez" });
   kontrol("aynı numara farklı yazımla tekrar yasaklanınca tek kayıt", !r2.error, r2.error?.message);
+  kontrol("ikinci yasakta iptal edilecek randevu kalmaz", (r2.data ?? []).length === 0, JSON.stringify(r2.data));
 
   const liste = await yonetici.rpc("admin_blocked_phones");
   const benim = (liste.data ?? []).filter((y) => y.reason.startsWith("m41 test"));
@@ -98,6 +129,10 @@ try {
   const s = await randevu(NUMARA);
   kontrol("kaldırınca internet randevusu alınır", s === "", s);
 } finally {
+  // Testin açtığı randevular yarıda kaldıysa iptal edilir (iptal edilmişse hata döner, sorun değil).
+  for (const j of jetonlar) if (j) await servis.rpc("cancel_appointment_by_token", { p_token: j });
+  const sahipT = await oturum(hesaplar.A.eposta).catch(() => null);
+  for (const id of panelIdler) await sahipT?.rpc("panel_cancel_appointment", { p_appointment_id: id });
   // Test yarıda kalırsa kalan yasak kaydı yöneticiyle silinir, ardından kalmadığı doğrulanır.
   const yonetici = await oturum(adminEposta).catch(() => null);
   if (yonetici) {
