@@ -9,7 +9,13 @@ import { metin } from "@/lib/metinler";
 // yerine kayışı 2–2,6 sn, perde 2,9 sn'de kalkar. Dokunma/tık/tuş/tekerlek açılışı atlar; o anda
 // --giris-t0 geçen süreye çekilir (giriş koreografisi beklemeden başlar). data-acilis-oturum
 // sayfa ömrünce kalır: başlık harfleri perde altında zaten boyalı durur (LCP), yeniden yükselmez.
-const ACILIS_BETIGI = `try{var d=document.documentElement;
+// Yenilemede (F5) sayfa yeni açılmış gibi davranır: kaydırma en üstten başlar, perde yeniden oynar.
+// scrollRestoration kayıt başına saklanır; yenileme anında ayarlamak geç kalır, o yüzden her
+// açılışta 'manual' yapılır. Site içi geri/ileri kaydırmayı yönlendirici kendisi geri yükler.
+const ACILIS_BETIGI = `try{var d=document.documentElement;history.scrollRestoration='manual';
+var n=performance.getEntriesByType('navigation')[0];
+if(n&&n.type==='reload'){sessionStorage.removeItem('as-acilis');
+var u=function(){scrollTo(0,0)};u();addEventListener('DOMContentLoaded',u);addEventListener('load',u);}
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('as-acilis')){
 sessionStorage.setItem('as-acilis','1');
 var t=performance.now(),o=['pointerdown','keydown','wheel','touchstart'],b=function(){
