@@ -7,6 +7,9 @@ import { KISA_OTURUM_CEREZI, oturumCerezSecenegi } from "@/lib/supabase/oturum-s
 // Sürüm önizleme adresleri (<sürüm>-berber-randevu...) farklı host olduğu için etkilenmez.
 const ESKI_HOST = "berber-randevu.berberrandevu.workers.dev";
 
+// Adresi değişen salonlar: eski bağlantılar (paylaşılmış linkler) yenisine 301 ile gider.
+const ESKI_SLUGLAR: Record<string, string> = { "salon-ahmet-kaan": "salonahmetkaan" };
+
 // /panel: Supabase oturum çerezini yeniler, girişsiz isteği giriş sayfasına yollar.
 // Bu iyimser bir kontrol; asıl yetki her sorguda RLS ve panel DAL'ında (lib/panel.ts) yapılır.
 export async function proxy(request: NextRequest) {
@@ -15,6 +18,12 @@ export async function proxy(request: NextRequest) {
     if (hedef.host !== ESKI_HOST) return NextResponse.redirect(hedef, 301);
   }
   const yol = request.nextUrl.pathname;
+  const ilk = yol.split("/")[1];
+  if (ilk && Object.hasOwn(ESKI_SLUGLAR, ilk)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/" + ESKI_SLUGLAR[ilk] + yol.slice(ilk.length + 1);
+    return NextResponse.redirect(url, 301);
+  }
   if (yol !== "/panel" && !yol.startsWith("/panel/")) return NextResponse.next();
 
   let yanit = NextResponse.next({ request });
