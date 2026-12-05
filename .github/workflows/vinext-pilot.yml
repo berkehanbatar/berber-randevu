@@ -1,4 +1,4 @@
-name: vinext derleme + önizleme (Linux)
+name: denetim + vinext derleme + önizleme (Linux)
 
 # Yayın YOK: Vite build + workerd önizlemesinde sayfa testi.
 on:
@@ -10,6 +10,27 @@ permissions:
   contents: read
 
 jobs:
+  denetim:
+    # Birim testi, lint ve tip kontrolü: derlemeden bağımsız, hızlı.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CI: "true"
+      npm_config_legacy_peer_deps: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Birim testleri
+        run: npm test
+      - name: Lint
+        run: npx eslint . --max-warnings=0
+      - name: Tip kontrolü
+        run: npx tsc --noEmit
+
   onizleme:
     runs-on: ubuntu-latest
     timeout-minutes: 25

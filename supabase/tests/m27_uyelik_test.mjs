@@ -17,7 +17,7 @@ const kontrol = (ad, kosul, ek = "") => {
   console.log((kosul ? "GEÇTİ " : "KALDI ") + ad + (kosul || !ek ? "" : "  -> " + ek));
   if (!kosul) hata++;
 };
-const oturum = async (eposta, sifre) => {
+const oturum = async (eposta) => {
   const c = createClient(url, anonKey, { auth: { persistSession: false } });
   const { error } = await testGirisi(c, eposta);
   if (error) throw new Error(eposta + ": " + error.message);

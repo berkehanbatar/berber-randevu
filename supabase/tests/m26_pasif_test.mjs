@@ -23,7 +23,7 @@ const kontrol = (ad, kosul, ek = "") => {
 const kod = (r, k) => !!r.error && r.error.code === "P0001" && r.error.message === k;
 const bos = (r) => !!r.error || (r.data ?? []).length === 0; // okuma/yazma ya reddedildi ya da 0 satır
 const js = (r) => JSON.stringify(r.error ?? r.data);
-async function giris(eposta, sifre) {
+async function giris(eposta) {
   const c = createClient(url, anahtar, { auth: { persistSession: false } });
   const { error } = await testGirisi(c, eposta);
   if (error) throw error;

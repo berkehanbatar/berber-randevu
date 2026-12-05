@@ -16,7 +16,7 @@ const kontrol = (ad, kosul) => {
   console.log((kosul ? "GEÇTİ " : "KALDI ") + ad);
   if (!kosul) hata++;
 };
-async function giris(eposta, sifre) {
+async function giris(eposta) {
   const c = createClient(url, anahtar, { auth: { persistSession: false } });
   const { error } = await testGirisi(c, eposta);
   if (error) throw error;

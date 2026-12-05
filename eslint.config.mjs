@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "dist/**",
     ".vinext/**",
     ".cloudflare/**",
+    // Playwright MCP oturum çıktıları (gitignore'da):
+    ".playwright-mcp/**",
   ]),
 ]);
 
