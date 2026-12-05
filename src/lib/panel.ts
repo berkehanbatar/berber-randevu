@@ -355,6 +355,39 @@ export type PanelRandevu = {
   berber: string;
 };
 
+// Müşteri arama (denetim O9): müşteri iptal için salonu aradığında randevuyu bulmak için. Yalnız
+// bugünden sonraki onaylı randevular. Rakam varsa telefonda (ör. son 4 hane), yoksa adda arar.
+// Kapsam RLS'de: sahip salonun, berber yalnız kendi randevularını görür.
+export type AramaSonucu = {
+  id: string;
+  barber_id: string;
+  starts_at: string;
+  customer_name: string | null;
+  customer_phone: string | null;
+  berber: string;
+};
+export async function randevuAra(sorgu: string, basIso: string, berberId: string | null): Promise<AramaSonucu[] | null> {
+  const q = sorgu.trim().slice(0, 50);
+  const rakam = q.replace(/\D/g, "");
+  const ad = q.replace(/[^\p{L}\s'-]/gu, "").replace(/\s+/g, " ").trim();
+  if (rakam.length < 3 && ad.length < 2) return null;
+  const { db, salon } = await panelSalonu();
+  let s = db
+    .from("appointments")
+    .select("id, barber_id, starts_at, customer_name, customer_phone, barbers(name)")
+    .eq("salon_id", salon.id)
+    .eq("status", "confirmed")
+    .gte("starts_at", basIso)
+    .order("starts_at")
+    .limit(20);
+  s = rakam.length >= 3 ? s.like("customer_phone", `%${rakam}%`) : s.ilike("customer_name", `%${ad}%`);
+  if (berberId) s = s.eq("barber_id", berberId);
+  const { data, error } = await s;
+  if (error) throw new Error(error.message);
+  type Satir = Omit<AramaSonucu, "berber"> & { barbers: { name: string } | null };
+  return (data as unknown as Satir[]).map(({ barbers, ...r }) => ({ ...r, berber: barbers?.name ?? "" }));
+}
+
 export async function randevulariGetir(basIso: string, sonIso: string, berberId: string | null) {
   const { db, salon } = await panelSalonu();
   let q = db
