@@ -8,11 +8,23 @@ import { metin, BILDIRIM_ONAY_SURUMU } from "@/lib/metinler";
 // yönetici destek erişimi abone olamaz). Buradaki kontroller girdi temizliği içindir.
 export type Abonelik = { endpoint: string; p256dh: string; auth: string };
 
+// Yalnız bilinen tarayıcı push servisleri: sunucu bu adrese istek atar, keyfi adres (iç ağ,
+// başka site) kayıt edilemez (SSRF).
+const PUSH_HOSTLARI = [/^fcm\.googleapis\.com$/, /\.push\.services\.mozilla\.com$/, /\.push\.apple\.com$/, /\.notify\.windows\.com$/];
+function pushAdresi(adres: string): boolean {
+  try {
+    const u = new URL(adres);
+    return u.protocol === "https:" && !u.port && PUSH_HOSTLARI.some((r) => r.test(u.hostname));
+  } catch {
+    return false;
+  }
+}
+
 function gecerli(a: unknown): a is Abonelik {
   if (!a || typeof a !== "object") return false;
   const { endpoint, p256dh, auth } = a as Record<string, unknown>;
   return (
-    typeof endpoint === "string" && endpoint.startsWith("https://") && endpoint.length <= 1000 &&
+    typeof endpoint === "string" && endpoint.length <= 1000 && pushAdresi(endpoint) &&
     typeof p256dh === "string" && p256dh.length >= 40 && p256dh.length <= 200 &&
     typeof auth === "string" && auth.length >= 10 && auth.length <= 100
   );
