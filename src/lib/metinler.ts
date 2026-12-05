@@ -319,7 +319,7 @@ Kuaför: ${berber}`,
         gun === 0 ? `Üyeliğin bugün (${tarih}) bitiyor. Yenilemek için yöneticiye yaz.`
         : `Üyeliğin ${tarih} tarihinde bitiyor (${gun} gün kaldı). Yenilemek için yöneticiye yaz.`,
       ekSure: (tarih: string, gun: number) =>
-        `Üyeliğin ${tarih} tarihinde bitti. ${gun} gün içinde yenilenmezse salonun kapanır: listede görünmez, yeni randevu alınamaz.`,
+        `Üyeliğin ${tarih} tarihinde bitti. ${gun} gün içinde yenilenmezse salonun kapanır: listede görünmez, yeni randevu alınamaz. Ek süre günleri yeni dönemden düşülür.`,
       kapaliBaslik: "Üyeliğin sona erdi",
       kapaliAciklama:
         "Salonun listede görünmüyor ve yeni randevu alınamıyor. Üyelik yenilenince panel ve salon sayfan aynen geri gelir. Yenilemek için yöneticiye yaz.",
