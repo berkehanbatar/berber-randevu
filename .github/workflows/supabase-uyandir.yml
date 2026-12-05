@@ -2,7 +2,8 @@ name: Supabase uyandırma
 
 # Supabase Free, 1 hafta işlemsiz kalan projeyi duraklatır.
 # Her gün 1 hafif okuma sorgusu (anon anahtar, RLS'e tabi; kişisel veri okunmaz).
-# Not: GitHub, 60 gün commit almayan depoda zamanlanmış iş akışlarını kapatır.
+# Not: GitHub, 60 gün commit almayan AÇIK depoda zamanlanmış işleri kapatır. Depo gizli
+# olduğu sürece bu kural uygulanmaz (denetim D20); depo açılırsa Cloudflare Cron eklenmeli.
 on:
   schedule:
     - cron: "17 6 * * *"
