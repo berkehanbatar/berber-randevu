@@ -179,7 +179,7 @@ export function YildizPuan({
       {duzenlenebilir && secim != null && (
         <div className="mk-puan-gonder">
           <p className="mk-puan-not">{metin.puan.tekSefer}</p>
-          <Turnstile key={tsAnahtar} siteKey={siteKey} onJeton={setTsJeton} />
+          <Turnstile key={tsAnahtar} siteKey={siteKey} onJeton={setTsJeton} action="puan" />
           <button
             type="button"
             className="mk-puan-dugme"

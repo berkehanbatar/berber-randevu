@@ -35,8 +35,11 @@ function betikYukle(): Promise<TurnstileApi> {
 export function Turnstile({
   siteKey,
   onJeton,
+  action,
 }: {
   siteKey: string;
+  // Sunucu aynı eylem adını bekler: başka formda çözülen jeton burada geçmez.
+  action?: "randevu" | "puan";
   onJeton: (jeton: string | null) => void;
 }) {
   const kutu = useRef<HTMLDivElement>(null);
@@ -58,6 +61,7 @@ export function Turnstile({
           sitekey: siteKey,
           language: "tr",
           theme: tema,
+          ...(action && { action }),
           callback: (j: string) => geriCagir.current(j),
           "expired-callback": () => geriCagir.current(null),
           "error-callback": () => geriCagir.current(null),
@@ -68,7 +72,7 @@ export function Turnstile({
       iptal = true;
       if (id) window.turnstile?.remove(id);
     };
-  }, [siteKey, tema]);
+  }, [siteKey, tema, action]);
 
   return <div ref={kutu} className="min-h-[65px]" />;
 }

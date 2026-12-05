@@ -121,7 +121,7 @@ export async function randevuAl(g: RandevuGirdisi): Promise<Sonuc<{ jeton: strin
     return { ok: false, hata: "GENEL" };
   }
   if (g.riza !== true) return { ok: false, hata: "CONSENT_REQUIRED" };
-  if (!(await turnstileDogrula(g.turnstile))) return { ok: false, hata: "DOGRULAMA" };
+  if (!(await turnstileDogrula(g.turnstile, "randevu"))) return { ok: false, hata: "DOGRULAMA" };
 
   const { data, error } = await yetkiliIstemci().rpc("book_appointment", {
     p_service_ids: hizmetListesi(g.hizmetIdleri),
@@ -223,7 +223,7 @@ export async function puanVer(jeton: string, yildiz: number, turnstile: string):
   if (typeof yildiz !== "number" || !Number.isInteger(yildiz) || yildiz < 1 || yildiz > 5) {
     return puanHatasi("INVALID_INPUT");
   }
-  if (typeof turnstile !== "string" || !(await turnstileDogrula(turnstile))) return puanHatasi("DOGRULAMA");
+  if (typeof turnstile !== "string" || !(await turnstileDogrula(turnstile, "puan"))) return puanHatasi("DOGRULAMA");
 
   const { data, error } = await yetkiliIstemci().rpc("rate_appointment_by_token", {
     p_token: jeton,

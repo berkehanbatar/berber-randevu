@@ -589,7 +589,7 @@ export function RandevuAkisi({
                 </div>
               </div>
 
-              <Turnstile key={turnstileAnahtar} siteKey={turnstileSiteKey} onJeton={setJeton} />
+              <Turnstile key={turnstileAnahtar} siteKey={turnstileSiteKey} onJeton={setJeton} action="randevu" />
 
               {hata && (
                 <p role="alert" className="mk-hata">
