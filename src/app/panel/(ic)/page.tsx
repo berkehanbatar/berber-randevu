@@ -31,7 +31,7 @@ import {
 } from "@/lib/zaman";
 import { gunHucreleri, takvimAdresi } from "@/lib/takvim";
 import { cn } from "@/lib/utils";
-import { gelmeIsaretle, randevuDegistir, randevuEkle, randevuIptal } from "../actions";
+import { gelmeIsaretle, randevuDegistir, randevuEkle, randevuIptal } from "../takvim-actions";
 import { GonderDugmesi, PanelForm } from "../panel-form";
 import { OnayPenceresi } from "../onay-penceresi";
 import { girdiSinifi } from "@/lib/stiller";

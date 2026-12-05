@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { metin, hataMetni } from "@/lib/metinler";
 import { SALON_FOTO_EN_COK_BAYT } from "@/lib/foto";
-import { salonKapakKaydet, salonKapakSil, salonLogoKaydet, salonLogoSil, type Durum } from "../../actions";
+import { salonKapakKaydet, salonKapakSil, salonLogoKaydet, salonLogoSil, type Durum } from "../../foto-actions";
 import { Button } from "@/components/ui/button";
 import { OnayPenceresi } from "../../onay-penceresi";
 import { cn } from "@/lib/utils";

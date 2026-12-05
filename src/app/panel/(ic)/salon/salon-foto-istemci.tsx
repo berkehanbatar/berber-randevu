@@ -4,7 +4,7 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { metin, hataMetni } from "@/lib/metinler";
 import { SALON_FOTO_EN_COK_BAYT, SALON_FOTO_KENAR } from "@/lib/foto";
-import { salonFotoEkle, salonFotoSil, salonFotoTasi, type Durum } from "../../actions";
+import { salonFotoEkle, salonFotoSil, salonFotoTasi, type Durum } from "../../foto-actions";
 import { Button } from "@/components/ui/button";
 import { OnayPenceresi } from "../../onay-penceresi";
 import { cn } from "@/lib/utils";

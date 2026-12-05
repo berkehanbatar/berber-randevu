@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { metin, hataMetni } from "@/lib/metinler";
 import { FOTO_BOYUT, FOTO_EN_COK_BAYT } from "@/lib/foto";
-import { berberFotoKaydet, berberFotoSil, type Durum } from "../../actions";
+import { berberFotoKaydet, berberFotoSil, type Durum } from "../../foto-actions";
 import { BerberAvatar } from "@/components/berber-avatar";
 import { Button } from "@/components/ui/button";
 import { OnayPenceresi } from "../../onay-penceresi";
