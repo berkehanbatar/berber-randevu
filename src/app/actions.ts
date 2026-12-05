@@ -160,7 +160,7 @@ export async function randevuDegistir(
   const { data, error } = await yetkiliIstemci().rpc("reschedule_appointment_by_token", {
     p_token: jeton,
     p_new_starts_at: baslangic,
-    p_new_barber_id: null, // mevcut berber tercih edilir, doluysa uygun olan atanır
+    p_new_barber_id: null, // DB randevunun kendi berberini korur (başka berbere geçmez); o berber doluysa SLOT_TAKEN
   });
   if (error) return { ok: false, hata: hataKodu(error) };
   const yeni = (data as { appointment_id: string; manage_token: string }[] | null)?.[0];

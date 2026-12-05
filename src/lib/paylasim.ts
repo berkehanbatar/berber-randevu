@@ -32,7 +32,7 @@ function utc(iso: string): string {
 
 // RFC 5545 metin kaçışı
 function kac(s: string): string {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
 }
 
 // RFC 5545: satırlar 75 sekizliyi geçmez; devam satırı boşlukla başlar (UTF-8 karakter bölünmez).

@@ -5,8 +5,10 @@ import { yetkiliIstemci } from "@/lib/supabase/sunucu";
 // (deleted_salon_files: deleted_at dolu salonların klasörü). Çağrı Vault'taki anahtarla gelir
 // (x-temizlik-anahtari); anahtarı veritabanı doğrular (cleanup_token_ok, migration 39).
 export async function POST(req: Request) {
-  const db = yetkiliIstemci();
   const anahtar = req.headers.get("x-temizlik-anahtari");
+  // Biçimi tutmayan istek veritabanına hiç gitmez (anahtar 32 bayt hex = 64 karakter).
+  if (!anahtar || !/^[0-9a-f]{64}$/.test(anahtar)) return Response.json({ hata: "yetki" }, { status: 401 });
+  const db = yetkiliIstemci();
   const { data: dogru, error: hataA } = await db.rpc("cleanup_token_ok", { p_token: anahtar });
   if (hataA) return Response.json({ hata: "anahtar" }, { status: 500 });
   if (dogru !== true) return Response.json({ hata: "yetki" }, { status: 401 });
