@@ -11,6 +11,7 @@ import {
   panelSalonu,
   randevulariGetir,
   saatleriGetir,
+  ekSaatleriGetir,
   type PanelBerber,
   type PanelHizmet,
   type PanelRandevu,
@@ -70,7 +71,7 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
   // Tüm berberlerin haftası ızgaraya sığmaz; o zaman yalnız liste gösterilir.
   const izgaraBerberleri = b ? berberler.filter((x) => x.id === b) : v === "gun" ? aktifBerberler : [];
   // Birbirinden bağımsız dört sorgu aynı anda (sırayla beklemek sayfayı her sorgu kadar uzatıyordu).
-  const [randevular, isaretsiz, tumKesimler, { saatler, izinler }] = await Promise.all([
+  const [randevular, isaretsiz, tumKesimler, { saatler, izinler }, ekSaatler] = await Promise.all([
     randevulariGetir(gunBaslangici(bas, tz), gunBaslangici(gunEkle(bas, gunSayisi), tz), b),
     isaretsizRandevular(berberId),
     kesimSayaci(
@@ -84,6 +85,7 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
       },
     ),
     saatleriGetir(izgaraBerberleri.map((x) => x.id)),
+    ekSaatleriGetir(izgaraBerberleri.map((x) => x.id), bas, gunEkle(bas, gunSayisi - 1)),
   ]);
   const kesimler = tumKesimler.filter((k) => {
     const x = berberler.find((b) => b.id === k.berberId);
@@ -95,6 +97,7 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
       tz,
       simdi,
       saatler: saatler.filter((s) => s.barber_id === berberId),
+      ekSaatler: ekSaatler.filter((e) => e.barber_id === berberId),
       izinler: izinler.filter((i) => i.barber_id === berberId),
       randevular: randevular.filter((r) => r.barber_id === berberId),
     });

@@ -434,9 +434,26 @@ export async function kesimSayaci(berberIdleri: string[], d: KesimDonemleri): Pr
 }
 
 // Güne özel düzenleme: berberin o günle kesişen izinleri ve dolu randevu aralıkları.
-export async function gunDurumu(berberId: string, basIso: string, sonIso: string) {
+export type EkSaat = { id: string; start_time: string; end_time: string };
+
+// Takvim ızgarası için güne özel ek saatler (ilk..son gün dahil, salon saatiyle YYYY-MM-DD).
+export async function ekSaatleriGetir(berberIdleri: string[], ilk: string, son: string) {
+  if (berberIdleri.length === 0) return [];
   const { db } = await panelSalonu();
-  const [i, r] = await Promise.all([
+  const { data, error } = await db
+    .from("hours_overrides")
+    .select("barber_id, day, start_time, end_time")
+    .in("barber_id", berberIdleri)
+    .gte("day", ilk)
+    .lte("day", son);
+  if (error) throw new Error(error.message);
+  return data as { barber_id: string; day: string; start_time: string; end_time: string }[];
+}
+
+// gun: salon saatiyle YYYY-MM-DD (güne özel ek saatler, migration 45).
+export async function gunDurumu(berberId: string, gun: string, basIso: string, sonIso: string) {
+  const { db } = await panelSalonu();
+  const [i, r, e] = await Promise.all([
     db
       .from("time_off")
       .select("id, barber_id, period")
@@ -449,8 +466,14 @@ export async function gunDurumu(berberId: string, basIso: string, sonIso: string
       .neq("status", "cancelled")
       .lt("starts_at", sonIso)
       .gt("ends_at", basIso),
+    db.from("hours_overrides").select("id, start_time, end_time").eq("barber_id", berberId).eq("day", gun).order("start_time"),
   ]);
   if (i.error) throw new Error(i.error.message);
   if (r.error) throw new Error(r.error.message);
-  return { izinler: i.data as Izin[], randevular: r.data as { starts_at: string; ends_at: string }[] };
+  if (e.error) throw new Error(e.error.message);
+  return {
+    izinler: i.data as Izin[],
+    randevular: r.data as { starts_at: string; ends_at: string }[],
+    ekSaatler: e.data as EkSaat[],
+  };
 }

@@ -473,6 +473,37 @@ export async function baloncukKapat(_o: Durum, fd: FormData): Promise<Durum> {
   return tamam();
 }
 
+// Güne özel ek çalışma saati (migration 45): o günün haftalık saatlerine eklenir. Yetki RLS'de
+// (sahip ya da berberin kendisi); saatler 30 dk ızgarasında, geçmiş gün yazılmaz.
+export async function ekSaatEkle(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db, salon } = await panelSalonu();
+  const berber = kimlik(fd, "berber");
+  const gun = yazi(fd, "gun");
+  const bas = Number(yazi(fd, "bas"));
+  const son = Number(yazi(fd, "son"));
+  if (!berber || !gecerliGun(gun) || !Number.isInteger(bas) || !Number.isInteger(son)) return hata("INVALID_INPUT");
+  if (bas < 0 || son > BALONCUK_SAYISI || son <= bas) return hata("INVALID_INPUT");
+  if (Date.parse(gunBaslangici(gunEkle(gun, 1), salon.timezone)) <= Date.now()) return hata("PAST_TIME");
+  const [aralik] = baloncuklariAraliga(Array.from({ length: son - bas }, (_, k) => bas + k));
+  const { data, error } = await db
+    .from("hours_overrides")
+    .insert({ barber_id: berber, day: gun, start_time: aralik.start, end_time: aralik.end })
+    .select("id");
+  if (error) return error.code === "42501" ? hata("NOT_OWNER") : error.code === "23505" ? hata("INVALID_INPUT") : dbHatasi(error);
+  if (!data?.length) return hata("NOT_OWNER");
+  return tamam();
+}
+
+export async function ekSaatSil(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db } = await panelSalonu();
+  const id = kimlik(fd, "id");
+  if (!id) return hata("GENEL");
+  const { data, error } = await db.from("hours_overrides").delete().eq("id", id).select("id");
+  if (error) return dbHatasi(error);
+  if (!data?.length) return hata("NOT_OWNER");
+  return tamam();
+}
+
 // hepsi=1 (yalnız sahip): "salon kapalı" — aynı aralık salonun bütün aktif berberlerine izin olarak
 // tek insert'le yazılır (hepsi ya da hiçbiri). Var olan randevulara dokunmaz.
 export async function izinEkle(_o: Durum, fd: FormData): Promise<Durum> {

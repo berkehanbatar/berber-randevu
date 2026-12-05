@@ -12,8 +12,8 @@ import {
   saatEtiketi,
   simdiMs,
 } from "@/lib/zaman";
-import { BALONCUK_DK, araliklariBaloncuga, baloncukSaati } from "@/lib/saatler";
-import { baloncukKapat, izinEkle, izinSil } from "../../actions";
+import { BALONCUK_DK, BALONCUK_SAYISI, araliklariBaloncuga, baloncukSaati } from "@/lib/saatler";
+import { baloncukKapat, ekSaatEkle, ekSaatSil, izinEkle, izinSil } from "../../actions";
 import { GonderDugmesi, PanelForm } from "../../panel-form";
 import { OnayPenceresi } from "../../onay-penceresi";
 import { girdiSinifi } from "@/lib/stiller";
@@ -52,7 +52,7 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
   const gunSon = Date.parse(gunBaslangici(gunEkle(gun, 1), tz));
   const [{ saatler, izinler }, durum] = await Promise.all([
     saatleriGetir([berber.id]),
-    gunDurumu(berber.id, new Date(gunBas).toISOString(), new Date(gunSon).toISOString()),
+    gunDurumu(berber.id, gun, new Date(gunBas).toISOString(), new Date(gunSon).toISOString()),
   ]);
 
   const kayitli = Object.fromEntries(
@@ -66,7 +66,9 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
     });
   const gunIzinleri = cozulmus(durum.izinler);
   const randevular = durum.randevular.map((r) => [Date.parse(r.starts_at), Date.parse(r.ends_at)]);
-  const sablon = kayitli[isoGun(gun)] as number[];
+  // Haftalık düzen + bu güne özel ek saatler (migration 45); baloncuk listesi ikisinin birleşimi.
+  const ekBaloncuk = araliklariBaloncuga(durum.ekSaatler);
+  const sablon = [...new Set([...(kayitli[isoGun(gun)] as number[]), ...ekBaloncuk])].sort((x, y) => x - y);
   const tumGunIzinli = gunIzinleri.some((i) => i.bas <= gunBas && i.son >= gunSon);
   // Çok günlük izin listesinde tek tek kapatılan yarım saatler gösterilmez.
   const uzunIzinler = cozulmus(izinler).filter((i) => i.son - i.bas > YARIM);
@@ -202,6 +204,55 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
               <OnayPenceresi etiket={m.gunuKapat} metni={`${m.gunuKapat}?`} onayEtiketi={m.gunuKapat} />
             </PanelForm>
           </>
+        )}
+        {!tumGunIzinli && (
+          <div className="flex flex-col gap-2 border-t pt-3">
+            <h3 className="text-sm font-medium">{m.ekSaat}</h3>
+            <p className="text-xs text-muted-foreground">{m.ekSaatAciklama}</p>
+            {durum.ekSaatler.length > 0 && (
+              <ul className="flex flex-wrap gap-2 text-sm" aria-label={m.ekSaatler}>
+                {durum.ekSaatler.map((e) => {
+                  const metni = `${e.start_time.slice(0, 5)}–${e.end_time.slice(0, 5)}`;
+                  return (
+                    <li key={e.id}>
+                      <PanelForm action={ekSaatSil} mesajGizle className="flex items-center gap-2 rounded-lg border bg-card pl-3">
+                        <input type="hidden" name="id" value={e.id} />
+                        <span className="tabular-nums">{metni}</span>
+                        <GonderDugmesi variant="destructive-outline" size="sm" aria-label={`${metin.panel.sil}: ${metni}`}>
+                          {metin.panel.sil}
+                        </GonderDugmesi>
+                      </PanelForm>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <PanelForm action={ekSaatEkle} className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="berber" value={berber.id} />
+              <input type="hidden" name="gun" value={gun} />
+              <label className="flex flex-col gap-1 text-sm">
+                {m.ekBas}
+                <select name="bas" defaultValue={36} className={girdiSinifi}>
+                  {Array.from({ length: BALONCUK_SAYISI }, (_, i) => (
+                    <option key={i} value={i}>
+                      {baloncukSaati(i)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                {m.ekSon}
+                <select name="son" defaultValue={42} className={girdiSinifi}>
+                  {Array.from({ length: BALONCUK_SAYISI }, (_, i) => i + 1).map((i) => (
+                    <option key={i} value={i}>
+                      {i === BALONCUK_SAYISI ? "24:00" : baloncukSaati(i)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <GonderDugmesi>{metin.panel.ekle}</GonderDugmesi>
+            </PanelForm>
+          </div>
         )}
       </section>
 

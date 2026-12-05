@@ -40,6 +40,7 @@ export function gunHucreleri(p: {
   tz: string;
   simdi: number;
   saatler: Saat[];
+  ekSaatler?: { day: string; start_time: string; end_time: string }[]; // güne özel (migration 45)
   izinler: Izin[];
   randevular: Randevu[];
 }): Hucre[] {
@@ -50,8 +51,8 @@ export function gunHucreleri(p: {
     .filter((r) => r.status !== "cancelled")
     .map((r) => ({ ...r, a: Date.parse(r.starts_at), b: Date.parse(r.ends_at) }));
   const dakikalar = new Set<number>();
-  for (const s of p.saatler) {
-    if (s.weekday !== hafta) continue;
+  const araliklar = [...p.saatler.filter((s) => s.weekday === hafta), ...(p.ekSaatler ?? []).filter((e) => e.day === p.gun)];
+  for (const s of araliklar) {
     const son = dakika(s.end_time);
     for (let dk = dakika(s.start_time); dk + BALONCUK_DK <= son; dk += BALONCUK_DK) dakikalar.add(dk);
   }
