@@ -13,7 +13,9 @@ export async function SalonFotograflari() {
         {m.baslik}
         <span className="text-sm font-normal text-muted-foreground">{m.sayac(fotolar.length)}</span>
       </h2>
-      <p className="text-sm text-muted-foreground">{m.aciklama}</p>
+      <p className="text-sm text-muted-foreground">
+        {m.aciklama} {m.kartKapakNotu}
+      </p>
       {fotolar.length === 0 ? (
         <p className="rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">{m.bos}</p>
       ) : (

@@ -455,6 +455,47 @@ export async function salonFotoEkle(_o: Durum, fd: FormData): Promise<Durum> {
   return tamam(metin.salonFoto.eklendi);
 }
 
+// ------------------------------------------------------------------ salon logosu
+// Migration 37. Tarayıcıda en çok 512 px'e küçültülüp yeniden çizilir (webp, şeffaflık korunur).
+// Sıra: yeni dosyayı yükle → logo_path → eskisini sil (hata olursa yeni dosya silinir).
+export async function salonLogoKaydet(_o: Durum, fd: FormData): Promise<Durum> {
+  const dosya = fd.get("logo");
+  if (!(dosya instanceof Blob) || dosya.size === 0 || dosya.size > SALON_FOTO_EN_COK_BAYT) return hata("PHOTO_INVALID");
+  const baytlar = new Uint8Array(await dosya.arrayBuffer());
+  const tur = fotoTuru(baytlar);
+  if (!tur) return hata("PHOTO_INVALID");
+
+  const { db, salon } = await sahipSalonu();
+  const { data: eski } = await db.from("salons").select("logo_path").eq("id", salon.id).single();
+  const yol = `${salon.id}/logo${crypto.randomUUID().replaceAll("-", "")}.${tur}`;
+  const kova = db.storage.from(SALON_FOTO_KOVA);
+  const yukle = await kova.upload(yol, baytlar, {
+    contentType: tur === "webp" ? "image/webp" : "image/jpeg",
+    cacheControl: "300",
+    upsert: false,
+  });
+  if (yukle.error) return hata("GENEL");
+  const { error } = await db.from("salons").update({ logo_path: yol }).eq("id", salon.id);
+  if (error) {
+    await kova.remove([yol]); // yetim dosya kalmasın
+    return dbHatasi(error);
+  }
+  const eskiYol = (eski as { logo_path: string | null } | null)?.logo_path;
+  if (eskiYol) await kova.remove([eskiYol]);
+  return tamam(metin.salonLogo.kaydedildi);
+}
+
+export async function salonLogoSil(): Promise<Durum> {
+  const { db, salon } = await sahipSalonu();
+  const { data } = await db.from("salons").select("logo_path").eq("id", salon.id).single();
+  const yol = (data as { logo_path: string | null } | null)?.logo_path;
+  if (!yol) return tamam(metin.salonLogo.kaldirildi);
+  const { error } = await db.from("salons").update({ logo_path: null }).eq("id", salon.id);
+  if (error) return dbHatasi(error);
+  await db.storage.from(SALON_FOTO_KOVA).remove([yol]);
+  return tamam(metin.salonLogo.kaldirildi);
+}
+
 export async function salonFotoSil(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon } = await sahipSalonu();
   const id = kimlik(fd, "foto");

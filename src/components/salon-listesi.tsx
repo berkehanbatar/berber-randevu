@@ -19,6 +19,8 @@ type SalonOzet = {
   city: string;
   address: string | null;
   kartFoto: string | null;
+  kapak: string | null;
+  logo: string | null;
   puanOrt: number | null;
   puanSayisi: number | null;
 };
@@ -28,17 +30,31 @@ export type Podyumlar = { ay: string; genel: PodyumOzet[]; il: Record<string, Po
 
 const a = metin.anasayfa.salonlar;
 
-// Kart görseli: seçilmiş berber fotoğrafı (alt="": ad zaten metinde, berber adı HTML'e girmez)
-// ya da pirinç madalyonda salonun baş harfleri.
-function KartGorsel({ foto, ad, boyut }: { foto: string | null; ad: string; boyut: number }) {
+// Kart görseli: salon logosu (migration 37), yoksa seçilmiş berber fotoğrafı (alt="": ad zaten
+// metinde, berber adı HTML'e girmez), o da yoksa pirinç madalyonda salonun baş harfleri.
+function KartGorsel({ s, boyut }: { s: SalonOzet; boyut: number }) {
+  const foto = s.kartFoto;
   return (
     <span data-kart-gorsel aria-hidden="true" className="as-kart-gorsel" style={{ "--boyut": `${boyut}px` } as CSSProperties}>
-      {foto ? (
+      {s.logo ? (
+        // Logo oranı korunur (contain), açık zeminde. Dosya en çok 512 px.
+        <Image src={s.logo} alt="" width={boyut} height={boyut} loading="lazy" unoptimized className="as-kart-logo" />
+      ) : foto ? (
         // unoptimized: dosya zaten 400 px küçültülmüş (BerberAvatar ile aynı gerekçe).
         <Image src={foto} alt="" width={boyut} height={boyut} loading="lazy" unoptimized className="as-kart-foto" />
       ) : (
-        <span className="as-kart-harf">{basHarfler(ad)}</span>
+        <span className="as-kart-harf">{basHarfler(s.name)}</span>
       )}
+    </span>
+  );
+}
+
+// Kart arka planı: salonun kapak fotoğrafı (ilk salon fotoğrafı), üstünde okunurluk için koyu örtü.
+function KartKapak({ s }: { s: SalonOzet }) {
+  if (!s.kapak) return null;
+  return (
+    <span aria-hidden="true" className="as-kart-kapak">
+      <Image src={s.kapak} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" loading="lazy" unoptimized />
     </span>
   );
 }
@@ -164,8 +180,10 @@ export function SalonListesiFiltreli({ salonlar, podyum }: { salonlar: SalonOzet
                 data-podyum-kart
                 data-flip-id={s.id}
                 data-sira={p.sira}
+                data-kapak={s.kapak ? "" : undefined}
                 className="as-kart as-podyum-kart"
               >
+                <KartKapak s={s} />
                 <div data-panel-ic className="as-kart-ic">
                   <div className="as-podyum-ust">
                     <span data-podyum-sira className="as-podyum-sira">
@@ -183,7 +201,7 @@ export function SalonListesiFiltreli({ salonlar, podyum }: { salonlar: SalonOzet
                       </span>
                     ) : null}
                   </div>
-                  <KartGorsel foto={s.kartFoto} ad={s.name} boyut={p.sira === 1 ? 112 : 80} />
+                  <KartGorsel s={s} boyut={p.sira === 1 ? 112 : 80} />
                   <div className="as-kart-metin">
                     <h4 className="as-kart-ad">
                       <AdBaglantisi s={s} />
@@ -224,12 +242,14 @@ export function SalonListesiFiltreli({ salonlar, podyum }: { salonlar: SalonOzet
               data-salon-panel
               data-salon-kart
               data-flip-id={s.id}
+              data-kapak={s.kapak ? "" : undefined}
               className="as-kart"
               style={{ "--i": i } as CSSProperties}
             >
+              <KartKapak s={s} />
               <div data-panel-ic className="as-kart-ic">
                 <div className="as-kart-ust">
-                  <KartGorsel foto={s.kartFoto} ad={s.name} boyut={88} />
+                  <KartGorsel s={s} boyut={88} />
                   <span aria-hidden="true" className="as-kart-direk">
                     <BerberDiregi boyut="mini" />
                   </span>

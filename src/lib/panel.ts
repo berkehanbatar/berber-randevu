@@ -154,6 +154,14 @@ export async function salonOnizlemeGetir(): Promise<SalonVerisi> {
 
 export type PanelBerber = { id: string; name: string; active: boolean; sort_order: number; photo_path: string | null; title: string | null };
 // Salon sayfasında görünen serbest metinler
+// Salon logosu (migration 37): salon-photos kovasındaki yol ya da null.
+export async function salonLogosuGetir(): Promise<string | null> {
+  const { db, salon } = await sahipSalonu();
+  const { data, error } = await db.from("salons").select("logo_path").eq("id", salon.id).single();
+  if (error) throw new Error("salon logo: " + error.message);
+  return (data as { logo_path: string | null }).logo_path;
+}
+
 export async function salonBilgisiGetir(): Promise<{
   name: string;
   phone: string | null;

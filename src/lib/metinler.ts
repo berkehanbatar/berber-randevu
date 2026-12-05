@@ -843,6 +843,24 @@ Kuaför: ${berber}`,
     bos: "Henüz fotoğraf yok.",
     eklendi: "Fotoğraf eklendi.",
     kaldirildi: "Fotoğraf kaldırıldı.",
+    kartKapakNotu:
+      "Kapak fotoğrafında kimse yoksa ana sayfadaki salon kartının arka planında da görünür. Kapakta biri varsa kart arka plansız kalır.",
+  },
+  // Salon logosu (migration 37): ana sayfa kartındaki yuvarlak alanda görünür.
+  salonLogo: {
+    baslik: "Salon logosu",
+    aciklama:
+      "Logon ana sayfadaki salon kartında yuvarlak alanda görünür. Logo yoksa orada seçtiğin kuaförün fotoğrafı ya da salonun baş harfleri çıkar. Kare ya da yuvarlak, sade bir logo en iyi görünür.",
+    sec: "Logo seç",
+    degistir: "Logoyu değiştir",
+    hazirlaniyor: "Logo hazırlanıyor…",
+    yukle: "Kaydet",
+    vazgec: "Vazgeç",
+    kaldir: "Logoyu kaldır",
+    kaldirOnay: "Logo kaldırılsın mı?",
+    yok: "Henüz logo yok.",
+    kaydedildi: "Logo kaydedildi.",
+    kaldirildi: "Logo kaldırıldı.",
   },
   // Ana sayfa kart fotoğrafı (F5, migration 21). Sahip: Salon sayfası; berber: Hesabım.
   // Onay ve aydınlatma metinleri TASLAKTIR; aydınlatma güncellemesiyle (F8) birlikte hukukçuya gösterilir.
