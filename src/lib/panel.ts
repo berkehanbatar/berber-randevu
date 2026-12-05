@@ -347,7 +347,7 @@ export type PanelRandevu = {
   starts_at: string;
   ends_at: string;
   status: "confirmed" | "cancelled" | "completed" | "no_show";
-  source: "online" | "phone";
+  source: "online" | "phone" | "walk_in";
   price: number | null;
   customer_name: string | null;
   customer_phone: string | null;

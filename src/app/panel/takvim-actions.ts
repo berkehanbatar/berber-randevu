@@ -33,6 +33,18 @@ export async function randevuEkle(_o: Durum, fd: FormData): Promise<Durum> {
   return takvimTamam(metin.panel.takvim.eklendi);
 }
 
+// "Kapıdan geldi" (D17): randevusuz müşteri, şimdiki dakikadan "geldi" olarak. Ad/telefon alınmaz.
+export async function kapidanGeldi(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db } = await panelSalonu();
+  const hizmetler = [...new Set(fd.getAll("hizmet").map(String))];
+  const berber = kimlik(fd, "berber");
+  if (!hizmetler.length) return hata("SERVICE_REQUIRED");
+  if (hizmetler.length > EN_COK_HIZMET || !hizmetler.every((x) => UUID.test(x)) || !berber) return hata("INVALID_INPUT");
+  const { error } = await db.rpc("panel_walk_in", { p_service_ids: hizmetler, p_barber_id: berber });
+  if (error) return dbHatasi(error);
+  return takvimTamam(metin.panel.takvim.kapidanEklendi);
+}
+
 export async function randevuIptal(_o: Durum, fd: FormData): Promise<Durum> {
   const { db } = await panelSalonu();
   const id = kimlik(fd, "id");

@@ -33,7 +33,7 @@ import {
 } from "@/lib/zaman";
 import { gunHucreleri, takvimAdresi } from "@/lib/takvim";
 import { cn } from "@/lib/utils";
-import { gelmeIsaretle, randevuDegistir, randevuEkle, randevuIptal } from "../takvim-actions";
+import { gelmeIsaretle, kapidanGeldi, randevuDegistir, randevuEkle, randevuIptal } from "../takvim-actions";
 import { GonderDugmesi, PanelForm } from "../panel-form";
 import { OnayPenceresi } from "../onay-penceresi";
 import { girdiSinifi } from "@/lib/stiller";
@@ -298,6 +298,33 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
         />
       </details>
 
+      {aktifBerberler.length > 0 && hizmetler.some((h) => h.active) && (
+        <details className="group rounded-xl border bg-card p-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="transition-transform group-open:rotate-90">▸</span>
+            {m.kapidanBaslik}
+          </summary>
+          <PanelForm action={kapidanGeldi} sifirla className="mt-3 flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">{m.kapidanAciklama}</p>
+            <fieldset className="flex flex-col gap-1 text-sm">
+              <legend className="mb-1">{metin.akis.hizmet}</legend>
+              <HizmetSecimi hizmetler={hizmetler.filter((h) => h.active)} cakismalar={cakismalar} />
+            </fieldset>
+            <label className="flex flex-col gap-1 text-sm sm:max-w-xs">
+              {metin.akis.berber}
+              <select name="berber" required defaultValue={b ?? undefined} className={girdiSinifi}>
+                {aktifBerberler.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <GonderDugmesi className="self-start">{m.kapidanDugme}</GonderDugmesi>
+          </PanelForm>
+        </details>
+      )}
+
       <h2>{m.randevular}</h2>
       {gunler.map((gun) => {
         const liste = randevular.filter((r) => gunAnahtari(new Date(r.starts_at), tz) === gun);
@@ -319,9 +346,10 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
                     degistirilebilir={r.status === "confirmed" && Date.parse(r.starts_at) > simdi}
                     isaretlenebilir={
                       r.status !== "cancelled" &&
-                      Date.parse(r.ends_at) <= simdi &&
+                      Date.parse(r.starts_at) <= simdi &&
                       Date.parse(r.ends_at) > simdi - 7 * 86_400_000
                     }
+                    bitti={Date.parse(r.ends_at) <= simdi}
                   />
                 ))}
               </ul>
@@ -339,12 +367,14 @@ function RandevuSatiri({
   berberler,
   degistirilebilir,
   isaretlenebilir,
+  bitti,
 }: {
   r: PanelRandevu;
   tz: string;
   berberler: PanelBerber[];
   degistirilebilir: boolean;
   isaretlenebilir: boolean;
+  bitti: boolean; // "geldi" yalnız bitişten sonra; "gelmedi" başlayınca (DB'de de aynı kural)
 }) {
   const m = metin.panel.takvim;
   const iptal = r.status === "cancelled";
@@ -354,7 +384,7 @@ function RandevuSatiri({
         <span className={cn("font-medium tabular-nums", iptal && "line-through")}>
           {saatEtiketi(r.starts_at, tz)}–{saatEtiketi(r.ends_at, tz)}
         </span>
-        <span>{r.customer_name ?? "—"}</span>
+        <span>{r.customer_name ?? (r.source === "walk_in" ? m.kapidanAd : "—")}</span>
         {r.customer_phone && (
           <a href={`tel:${r.customer_phone}`} className="text-sm tabular-nums hover:underline">
             {telefonGoster(r.customer_phone)}
@@ -366,7 +396,7 @@ function RandevuSatiri({
         </span>
         <span className="ml-auto flex gap-1 text-xs">
           <span className="rounded border px-1.5 py-0.5">
-            {r.source === "phone" ? m.kaynakTelefon : m.kaynakOnline}
+            {r.source === "phone" ? m.kaynakTelefon : r.source === "walk_in" ? m.kaynakKapidan : m.kaynakOnline}
           </span>
           {r.status === "completed" || r.status === "no_show" ? (
             <span className="rounded border px-1.5 py-0.5 font-medium">
@@ -381,7 +411,7 @@ function RandevuSatiri({
       </div>
       {isaretlenebilir && (
         <div className="flex flex-wrap gap-2">
-          {r.status !== "completed" && (
+          {r.status !== "completed" && bitti && (
             <PanelForm action={gelmeIsaretle} mesajGizle>
               <input type="hidden" name="id" value={r.id} />
               <input type="hidden" name="sonuc" value="geldi" />
