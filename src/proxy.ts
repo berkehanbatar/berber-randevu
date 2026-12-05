@@ -1,10 +1,22 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { SITE_ADRESI } from "@/lib/site";
 import { KISA_OTURUM_CEREZI, oturumCerezSecenegi } from "@/lib/supabase/oturum-suresi";
 
-// Yalnız /panel: Supabase oturum çerezini yeniler, girişsiz isteği giriş sayfasına yollar.
+// Eski workers.dev adresine gelen her istek kalıcı alan adına 301 ile gider (yol + sorgu korunur).
+// Sürüm önizleme adresleri (<sürüm>-berber-randevu...) farklı host olduğu için etkilenmez.
+const ESKI_HOST = "berber-randevu.berberrandevu.workers.dev";
+
+// /panel: Supabase oturum çerezini yeniler, girişsiz isteği giriş sayfasına yollar.
 // Bu iyimser bir kontrol; asıl yetki her sorguda RLS ve panel DAL'ında (lib/panel.ts) yapılır.
 export async function proxy(request: NextRequest) {
+  if (request.headers.get("host") === ESKI_HOST) {
+    const hedef = new URL(request.nextUrl.pathname + request.nextUrl.search, SITE_ADRESI);
+    if (hedef.host !== ESKI_HOST) return NextResponse.redirect(hedef, 301);
+  }
+  const yol = request.nextUrl.pathname;
+  if (yol !== "/panel" && !yol.startsWith("/panel/")) return NextResponse.next();
+
   let yanit = NextResponse.next({ request });
   const kisa = request.cookies.get(KISA_OTURUM_CEREZI)?.value === "1";
   const supabase = createServerClient(
@@ -46,5 +58,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/panel", "/panel/:path*"],
+  // Tüm yollar: eski adres yönlendirmesi için. Statik dosyalar (/_next/static) worker'a hiç gelmez.
+  matcher: ["/", "/:path*"],
 };
