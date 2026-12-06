@@ -3,9 +3,10 @@
 // Ortak kural actions.ts başındaki gibi: her action oturumu ve sahipliği kendisi doğrular, yetkiyi
 // RLS ve panel_* RPC'leri uygular; buradaki kontroller girdi temizliği içindir.
 
-import { panelSalonu } from "@/lib/panel";
+import { panelSalonu, randevuAra } from "@/lib/panel";
+import { takvimAdresi } from "@/lib/takvim";
 import { metin, AYDINLATMA_SURUMU, SOZLU_ONAY_SURUMU } from "@/lib/metinler";
-import { gecerliGun } from "@/lib/zaman";
+import { gecerliGun, gunAnahtari, gunBaslangici, gunEtiketi, saatEtiketi, simdiMs, telefonGoster } from "@/lib/zaman";
 import { EN_COK_HIZMET } from "@/lib/fiyat";
 import { type Durum, SAAT, UUID, dbHatasi, hata, kimlik, takvimTamam, yazi } from "./eylem-ortak";
 // ------------------------------------------------------------------ randevular
@@ -80,4 +81,32 @@ export async function randevuDegistir(_o: Durum, fd: FormData): Promise<Durum> {
   });
   if (error) return dbHatasi(error);
   return takvimTamam(metin.panel.takvim.degisti);
+}
+
+// ------------------------------------------------------------------ arama
+// Arama form gönderimiyle (POST) yapılır: ad ya da telefon parçası adres çubuğuna, tarayıcı
+// geçmişine ve sunucu/CDN erişim kayıtlarına düşmez (KVKK denetimi, 2026-12-06).
+export type AramaSatiri = { id: string; adres: string; zaman: string; ad: string; tel: string | null; berber: string | null };
+export type AramaDurumu = { sonuc: AramaSatiri[] | null } | null;
+export async function randevuAraEylem(_o: AramaDurumu, fd: FormData): Promise<AramaDurumu> {
+  const { salon, berberId } = await panelSalonu();
+  const tz = salon.timezone;
+  const sorgu = String(fd.get("ara") ?? "").trim().slice(0, 50);
+  const bugun = gunAnahtari(new Date(simdiMs()), tz);
+  const satirlar = await randevuAra(sorgu, gunBaslangici(bugun, tz), berberId);
+  if (!satirlar) return { sonuc: null };
+  return {
+    sonuc: satirlar.map((r) => {
+      const gun = gunAnahtari(new Date(r.starts_at), tz);
+      const e = gunEtiketi(gun);
+      return {
+        id: r.id,
+        adres: `${takvimAdresi({ g: gun, v: "gun", b: berberId ?? r.barber_id })}#r-${r.id}`,
+        zaman: `${e.gun} ${e.tarih} ${saatEtiketi(r.starts_at, tz)}`,
+        ad: r.customer_name ?? "",
+        tel: r.customer_phone ? telefonGoster(r.customer_phone) : null,
+        berber: berberId ? null : r.berber,
+      };
+    }),
+  };
 }

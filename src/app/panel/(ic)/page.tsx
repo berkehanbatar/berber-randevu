@@ -12,7 +12,6 @@ import {
   randevulariGetir,
   saatleriGetir,
   ekSaatleriGetir,
-  randevuAra,
   type PanelBerber,
   type PanelHizmet,
   type PanelRandevu,
@@ -41,9 +40,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { SaatIzgarasi, type Sutun } from "./saat-izgarasi";
 import { TakvimSecici } from "./takvim-secici";
 import { HizmetSecimi } from "./hizmet-secimi";
+import { RandevuArama } from "./arama";
 import type { Cakisma } from "@/lib/cakisma";
 
-type Arama = { g?: string; v?: string; b?: string; yb?: string; yg?: string; ys?: string; ara?: string };
+type Arama = { g?: string; v?: string; b?: string; yb?: string; yg?: string; ys?: string };
 
 async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
   await connection(); // "bugün" ve "şimdi" istek anına göre hesaplanır
@@ -72,8 +72,7 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
   // Tüm berberlerin haftası ızgaraya sığmaz; o zaman yalnız liste gösterilir.
   const izgaraBerberleri = b ? berberler.filter((x) => x.id === b) : v === "gun" ? aktifBerberler : [];
   // Birbirinden bağımsız dört sorgu aynı anda (sırayla beklemek sayfayı her sorgu kadar uzatıyordu).
-  const araSorgu = typeof sp.ara === "string" ? sp.ara.trim().slice(0, 50) : "";
-  const [randevular, isaretsiz, tumKesimler, { saatler, izinler }, ekSaatler, aramaSonucu] = await Promise.all([
+  const [randevular, isaretsiz, tumKesimler, { saatler, izinler }, ekSaatler] = await Promise.all([
     randevulariGetir(gunBaslangici(bas, tz), gunBaslangici(gunEkle(bas, gunSayisi), tz), b),
     isaretsizRandevular(berberId),
     kesimSayaci(
@@ -88,7 +87,6 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
     ),
     saatleriGetir(izgaraBerberleri.map((x) => x.id)),
     ekSaatleriGetir(izgaraBerberleri.map((x) => x.id), bas, gunEkle(bas, gunSayisi - 1)),
-    araSorgu ? randevuAra(araSorgu, gunBaslangici(bugun, tz), berberId) : Promise.resolve(null),
   ]);
   const kesimler = tumKesimler.filter((k) => {
     const x = berberler.find((b) => b.id === k.berberId);
@@ -179,66 +177,7 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
           </Link>
         </div>
       )}
-      <section aria-label={m.ara} className="flex flex-col gap-2">
-        <form action="/panel" className="flex items-end gap-2" role="search">
-          <input type="hidden" name="g" value={g} />
-          <input type="hidden" name="v" value={v} />
-          {b && <input type="hidden" name="b" value={b} />}
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-            <span className="sr-only">{m.ara}</span>
-            <input
-              type="search"
-              name="ara"
-              defaultValue={araSorgu}
-              maxLength={50}
-              autoComplete="off"
-              placeholder={m.araIpucu}
-              className={girdiSinifi}
-            />
-          </label>
-          <button type="submit" className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>
-            {m.araDugme}
-          </button>
-        </form>
-        {araSorgu && (
-          <div role="status" className="flex flex-col gap-2 rounded-xl border bg-card p-3 text-sm">
-            {aramaSonucu === null ? (
-              <p className="text-muted-foreground">{m.araKisa}</p>
-            ) : aramaSonucu.length === 0 ? (
-              <p className="text-muted-foreground">{m.araYok}</p>
-            ) : (
-              <>
-                <p className="text-xs text-muted-foreground">{m.araSonuc(aramaSonucu.length)}</p>
-                <ul className="divide-y">
-                  {aramaSonucu.map((r) => {
-                    const gun = gunAnahtari(new Date(r.starts_at), tz);
-                    return (
-                      <li key={r.id}>
-                        <Link
-                          href={`${takvimAdresi({ g: gun, v: "gun", b: berberId ? b : r.barber_id })}#r-${r.id}`}
-                          className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-0.5 py-1.5 hover:underline"
-                        >
-                          <span className="tabular-nums">
-                            {etiket(gun)} {saatEtiketi(r.starts_at, tz)}
-                          </span>
-                          <span className="font-medium">{r.customer_name}</span>
-                          {r.customer_phone && (
-                            <span className="tabular-nums text-muted-foreground">{telefonGoster(r.customer_phone)}</span>
-                          )}
-                          {!berberId && <span className="text-muted-foreground">· {r.berber}</span>}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
-            <Link href={takvimAdresi({ g, v, b })} className="self-start text-xs underline">
-              {m.araTemizle}
-            </Link>
-          </div>
-        )}
-      </section>
+      <RandevuArama />
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={takvimAdresi({ g: gunEkle(bas, -gunSayisi), v, b })}
