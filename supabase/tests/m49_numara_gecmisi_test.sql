@@ -35,6 +35,21 @@ begin
   select * into r from public.admin_phone_history('05990004999') limit 1;
   if r.source <> 'online' or r.salon <> 'M49 Salon' then raise exception '2b: sıra/alan yanlış: %', r; end if;
 
+  -- 2c) her sorgu kayda geçer (m51): 2 sorgu, numara değil özet
+  reset role;
+  select count(*) into n from public.admin_lookup_log where admin_id = yonetici;
+  if n <> 2 then raise exception '2c: % kayıt (beklenen 2)', n; end if;
+  if exists (select 1 from public.admin_lookup_log l where l.admin_id = yonetici
+             and (l.phone_hash <> public._phone_hash('+905990004999') or l.found not in (1, 2))) then
+    raise exception '2d: kayıt içeriği yanlış';
+  end if;
+  set local role authenticated;
+  begin
+    perform 1 from public.admin_lookup_log limit 1;
+    raise exception '2e: kayıt tablosu okunabiliyor';
+  exception when insufficient_privilege then null;
+  end;
+
   -- 3) geçersiz numara
   begin
     perform public.admin_phone_history('12');
