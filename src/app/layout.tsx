@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   description: metin.site.aciklama,
   applicationName: metin.site.ad,
   openGraph: OG_TEMEL,
-  twitter: { card: "summary" },
+  twitter: { card: "summary_large_image" },
   formatDetection: { telephone: false, email: false, address: false },
 };
 

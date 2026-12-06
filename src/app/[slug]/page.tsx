@@ -30,9 +30,8 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
       title: baslik,
       description: aciklama,
       url: yol,
-      images: kapak ? [{ url: salonFotoAdresi(kapak), alt: metin.seo.kapakAlt(salon.name) }] : undefined,
+      ...(kapak ? { images: [{ url: salonFotoAdresi(kapak), alt: metin.seo.kapakAlt(salon.name) }] } : {}),
     },
-    twitter: kapak ? { card: "summary_large_image" } : undefined,
     robots: { noimageindex: true },
   };
 }

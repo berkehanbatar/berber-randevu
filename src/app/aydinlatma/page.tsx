@@ -1,10 +1,22 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { OG_TEMEL } from "@/lib/site";
 import { metin, AYDINLATMA_SURUMU } from "@/lib/metinler";
 import { MarkaKok } from "@/components/marka/marka-kok";
 import { BerberDiregi } from "@/components/marka/berber-diregi";
 import "@/components/marka/aydinlatma.css";
 
-export const metadata = { title: metin.aydinlatma.baslik, alternates: { canonical: "/aydinlatma" } };
+export const metadata: Metadata = {
+  title: metin.aydinlatma.baslik,
+  description: metin.seo.aydinlatmaAciklama,
+  alternates: { canonical: "/aydinlatma" },
+  openGraph: {
+    ...OG_TEMEL,
+    title: `${metin.aydinlatma.baslik} – ${metin.site.ad}`,
+    description: metin.seo.aydinlatmaAciklama,
+    url: "/aydinlatma",
+  },
+};
 
 export default function Aydinlatma() {
   return (

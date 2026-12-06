@@ -91,6 +91,9 @@ export const metin = {
     randevuBaslik: (ad: string) => `Randevu al – ${ad}`,
     kapakAlt: (ad: string) => `${ad} salonundan bir kare`,
     hizmetKatalogu: "Hizmetler ve başlangıç fiyatları",
+    ogAlt: "Kuaför Randevun: kuaförünü seç, saatini al",
+    aydinlatmaAciklama:
+      "Kuaför Randevun'da randevu alırken hangi kişisel verilerin işlendiği, ne kadar saklandığı ve KVKK kapsamındaki hakların.",
   },
   // /llms.txt (yapay zekâ asistanları için site özeti, Markdown)
   // Sık sorulan sorular (/sss): görünür metin + FAQPage yapısal verisi aynı kaynaktan.
