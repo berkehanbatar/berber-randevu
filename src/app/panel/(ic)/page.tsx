@@ -39,6 +39,7 @@ import { girdiSinifi } from "@/lib/stiller";
 import { buttonVariants } from "@/components/ui/button";
 import { SaatIzgarasi, type Sutun } from "./saat-izgarasi";
 import { TakvimSecici } from "./takvim-secici";
+import { GunSeridi } from "./gun-seridi";
 import { HizmetSecimi } from "./hizmet-secimi";
 import { RandevuArama } from "./arama";
 import type { Cakisma } from "@/lib/cakisma";
@@ -208,6 +209,8 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
           </Link>
         </div>
       </div>
+
+      <GunSeridi g={g} v={v} b={b} bugun={bugun} />
 
       <TakvimSecici g={g} v={v} b={b} berberler={berberler} berberSecimi={rol === "sahip"} />
 
