@@ -3,6 +3,7 @@ import { metin } from "@/lib/metinler";
 import { saatMetni } from "@/lib/saatler";
 import type { Hucre } from "@/lib/takvim";
 import { cn } from "@/lib/utils";
+import { RandevuBalonu, type RandevuOzeti } from "./randevu-balonu";
 
 export type Sutun = {
   anahtar: string;
@@ -14,8 +15,9 @@ export type Sutun = {
 
 // Takvim saatleri: randevu ekranındaki gibi yuvarlak saat baloncukları. Gün görünümünde her berber,
 // tek berberin haftasında her gün bir grup. Açık yeşil boş (dokununca yeni randevu formu dolu gelir),
-// dolu kırmızı (● işaretli) (dokununca randevu kartına iner). Geçmiş saatler soluk ve tıklanmaz.
-export function SaatIzgarasi({ sutunlar }: { sutunlar: Sutun[] }) {
+// dolu kırmızı (● işaretli) (dokununca randevu sahibinin bilgisi ve iptal penceresi açılır). Geçmiş boş
+// saatler soluk ve tıklanmaz.
+export function SaatIzgarasi({ sutunlar, ozetler }: { sutunlar: Sutun[]; ozetler: Record<string, RandevuOzeti> }) {
   const m = metin.panel.takvim;
   const gruplar = sutunlar.filter((s) => s.hucreler.length > 0);
   if (gruplar.length === 0) return <p className="text-sm text-muted-foreground">{m.calisanYok}</p>;
@@ -41,17 +43,22 @@ export function SaatIzgarasi({ sutunlar }: { sutunlar: Sutun[] }) {
               const saat = saatMetni(h.dk);
               if (h.durum === "dolu") {
                 const ad = h.ad ?? m.doluHucre;
+                const sinif = cn(
+                  baloncuk,
+                  "gap-1.5 font-medium",
+                  h.gecmis ? "bg-muted text-muted-foreground" : "bg-destructive text-destructive-foreground hover:bg-destructive/88",
+                );
+                const ozet = h.randevuId ? ozetler[h.randevuId] : undefined;
+                if (ozet) {
+                  return <RandevuBalonu key={h.dk} ozet={ozet} saat={saat} etiket={`${s.baslik} ${saat}: ${ad}`} className={sinif} />;
+                }
                 return (
                   <a
                     key={h.dk}
                     href={`#r-${h.randevuId}`}
                     title={ad}
                     aria-label={`${s.baslik} ${saat}: ${ad}`}
-                    className={cn(
-                      baloncuk,
-                      "gap-1.5 font-medium",
-                      h.gecmis ? "bg-muted text-muted-foreground" : "bg-destructive text-destructive-foreground hover:bg-destructive/88",
-                    )}
+                    className={sinif}
                   >
                     <span aria-hidden>●</span>
                     {saat}

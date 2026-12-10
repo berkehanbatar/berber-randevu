@@ -38,6 +38,7 @@ import { OnayPenceresi } from "../onay-penceresi";
 import { girdiSinifi } from "@/lib/stiller";
 import { buttonVariants } from "@/components/ui/button";
 import { SaatIzgarasi, type Sutun } from "./saat-izgarasi";
+import type { RandevuOzeti } from "./randevu-balonu";
 import { TakvimSecici } from "./takvim-secici";
 import { GunSeridi } from "./gun-seridi";
 import { HizmetSecimi } from "./hizmet-secimi";
@@ -127,6 +128,26 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
           })),
         );
 
+  // Dolu saate dokununca açılan pencerenin bilgileri (randevu kartındakiyle aynı alanlar).
+  const ozetler: Record<string, RandevuOzeti> = Object.fromEntries(
+    randevular.map((r) => {
+      const e = gunEtiketi(gunAnahtari(new Date(r.starts_at), tz));
+      return [
+        r.id,
+        {
+          id: r.id,
+          aralik: `${saatEtiketi(r.starts_at, tz)}–${saatEtiketi(r.ends_at, tz)}`,
+          gun: `${e.gun} ${e.tarih}`,
+          ad: r.customer_name ?? (r.source === "walk_in" ? m.kapidanAd : "—"),
+          telefon: r.customer_phone,
+          telefonGoster: r.customer_phone ? telefonGoster(r.customer_phone) : null,
+          ayrinti: [r.hizmet, r.berber].filter(Boolean).join(" · "),
+          iptalEdilebilir: r.status === "confirmed" && Date.parse(r.starts_at) > simdi,
+        },
+      ];
+    }),
+  );
+
   // Boş hücreden gelindiyse yeni randevu formu açık ve dolu gelir.
   const yeni =
     aktifBerberler.some((x) => x.id === sp.yb) && gecerliGun(sp.yg) && /^\d{2}:\d{2}$/.test(sp.ys ?? "")
@@ -215,7 +236,7 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
       <TakvimSecici g={g} v={v} b={b} berberler={berberler} berberSecimi={rol === "sahip"} />
 
       {izgaraBerberleri.length > 0 ? (
-        <SaatIzgarasi sutunlar={sutunlar} />
+        <SaatIzgarasi sutunlar={sutunlar} ozetler={ozetler} />
       ) : (
         <p className="text-sm text-muted-foreground">{m.haftaBerberSec}</p>
       )}

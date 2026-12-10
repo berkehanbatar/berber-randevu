@@ -637,6 +637,11 @@ Kuaför: ${berber}`,
       kaynakOnline: "Online",
       kaynakKapidan: "Kapıdan",
       kapidanAd: "Kapıdan gelen",
+      // Dolu saate dokununca açılan pencere (randevu-balonu.tsx)
+      pencereTelefon: "Telefon",
+      pencereHizmet: "Hizmet ve kuaför",
+      kartaGit: "Karta git",
+      kapat: "Kapat",
       kapidanBaslik: "Kapıdan gelen müşteriyi kaydet",
       kapidanAciklama:
         "Randevusuz gelen müşteri şimdiki saatten başlayarak \"geldi\" olarak yazılır ve kesim sayacına girer. Ad ve telefon alınmaz. Gelmeyen bir müşterinin yerine geldiyse önce o randevuyu \"Gelmedi\" işaretle.",
