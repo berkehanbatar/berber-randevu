@@ -33,7 +33,7 @@ export function kisaTarih(iso: string, tz: string): string {
   return `${al("weekday")} ${al("day")} ${al("month")} ${al("hour")}:${al("minute")}`;
 }
 
-export function bildirimIcerigi(tur: BildirimTuru, a: BildirimAlici) {
+export function bildirimIcerigi(tur: BildirimTuru, a: BildirimAlici, randevuId: string) {
   const b = metin.panel.bildirim;
   return {
     title: b[tur],
@@ -46,6 +46,7 @@ export function bildirimIcerigi(tur: BildirimTuru, a: BildirimAlici) {
     // Dokununca panel randevunun gününü açar.
     url: `/panel?g=${gunAnahtari(new Date(a.starts_at), a.timezone)}`,
     // Aynı randevunun ardışık bildirimleri (ör. önce yeni, sonra iptal) tek satırda güncellenir.
-    tag: `randevu-${a.starts_at}`,
+    // Etiket randevu kimliğidir: aynı saatteki iki ayrı randevu birbirinin yerine geçmez.
+    tag: `randevu-${randevuId}`,
   };
 }

@@ -19,22 +19,26 @@ describe("bildirim içeriği", () => {
     expect(kisaTarih(a.starts_at, a.timezone)).toBe("Cmt 5 Ara 14:30");
   });
   it("yeni randevu: başlık ve gövdede müşteri adı soyadı", () => {
-    const b = bildirimIcerigi("yeni", a);
+    const b = bildirimIcerigi("yeni", a, "r1");
     expect(b.title).toBe("Yeni randevu");
     expect(b.body).toBe("Ayşe Yılmaz · Cmt 5 Ara 14:30 · Saç kesimi · Ali");
     expect(b.url).toBe("/panel?g=2026-12-05");
   });
+  it("etiket randevuya özgü: aynı saatteki iki randevu ayrı, aynı randevunun iptali aynı", () => {
+    expect(bildirimIcerigi("yeni", a, "r1").tag).not.toBe(bildirimIcerigi("yeni", a, "r2").tag);
+    expect(bildirimIcerigi("iptal", a, "r1").tag).toBe(bildirimIcerigi("yeni", a, "r1").tag);
+  });
   it("hizmet adı yoksa atlanır", () => {
-    expect(bildirimIcerigi("iptal", { ...a, service_name: null }).body).toBe("Ayşe Yılmaz · Cmt 5 Ara 14:30 · Ali");
+    expect(bildirimIcerigi("iptal", { ...a, service_name: null }, "r1").body).toBe("Ayşe Yılmaz · Cmt 5 Ara 14:30 · Ali");
   });
   it("eski rıza sürümüne ad gitmez", () => {
-    expect(bildirimIcerigi("yeni", { ...a, consent_version: "panel-bildirim-2026-12-04b" }).body).toBe(
+    expect(bildirimIcerigi("yeni", { ...a, consent_version: "panel-bildirim-2026-12-04b" }, "r1").body).toBe(
       "Cmt 5 Ara 14:30 · Saç kesimi · Ali",
     );
-    expect(bildirimIcerigi("yeni", { ...a, consent_version: undefined }).body).not.toContain("Ayşe");
+    expect(bildirimIcerigi("yeni", { ...a, consent_version: undefined }, "r1").body).not.toContain("Ayşe");
   });
   it("anonimleştirilmiş/boş ad atlanır", () => {
-    expect(bildirimIcerigi("yeni", { ...a, customer_name: null }).body).toBe("Cmt 5 Ara 14:30 · Saç kesimi · Ali");
-    expect(bildirimIcerigi("yeni", { ...a, customer_name: "  " }).body).toBe("Cmt 5 Ara 14:30 · Saç kesimi · Ali");
+    expect(bildirimIcerigi("yeni", { ...a, customer_name: null }, "r1").body).toBe("Cmt 5 Ara 14:30 · Saç kesimi · Ali");
+    expect(bildirimIcerigi("yeni", { ...a, customer_name: "  " }, "r1").body).toBe("Cmt 5 Ara 14:30 · Saç kesimi · Ali");
   });
 });
