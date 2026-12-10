@@ -40,7 +40,8 @@ export function BildirimSorusu() {
   const baslikId = useId();
   const yol = usePathname();
   // Hesabım'da aynı ayar zaten sayfada
-  const sor = (hal === "kapali" || hal === "iphone") && yol !== "/panel/hesap";
+  // "eski": önceki rıza metnine onaylı cihaz (müşteri adı eklendi), yeniden onay istenir
+  const sor = (hal === "kapali" || hal === "eski" || hal === "iphone") && yol !== "/panel/hesap";
 
   useEffect(() => {
     if (sor && !ertelendi() && !pencere.current?.open) pencere.current?.showModal();
@@ -92,7 +93,7 @@ export function BildirimSorusu() {
         </>
       ) : (
         <>
-          <p className="mt-2 text-sm text-muted-foreground">{s.aciklama}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{hal === "eski" ? m.eskiRiza : s.aciklama}</p>
           <Link href="/panel/hesap" className="mt-3 inline-block self-start text-xs underline underline-offset-4" onClick={() => pencere.current?.close()}>
             {s.aydinlatma}
           </Link>
@@ -110,7 +111,7 @@ export function BildirimSorusu() {
               {s.sonra}
             </Button>
             <Button type="button" onClick={onayla} disabled={!riza} bekliyor={bekliyor}>
-              {m.ac}
+              {hal === "eski" ? m.yenidenOnayla : m.ac}
             </Button>
           </div>
         </>

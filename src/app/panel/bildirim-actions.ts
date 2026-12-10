@@ -50,11 +50,17 @@ export async function bildirimBirak(endpoint: string): Promise<void> {
   await db.rpc("push_unsubscribe", { p_endpoint: endpoint });
 }
 
-export async function bildirimDurumu(endpoint: string): Promise<boolean> {
-  if (typeof endpoint !== "string" || endpoint.length > 1000) return false;
+// "eski": bu cihaz önceki rıza metnine onay vermiş (m55: müşteri adı yoktu). Panel yeniden onay ister;
+// kayıt durduğu için "Bu cihazda kapat" da gösterilir (rızayı geri alma yolu kapanmasın).
+export async function bildirimDurumu(endpoint: string): Promise<"guncel" | "eski" | "yok"> {
+  if (typeof endpoint !== "string" || endpoint.length > 1000) return "yok";
   const { db } = await panelOturumu();
-  const { data } = await db.rpc("push_is_subscribed", { p_endpoint: endpoint });
-  return data === true;
+  const [guncel, herhangi] = await Promise.all([
+    db.rpc("push_is_subscribed", { p_endpoint: endpoint, p_consent_version: BILDIRIM_ONAY_SURUMU }),
+    db.rpc("push_is_subscribed", { p_endpoint: endpoint }),
+  ]);
+  if (guncel.data === true) return "guncel";
+  return herhangi.data === true ? "eski" : "yok";
 }
 
 // Yalnız kendi kayıtlı aboneliğine (sunucu keyfi adrese bildirim yollamaz).

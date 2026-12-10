@@ -17,7 +17,7 @@ import { useYukleme } from "./yukleme";
 // yalnız adresi ve şifreleme anahtarları tutulur (açık rızayla).
 const ACIK_ANAHTAR = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
-type Hal = "yukleniyor" | "desteklenmiyor" | "iphone" | "iosEski" | "engelli" | "kapali" | "acik";
+type Hal = "yukleniyor" | "desteklenmiyor" | "iphone" | "iosEski" | "engelli" | "kapali" | "eski" | "acik";
 
 function anahtarBaytlari(b64: string): Uint8Array<ArrayBuffer> {
   const s = atob((b64 + "=".repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
@@ -57,7 +57,8 @@ export function useBildirim() {
       if (Notification.permission === "denied") return setHal("engelli");
       const r = await navigator.serviceWorker.getRegistration("/");
       const s = await r?.pushManager.getSubscription();
-      setHal(s && (await bildirimDurumu(s.endpoint)) ? "acik" : "kapali");
+      const durum = s ? await bildirimDurumu(s.endpoint) : "yok";
+      setHal(durum === "guncel" ? "acik" : durum === "eski" ? "eski" : "kapali");
     })().catch(() => setHal("kapali"));
   }, []);
 
@@ -138,15 +139,23 @@ export function BildirimAyari() {
       {hal === "iphone" && <AnaEkranAdimlari />}
       {hal === "iosEski" && <p>{m.iosEski}</p>}
       {hal === "engelli" && <p>{m.engelli}</p>}
-      {hal === "kapali" && (
+      {(hal === "kapali" || hal === "eski") && (
         <>
+          {hal === "eski" && <p role="status">{m.eskiRiza}</p>}
           <label className="flex min-h-11 items-start gap-2">
             <input type="checkbox" className="mt-1 size-4" checked={riza} onChange={(e) => setRiza(e.target.checked)} />
             <span>{m.riza}</span>
           </label>
-          <Button className="self-start" onClick={() => ac(riza)} disabled={!riza} bekliyor={bekliyor}>
-            {m.ac}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => ac(riza)} disabled={!riza} bekliyor={bekliyor}>
+              {hal === "eski" ? m.yenidenOnayla : m.ac}
+            </Button>
+            {hal === "eski" && (
+              <Button variant="outline" onClick={kapat} bekliyor={bekliyor}>
+                {m.kapat}
+              </Button>
+            )}
+          </div>
         </>
       )}
       {hal === "acik" && (
