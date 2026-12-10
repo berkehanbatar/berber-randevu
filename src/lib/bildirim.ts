@@ -8,6 +8,11 @@ import { bildirimIcerigi, type BildirimAlici, type BildirimTuru } from "@/lib/bi
 // işlemi başarılıdır. Süresi dolmuş abonelikler (404/410) silinir.
 const KONTAK = `mailto:${ILETISIM_EPOSTA}`;
 
+// Kayda yalnız hata türü yazılır: hata metni abonelik adresini (cihaza özgü kimlik) içerebilir.
+function hataTuru(e: unknown): string {
+  return e instanceof Error ? e.name : typeof e;
+}
+
 function ozelAnahtar(): string | null {
   return process.env.VAPID_PRIVATE_JWK || null;
 }
@@ -26,7 +31,7 @@ async function gonder(alici: Pick<BildirimAlici, "endpoint" | "p256dh" | "auth">
       await yetkiliIstemci().from("push_subscriptions").delete().eq("endpoint", alici.endpoint);
     }
   } catch (e) {
-    console.error("[bildirim] gönderilemedi", e instanceof Error ? e.message : e);
+    console.error("[bildirim] gönderilemedi", hataTuru(e));
   }
 }
 
@@ -35,9 +40,9 @@ export async function randevuBildir(randevuId: string, tur: BildirimTuru): Promi
   try {
     const { data, error } = await yetkiliIstemci().rpc("push_recipients", { p_appointment_id: randevuId });
     if (error || !data) return;
-    await Promise.all((data as BildirimAlici[]).map((a) => gonder(a, bildirimIcerigi(tur, a))));
+    await Promise.all((data as BildirimAlici[]).map((a) => gonder(a, bildirimIcerigi(tur, a, randevuId))));
   } catch (e) {
-    console.error("[bildirim] alıcılar okunamadı", e instanceof Error ? e.message : e);
+    console.error("[bildirim] alıcılar okunamadı", hataTuru(e));
   }
 }
 
