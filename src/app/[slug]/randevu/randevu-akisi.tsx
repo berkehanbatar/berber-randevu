@@ -166,6 +166,8 @@ export function RandevuAkisi({
   // Telefonun geri tuşu akıştan çıkarmasın: her ileri adım aynı adrese bir geçmiş kaydı ekler
   // (history.state.akisAdim); geri tuşu bir önceki adımı açar. gecmis = bu akışın eklediği kayıt.
   const gecmis = useRef(0);
+  // Kodun kendi history.back() çağrısı (SLOT_TAKEN) hatayı silmesin; yalnız kullanıcının geri tuşu siler.
+  const hataKoru = useRef(false);
   const adimaGit = (yeni: Adim, yon: Yon, once?: () => void) => {
     adimDegis(yeni, yon, once);
     if (yon === "adim-ileri") {
@@ -183,11 +185,14 @@ export function RandevuAkisi({
   useEffect(() => {
     const dondu = (e: PopStateEvent) => {
       gecmis.current = Number(e.state?.akisDerinlik) || 0;
+      const koru = hataKoru.current;
+      hataKoru.current = false;
       // İleri tuşunda seçimi eksik bir adıma atlanmaz
       const enCok: Adim = !berberSecim ? 1 : !secilen.length ? 2 : !an ? 3 : 4;
       const hedef = Math.min(Number(e.state?.akisAdim) || ilkAdim, enCok) as Adim;
       if (hedef === adim) return;
       adimDegis(hedef, hedef < adim ? "adim-geri" : "adim-ileri", () => {
+        if (koru) return;
         setHata(null);
         setBilgi(null);
       });
@@ -285,7 +290,10 @@ export function RandevuAkisi({
           setSaatYenile((k) => k + 1);
           setAdim(3);
         });
-        if (gecmis.current > 0) window.history.back(); // geçmiş de saat adımına döner
+        if (gecmis.current > 0) {
+          hataKoru.current = true;
+          window.history.back(); // geçmiş de saat adımına döner
+        }
       }
     });
   }
