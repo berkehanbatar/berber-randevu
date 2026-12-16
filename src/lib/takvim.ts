@@ -48,7 +48,8 @@ export function gunHucreleri(p: {
   const hafta = isoGun(p.gun);
   const izinler = p.izinler.map((i) => araligiCoz(i.period)).filter((x) => x !== null);
   const aktif = p.randevular
-    .filter((r) => r.status !== "cancelled")
+    // DB çakışma kısıtıyla aynı: iptal ve "gelmedi" saati boşaltır (yerine kapıdan gelen yazılabilir).
+    .filter((r) => r.status !== "cancelled" && r.status !== "no_show")
     .map((r) => ({ ...r, a: Date.parse(r.starts_at), b: Date.parse(r.ends_at) }));
   const dakikalar = new Set<number>();
   const araliklar = [...p.saatler.filter((s) => s.weekday === hafta), ...(p.ekSaatler ?? []).filter((e) => e.day === p.gun)];
