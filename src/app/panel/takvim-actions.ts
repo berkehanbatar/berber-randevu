@@ -47,6 +47,9 @@ async function saatUyarisi(
 export async function randevuEkle(_o: Durum, fd: FormData): Promise<Durum> {
   const o = await panelSalonu();
   const { db } = o;
+  // Hazırlık modundaki salonun hizmetlerini RPC kabul etmez (_valid_service_ids yayında salon ister);
+  // "Hizmet bulunamadı" yerine nedeni söylenir.
+  if (o.salon.setup) return hata("SALON_SETUP");
   const hizmetler = [...new Set(fd.getAll("hizmet").map(String))];
   const berber = kimlik(fd, "berber");
   const tarih = yazi(fd, "tarih");
@@ -79,7 +82,8 @@ export async function randevuEkle(_o: Durum, fd: FormData): Promise<Durum> {
 
 // "Kapıdan geldi" (D17): randevusuz müşteri, şimdiki dakikadan "geldi" olarak. Ad/telefon alınmaz.
 export async function kapidanGeldi(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db } = await panelSalonu();
+  const { db, salon } = await panelSalonu();
+  if (salon.setup) return hata("SALON_SETUP"); // randevuEkle'deki gibi
   const hizmetler = [...new Set(fd.getAll("hizmet").map(String))];
   const berber = kimlik(fd, "berber");
   if (!hizmetler.length) return hata("SERVICE_REQUIRED");
