@@ -727,6 +727,18 @@ Kuaför: ${berber}`,
         5: ["Baş ve omuz masajı"],
       } as Record<number, string[]>,
     },
+    // İzin/saat değişikliği var olan randevuyu iptal etmez; etkilenen randevular listelenir (lib/mesai.ts).
+    uyari: {
+      fazla: (n: number) => `… ve ${n} randevu daha`,
+      izinCakisma: (n: number) =>
+        `Bu günlerde ${n} randevu var. İzin eklenirse bu randevular iptal olmaz; müşteriyi arayıp randevuyu başka saate ya da kuaföre taşıman gerekir.`,
+      ekSaatCakisma: (n: number) =>
+        `Bu ek saatte ${n} randevu var. Ek saat silinirse bu randevular iptal olmaz; müşteriyi arayıp randevuyu başka saate taşıman gerekir.`,
+      mesaiDisi: (n: number) =>
+        `Kaydedildi. ${n} randevu artık çalışma saatleri dışında kalıyor; bu randevular iptal olmadı. Gerekirse müşteriyi arayıp saatini değiştir.`,
+      yineDeEkle: "Yine de izin ekle",
+      yineDeSil: "Yine de sil",
+    },
     saatler: {
       haftalik: "Haftalık düzen",
       aciklama:
@@ -846,6 +858,8 @@ Kuaför: ${berber}`,
     SERVICE_REQUIRED: "En az bir hizmet seç.",
     BARBER_NOT_OFFERING: "Bu kuaför seçilen hizmetlerin hepsini yapmıyor. Kuaförler sayfasında bu hizmetlere fiyat girilmeli.",
     SLOT_BUSY: "Bu saatte randevu var. Önce randevuyu iptal et ya da saatini değiştir.",
+    BARBER_HAS_APPOINTMENTS:
+      "Bu kuaförün ileri tarihli randevuları var; pasife alınamaz. Önce müşteriyi arayıp bu randevuları takvimden başka kuaföre taşı ya da iptal et.",
     INVALID_NAME: "Ad soyadı 2 ile 100 karakter arasında yaz.",
     INVALID_PHONE: "Geçerli bir Türkiye telefon numarası gir.",
     INVALID_EMAIL: "Geçerli bir e-posta adresi gir.",

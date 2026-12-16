@@ -10,8 +10,9 @@ import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { PODYUM_ETIKETI, SALON_ETIKETI } from "@/lib/veri";
 import { haritaLinkiGecerli } from "@/lib/harita-linki";
 import { metin, KART_FOTO_ONAY_SURUMU } from "@/lib/metinler";
-import { gecerliGun, gunBaslangici, gunEkle, telefonuNormalle } from "@/lib/zaman";
-import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga } from "@/lib/saatler";
+import { gecerliGun, gunAnahtari, gunBaslangici, gunEkle, isoGun, telefonuNormalle } from "@/lib/zaman";
+import { BALONCUK_DK, BALONCUK_SAYISI, baloncuklariAraliga, dakika } from "@/lib/saatler";
+import { mesaiDisindakiler, randevuSatirlari } from "@/lib/mesai";
 import { varsayilanCakisanlar } from "@/lib/cakisma";
 import { girisKimligi } from "@/lib/kullanici-adi";
 
@@ -19,7 +20,19 @@ import { girisKimligi } from "@/lib/kullanici-adi";
 // Yetkiyi asıl RLS ve panel_* RPC'leri uygular; buradaki kontroller girdi temizliği içindir.
 
 export type { Durum } from "./eylem-ortak";
-import { type Durum, UUID, dbHatasi, fotoyuKaldir, hata, kimlik, tamam, yazi } from "./eylem-ortak";
+import {
+  type Durum,
+  UUID,
+  dbHatasi,
+  fotoyuKaldir,
+  hata,
+  ileriRandevular,
+  kimlik,
+  onayIste,
+  onaylandi,
+  tamam,
+  yazi,
+} from "./eylem-ortak";
 
 // ------------------------------------------------------------------ oturum
 export async function girisYap(_o: Durum, fd: FormData): Promise<Durum> {
@@ -130,7 +143,15 @@ export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
     .update({ active: aktif })
     .eq("id", id)
     .select("id, photo_path");
-  if (error) return dbHatasi(error);
+  if (error) {
+    // Migration 56: ileri tarihli onaylı randevusu olan kuaför pasife alınamaz (randevular takvimde
+    // görünmez kalırdı). Hesap ve fotoğraf silinmeden önce durulur; randevular listelenir.
+    if (error.code === "P0001" && error.message === "BARBER_HAS_APPOINTMENTS") {
+      const { randevular } = await ileriRandevular(db, [id]);
+      return { ok: false, mesaj: metin.hata.BARBER_HAS_APPOINTMENTS, liste: randevuSatirlari(randevular, salon.timezone) };
+    }
+    return dbHatasi(error);
+  }
   if (!data?.length) return hata("NOT_OWNER");
   // Aktiflik yazıldı: aşağıdaki adımlar hata verse de vitrin/kart önbelleği hemen temizlensin
   // (pasif berberin fotoğrafı ana sayfa kartında kalmasın; migration 21).
@@ -445,7 +466,7 @@ export async function haftalikKaydet(
   berberId: string,
   secim: { gun: number; baloncuklar: number[] }[],
 ): Promise<Durum> {
-  const { db } = await panelSalonu();
+  const { db, salon } = await panelSalonu();
   if (typeof berberId !== "string" || !UUID.test(berberId) || !Array.isArray(secim) || secim.length > 7) {
     return hata("INVALID_INPUT");
   }
@@ -461,7 +482,19 @@ export async function haftalikKaydet(
   }
   const { error } = await db.rpc("panel_set_working_hours", { p_barber_id: berberId, p_ranges: araliklar });
   if (error) return dbHatasi(error);
-  return tamam();
+  // Haftalık düzen randevuları iptal etmez: artık çalışma saati (haftalık + güne özel ek) dışında
+  // kalan ileri tarihli randevular kayıttan sonra uyarı olarak listelenir. Uyarı okunamazsa kayıt
+  // yine başarılıdır.
+  const tz = salon.timezone;
+  const [r, e] = await Promise.all([
+    ileriRandevular(db, [berberId]),
+    db.from("hours_overrides").select("day, start_time, end_time").eq("barber_id", berberId).gte("day", gunAnahtari(new Date(), tz)),
+  ]);
+  if (r.error || e.error) return tamam();
+  const haftalik = araliklar.map((a) => ({ weekday: a.weekday, start_time: a.start, end_time: a.end }));
+  const disarida = mesaiDisindakiler(r.randevular, tz, haftalik, e.data);
+  if (!disarida.length) return tamam();
+  return tamam(metin.panel.uyari.mesaiDisi(disarida.length), { liste: randevuSatirlari(disarida, tz), uyari: true });
 }
 
 // Güne özel: tek bir yarım saati o gün için kapatır (30 dakikalık izin kaydı).
@@ -521,17 +554,50 @@ export async function ekSaatEkle(_o: Durum, fd: FormData): Promise<Durum> {
 }
 
 export async function ekSaatSil(_o: Durum, fd: FormData): Promise<Durum> {
-  const { db } = await panelSalonu();
+  const { db, salon } = await panelSalonu();
   const id = kimlik(fd, "id");
   if (!id) return hata("GENEL");
+  if (!onaylandi(fd)) {
+    const u = await ekSaatUyarisi(db, salon.timezone, id);
+    if (u) return u;
+  }
   const { data, error } = await db.from("hours_overrides").delete().eq("id", id).select("id");
   if (error) return dbHatasi(error);
   if (!data?.length) return hata("NOT_OWNER");
   return tamam();
 }
 
+// Ek saat silinince randevular iptal olmaz: içinde kalıp başka çalışma aralığıyla (haftalık ya da o
+// günün diğer ek saatleri) örtülmeyen ileri tarihli randevu varsa önce onay istenir.
+async function ekSaatUyarisi(
+  db: Awaited<ReturnType<typeof panelSalonu>>["db"],
+  tz: string,
+  id: string,
+): Promise<Durum> {
+  const { data: o, error } = await db
+    .from("hours_overrides")
+    .select("barber_id, day, start_time, end_time")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) return dbHatasi(error);
+  if (!o) return null; // göremiyorsa silme adımı NOT_OWNER döndürür
+  const gunBas = Date.parse(gunBaslangici(o.day, tz));
+  const an = (saat: string) => new Date(gunBas + dakika(saat) * 60_000).toISOString();
+  const [r, h, e] = await Promise.all([
+    ileriRandevular(db, [o.barber_id], [an(o.start_time), an(o.end_time)]),
+    db.from("working_hours").select("weekday, start_time, end_time").eq("barber_id", o.barber_id).eq("weekday", isoGun(o.day)),
+    db.from("hours_overrides").select("day, start_time, end_time").eq("barber_id", o.barber_id).eq("day", o.day).neq("id", id),
+  ]);
+  const hataVar = r.error ?? h.error ?? e.error;
+  if (hataVar) return dbHatasi(hataVar);
+  const disarida = mesaiDisindakiler(r.randevular, tz, h.data ?? [], e.data ?? []);
+  if (!disarida.length) return null;
+  return onayIste(metin.panel.uyari.ekSaatCakisma(disarida.length), randevuSatirlari(disarida, tz), metin.panel.uyari.yineDeSil);
+}
+
 // hepsi=1 (yalnız sahip): "salon kapalı" — aynı aralık salonun bütün aktif berberlerine izin olarak
-// tek insert'le yazılır (hepsi ya da hiçbiri). Var olan randevulara dokunmaz.
+// tek insert'le yazılır (hepsi ya da hiçbiri). Var olan randevulara dokunmaz: çakışan ileri tarihli
+// randevu varsa önce onay istenir (onay=1 ile yeniden gönderilince yazılır).
 export async function izinEkle(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon, rol } = await panelSalonu();
   const hepsi = yazi(fd, "hepsi") === "1";
@@ -548,7 +614,17 @@ export async function izinEkle(_o: Durum, fd: FormData): Promise<Durum> {
     if (!berberler.length) return hata("INVALID_INPUT");
   }
   // Günler salon saatiyle: [ilk günün 00:00'ı, son günün ertesi 00:00'ı)
-  const aralik = `[${gunBaslangici(ilk, salon.timezone)},${gunBaslangici(gunEkle(son, 1), salon.timezone)})`;
+  const basIso = gunBaslangici(ilk, salon.timezone);
+  const sonIso = gunBaslangici(gunEkle(son, 1), salon.timezone);
+  if (!onaylandi(fd)) {
+    const { randevular, error: e } = await ileriRandevular(db, berberler, [basIso, sonIso]);
+    if (e) return dbHatasi(e);
+    if (randevular.length) {
+      const u = metin.panel.uyari;
+      return onayIste(u.izinCakisma(randevular.length), randevuSatirlari(randevular, salon.timezone, hepsi), u.yineDeEkle);
+    }
+  }
+  const aralik = `[${basIso},${sonIso})`;
   const { data, error } = await db
     .from("time_off")
     .insert(berberler.map((id) => ({ barber_id: id, period: aralik })))

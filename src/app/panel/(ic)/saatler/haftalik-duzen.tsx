@@ -104,6 +104,8 @@ export function HaftalikDuzen({ berberId, kayitli }: { berberId: string; kayitli
   const anahtar = JSON.stringify(GUNLER.map((g) => sonuc[g]));
   const [kaydedilen, setKaydedilen] = useState(anahtar);
   const [hata, setHata] = useState<string | null>(null);
+  // Kayıttan sonra çalışma saati dışında kalan ileri tarihli randevular (iptal olmazlar).
+  const [uyari, setUyari] = useState<{ mesaj: string; liste: string[] } | null>(null);
   const kuyruk = useRef<Promise<void>>(Promise.resolve());
   const enSon = useRef(anahtar);
   useEffect(() => {
@@ -120,6 +122,7 @@ export function HaftalikDuzen({ berberId, kayitli }: { berberId: string; kayitli
         if (r?.ok) {
           setKaydedilen(anahtar);
           setHata(null);
+          setUyari(r.uyari && r.liste?.length ? { mesaj: r.mesaj, liste: r.liste } : null);
         } else {
           setHata(r?.mesaj ?? metin.hata.GENEL);
         }
@@ -257,6 +260,19 @@ export function HaftalikDuzen({ berberId, kayitli }: { berberId: string; kayitli
         )}
         <span className="text-xs text-muted-foreground">{m.kaydetUyari}</span>
       </div>
+      {uyari && (
+        <div
+          role="status"
+          className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning-muted px-3 py-2 text-sm text-foreground"
+        >
+          <p>{uyari.mesaj}</p>
+          <ul className="list-disc pl-5 tabular-nums">
+            {uyari.liste.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

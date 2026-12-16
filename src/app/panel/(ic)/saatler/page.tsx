@@ -215,7 +215,11 @@ async function Icerik({ searchParams }: { searchParams: Promise<Arama> }) {
                   const metni = `${e.start_time.slice(0, 5)}–${e.end_time.slice(0, 5)}`;
                   return (
                     <li key={e.id}>
-                      <PanelForm action={ekSaatSil} mesajGizle className="flex items-center gap-2 rounded-lg border bg-card pl-3">
+                      <PanelForm
+                        action={ekSaatSil}
+                        mesajGizle
+                        className="flex flex-wrap items-center gap-2 rounded-lg border bg-card pl-3 has-[[role=alert]]:pr-2 has-[[role=alert]]:pb-2"
+                      >
                         <input type="hidden" name="id" value={e.id} />
                         <span className="tabular-nums">{metni}</span>
                         <GonderDugmesi variant="destructive-outline" size="sm" aria-label={`${metin.panel.sil}: ${metni}`}>
