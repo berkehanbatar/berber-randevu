@@ -597,7 +597,7 @@ async function ekSaatUyarisi(
 
 // hepsi=1 (yalnız sahip): "salon kapalı" — aynı aralık salonun bütün aktif berberlerine izin olarak
 // tek insert'le yazılır (hepsi ya da hiçbiri). Var olan randevulara dokunmaz: çakışan ileri tarihli
-// randevu varsa önce onay istenir (onay=1 ile yeniden gönderilince yazılır).
+// randevu varsa önce onay istenir (yineDe=1 ile yeniden gönderilince yazılır).
 export async function izinEkle(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon, rol } = await panelSalonu();
   const hepsi = yazi(fd, "hepsi") === "1";

@@ -29,7 +29,7 @@ export function GonderDugmesi(p: Omit<React.ComponentProps<typeof Button>, "type
 // sifirla: yalnız başarılı gönderimden sonra form temizlenir (yeni kayıt formları).
 // Geri dönüşsüz işler için onay, formun içine konan <OnayPenceresi> ile istenir.
 // Sunucu onay isterse (Durum.onay: ör. izin aralığında randevu var) liste ve "Yine de" düğmesi
-// gösterilir; düğme denetlenen veriyi onay=1 ile yeniden gönderir. Form sonradan değişirse onay
+// gösterilir; düğme denetlenen veriyi yineDe=1 ile yeniden gönderir. Form sonradan değişirse onay
 // kutusu kapanır, yeni gönderim yeniden denetlenir.
 export function PanelForm({
   action,
@@ -107,7 +107,7 @@ export function PanelForm({
                 onClick={() => {
                   const fd = new FormData();
                   for (const [k, v] of sonVeri.current ?? []) fd.append(k, v);
-                  fd.set("onay", "1");
+                  fd.set("yineDe", "1");
                   yolla(fd);
                 }}
               >

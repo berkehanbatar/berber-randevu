@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kapsaniyor, LISTE_SINIRI, mesaiDisindakiler, randevuSatirlari } from "./mesai";
+import { kapsaniyor, LISTE_SINIRI, mesaiDisindakiler, randevuSatirlari, saatSorunlari } from "./mesai";
 
 const TZ = "Europe/Istanbul"; // UTC+3, yaz saati yok
 const r = (bas: string, bit: string, ek: Partial<{ customer_name: string | null; customer_phone: string | null; barbers: { name: string } | null }> = {}) => ({
@@ -85,5 +85,31 @@ describe("randevuSatirlari", () => {
     const s = randevuSatirlari(liste, TZ);
     expect(s).toHaveLength(LISTE_SINIRI + 1);
     expect(s.at(-1)).toBe("… ve 5 randevu daha");
+  });
+});
+
+describe("saatSorunlari", () => {
+  const gun = [{ start_time: "09:00", end_time: "12:00" }, { start_time: "13:15", end_time: "18:00" }];
+  const d = (bas: number, sure = 30, ek: Partial<{ izinli: boolean; adim: number; araliklar: typeof gun }> = {}) =>
+    saatSorunlari({ araliklar: gun, bas, bit: bas + sure, adim: 30, izinli: false, ...ek });
+
+  it("mesai içi ve ızgarada: sorun yok", () => {
+    expect(d(9 * 60)).toEqual([]);
+    expect(d(11 * 60 + 30)).toEqual([]);
+    expect(d(13 * 60 + 45)).toEqual([]); // ızgara aralığın başından sayılır (13:15 + 30)
+  });
+  it("mesai dışı: başta, sonda taşan, öğle arası, çalışılmayan gün", () => {
+    expect(d(8 * 60 + 30)).toEqual(["mesai"]);
+    expect(d(11 * 60 + 45)).toEqual(["mesai"]);
+    expect(d(12 * 60)).toEqual(["mesai"]);
+    expect(d(10 * 60, 30, { araliklar: [] })).toEqual(["mesai"]);
+  });
+  it("ızgara dışı", () => {
+    expect(d(9 * 60 + 10)).toEqual(["izgara"]);
+    expect(d(14 * 60)).toEqual(["izgara"]); // 13:15 aralığında 14:00 ızgarada değil
+  });
+  it("izin, diğerleriyle birlikte de", () => {
+    expect(d(9 * 60, 30, { izinli: true })).toEqual(["izin"]);
+    expect(d(8 * 60, 30, { izinli: true })).toEqual(["mesai", "izin"]);
   });
 });

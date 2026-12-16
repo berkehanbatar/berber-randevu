@@ -48,6 +48,27 @@ export function mesaiDisindakiler<T extends { starts_at: string; ends_at: string
   });
 }
 
+// Panelden elle randevu (ekleme/taşıma) için saat denetimi (denetim 2026-12-16, O2). Engellemez:
+// sorun varsa salona onay sorulur. [bas, bit) gün başından dakika; araliklar o günün çalışma
+// aralıkları (haftalık + ek). Izgara _available_slots gibi her aralığın başından adim adım sayılır;
+// mesai dışı saatte ızgara ayrıca sorulmaz.
+export type SaatSorunu = "mesai" | "izin" | "izgara";
+export function saatSorunlari(p: { araliklar: Aralik[]; bas: number; bit: number; adim: number; izinli: boolean }): SaatSorunu[] {
+  const sorunlar: SaatSorunu[] = [];
+  if (!kapsaniyor(p.araliklar, p.bas, p.bit)) sorunlar.push("mesai");
+  else if (
+    p.adim > 0 &&
+    !p.araliklar.some((r) => {
+      const rs = dakika(r.start_time);
+      return rs <= p.bas && p.bas < dakika(r.end_time) && (p.bas - rs) % p.adim === 0;
+    })
+  ) {
+    sorunlar.push("izgara");
+  }
+  if (p.izinli) sorunlar.push("izin");
+  return sorunlar;
+}
+
 export const LISTE_SINIRI = 20;
 
 // "Pzt 21 Ara 14:30 · Ali Veli · 0532 123 45 67" (berberAdi: kuaför adı da yazılır).
