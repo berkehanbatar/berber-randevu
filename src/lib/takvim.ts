@@ -48,8 +48,7 @@ export function gunHucreleri(p: {
   const hafta = isoGun(p.gun);
   const izinler = p.izinler.map((i) => araligiCoz(i.period)).filter((x) => x !== null);
   const aktif = p.randevular
-    // DB çakışma kısıtıyla aynı: iptal ve "gelmedi" saati boşaltır (yerine kapıdan gelen yazılabilir).
-    .filter((r) => r.status !== "cancelled" && r.status !== "no_show")
+    .filter((r) => r.status !== "cancelled")
     .map((r) => ({ ...r, a: Date.parse(r.starts_at), b: Date.parse(r.ends_at) }));
   const dakikalar = new Set<number>();
   const araliklar = [...p.saatler.filter((s) => s.weekday === hafta), ...(p.ekSaatler ?? []).filter((e) => e.day === p.gun)];
@@ -63,7 +62,10 @@ export function gunHucreleri(p: {
     const a = bas + dk * 60_000;
     const b = a + BALONCUK_DK * 60_000;
     if (izinler.some(([ia, ib]) => ia < b && ib > a)) continue;
-    const r = aktif.find((x) => x.a < b && x.b > a);
+    // "Gelmedi" saati boşaltır (DB kısıtı no_show'u saymaz, yerine kapıdan gelen yazılabilir):
+    // aynı hücrede başka kayıt varsa o gösterilir, gelmedi kaydı yalnız tek başınaysa görünür.
+    const ortusen = aktif.filter((x) => x.a < b && x.b > a);
+    const r = ortusen.find((x) => x.status !== "no_show") ?? ortusen[0];
     const gecmis = b <= p.simdi;
     if (r) {
       sonuc.push({ dk, durum: "dolu", gecmis, randevuId: r.id, ad: r.customer_name, ilk: r.id !== oncekiId });

@@ -23,7 +23,7 @@ describe("gunHucreleri", () => {
     expect(h[1]).toMatchObject({ dk: 870, durum: "dolu", randevuId: "kapidan" });
   });
 
-  it("iptal ve gelmedi tek başına saati boş bırakır", () => {
+  it("iptal saati boş bırakır; tek başına gelmedi kaydı görünür kalır", () => {
     const h = gunHucreleri({
       ...temel,
       randevular: [
@@ -31,6 +31,7 @@ describe("gunHucreleri", () => {
         { id: "g", starts_at: "2026-12-14T11:30:00Z", ends_at: "2026-12-14T12:00:00Z", status: "no_show", customer_name: "B" },
       ],
     });
-    expect(h.map((x) => x.durum)).toEqual(["bos", "bos"]);
+    expect(h[0]).toMatchObject({ durum: "bos" });
+    expect(h[1]).toMatchObject({ durum: "dolu", randevuId: "g" });
   });
 });
