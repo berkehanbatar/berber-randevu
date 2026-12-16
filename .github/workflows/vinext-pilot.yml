@@ -29,7 +29,8 @@ jobs:
       - name: Lint
         run: npx eslint . --max-warnings=0
       - name: Tip kontrolü
-        run: npx tsc --noEmit
+        # PageProps/LayoutProps küresel tipleri .next/types'tan gelir; temiz makinede önce üretilir.
+        run: npx next typegen && npx tsc --noEmit
 
   onizleme:
     runs-on: ubuntu-latest
