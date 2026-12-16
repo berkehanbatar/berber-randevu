@@ -265,6 +265,8 @@ export const metin = {
     aydinlatmaOkudum: "Aydınlatma metnini oku",
     gonder: "Randevuyu onayla",
     gonderiliyor: "Onaylanıyor…",
+    // Taslak bilet gördükten sonra saat dolarsa: müşteri randevusu oluştu sanmasın.
+    saatDoldu: "Randevun oluşmadı: bu saati sen onaylamadan hemen önce başkası aldı. Başka bir saat seç.",
     ozet: "Özet",
     berber: "Kuaför",
     hizmet: "Hizmet",

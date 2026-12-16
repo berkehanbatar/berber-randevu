@@ -144,6 +144,14 @@ export function RandevuAkisi({
     }
     baslik.current?.focus();
   }, [adim]);
+  // Gönderim hatası ekran dışında kalmasın (telefonda "kart geldi sonra kayboldu" sanılıyordu).
+  useEffect(() => {
+    if (!hata) return;
+    const k = requestAnimationFrame(() =>
+      document.querySelector(".mk-hata-kutu")?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+    );
+    return () => cancelAnimationFrame(k);
+  }, [hata, adim]);
   // Adım değişimi yön türüyle bir transition içinde (VT kayması). Başlık ekranın üstünde kaldıysa
   // önce anında oraya kaydırılır; kayma VT görüntüsünü bozmasın.
   const adimDegis = (yeni: Adim | ((a: Adim) => Adim), yon: Yon, once?: () => void) => {
@@ -266,7 +274,7 @@ export function RandevuAkisi({
         router.replace(`/randevu/${s.jeton}?yeni=1`);
         return;
       }
-      setHata(hataMetni(s.hata));
+      setHata(s.hata === "SLOT_TAKEN" ? metin.akis.saatDoldu : hataMetni(s.hata));
       // Jeton tek kullanımlık: widget'ı yenile
       setJeton(null);
       setTurnstileAnahtar((k) => k + 1);
@@ -467,6 +475,12 @@ export function RandevuAkisi({
 
           {adim === 3 && secilen.length > 0 && (
             <>
+              {/* Saat doldu (SLOT_TAKEN) dönüşünde hata ızgaranın üstünde: altta kalınca telefonda görünmüyordu. */}
+              {hata && (
+                <p role="alert" className="mk-hata mk-hata-kutu">
+                  {hata}
+                </p>
+              )}
               <SaatSecici
                 hizmetIdleri={secilen}
                 berberId={berberId}
@@ -479,11 +493,6 @@ export function RandevuAkisi({
                 acikGunler={acikGunler}
                 onOnay={() => adimaGit(4, "adim-ileri", () => setHata(null))}
               />
-              {hata && (
-                <p role="alert" className="mk-hata">
-                  {hata}
-                </p>
-              )}
             </>
           )}
 
@@ -592,7 +601,7 @@ export function RandevuAkisi({
               <Turnstile key={turnstileAnahtar} siteKey={turnstileSiteKey} onJeton={setJeton} action="randevu" />
 
               {hata && (
-                <p role="alert" className="mk-hata">
+                <p role="alert" className="mk-hata mk-hata-kutu">
                   {hata}
                 </p>
               )}
