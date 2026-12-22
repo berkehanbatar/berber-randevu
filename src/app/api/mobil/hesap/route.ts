@@ -57,19 +57,19 @@ export async function POST(req: Request) {
 // Sahibin hesabı salonla birlikte silinir (salon_delete_request, 7 gün bekleme); buradan silinmez.
 export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("kuafor");
-  const admin = yetkiliIstemci();
   let silinecek: string | null = null;
   if (id !== null) {
     if (!UUID.test(id)) return hataYaniti("INVALID_INPUT");
     const o = await mobilSahip(req);
     if (!o) return hataYaniti("NOT_OWNER", 403);
-    const { data, error } = await admin.from("barbers").select("user_id").eq("id", id).eq("salon_id", o.salonId).maybeSingle();
+    const { data, error } = await yetkiliIstemci().from("barbers").select("user_id").eq("id", id).eq("salon_id", o.salonId).maybeSingle();
     if (error) return hataYaniti("ACCOUNT_DELETE_FAILED", 500);
     silinecek = (data?.user_id as string | null) ?? null;
     if (!silinecek) return yanit({ tamam: true });
   } else {
     const o = await mobilOturum(req);
     if (!o) return hataYaniti("NOT_OWNER", 401);
+    const admin = yetkiliIstemci();
     const [{ data: kuafor }, { data: sahip }, { data: profil }] = await Promise.all([
       admin.from("barbers").select("id").eq("user_id", o.kullanici.id).limit(1),
       admin.from("salons").select("id").eq("owner_id", o.kullanici.id).limit(1),
@@ -78,6 +78,6 @@ export async function DELETE(req: Request) {
     if (!kuafor?.length || !sahip || sahip.length || profil?.role === "admin") return hataYaniti("NOT_OWNER", 403);
     silinecek = o.kullanici.id;
   }
-  const { error } = await admin.auth.admin.deleteUser(silinecek);
+  const { error } = await yetkiliIstemci().auth.admin.deleteUser(silinecek);
   return error ? hataYaniti("ACCOUNT_DELETE_FAILED", 500) : yanit({ tamam: true });
 }
