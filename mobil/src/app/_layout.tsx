@@ -1,0 +1,126 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import odakBagla from "@/lib/odak";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import * as LocalAuthentication from "expo-local-authentication";
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, Platform, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Esitleyici } from "@/bilesen/esitleyici";
+import { Giris } from "@/bilesen/giris";
+import { KapaliEkran } from "@/bilesen/kapali";
+import { Bos, Dugme, Ekran, Yazi, Yukleniyor, hataMesaji } from "@/bilesen/ui";
+import { OturumSaglayici, useOturum } from "@/oturum";
+import { useTema } from "@/tema";
+
+odakBagla();
+const istemci = new QueryClient({ defaultOptions: { queries: { retry: 2, gcTime: 10 * 60_000 }, mutations: { retry: 0 } } });
+
+export default function Kok() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={istemci}>
+          <OturumSaglayici>
+            <StatusBar style="auto" />
+            <Kapi />
+          </OturumSaglayici>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+// Oturum ve salon durumuna göre: giriş, kapalı ekranı ya da panel.
+function Kapi() {
+  const { ben, hata, yenile, cikis } = useOturum();
+  const t = useTema();
+  const [kilitli, ac] = useKilit(!!ben);
+
+  if (ben === undefined) {
+    return hata ? (
+      <Ekran ustBosluk>
+        <Bos simge="cloud-offline-outline" ad="Panele bağlanılamadı" alt={hataMesaji(hata)}>
+          <Dugme ad="Tekrar dene" bas={() => void yenile()} />
+          <Dugme ad="Çıkış yap" tur="sade" bas={() => void cikis()} />
+        </Bos>
+      </Ekran>
+    ) : (
+      <View style={{ flex: 1, backgroundColor: t.zemin, justifyContent: "center" }}><Yukleniyor /></View>
+    );
+  }
+  if (!ben) return <Giris />;
+  if (kilitli === null) return <View style={{ flex: 1, backgroundColor: t.zemin }} />;
+  if (kilitli) {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.zemin, justifyContent: "center", padding: 32, gap: 16 }}>
+        <Yazi boy="baslik" kalin stil={{ textAlign: "center" }}>Kuaför Paneli kilitli</Yazi>
+        <Dugme ad="Kilidi aç" simge="lock-open-outline" bas={ac} />
+        <Dugme ad="Çıkış yap" tur="sade" bas={() => void cikis()} />
+      </View>
+    );
+  }
+  if (ben.durum !== "acik" || ben.sifreDegismeli) return <KapaliEkran />;
+  const modal = { presentation: "modal" as const };
+  return (
+    <>
+      <Esitleyici />
+      <Stack
+        screenOptions={{
+          headerBackButtonDisplayMode: "minimal", headerTintColor: t.vurgu, headerTitleStyle: { color: t.yazi }, headerStyle: { backgroundColor: t.zemin }, headerShadowVisible: false,
+          contentStyle: { backgroundColor: t.zemin },
+        }}
+      >
+        <Stack.Screen name="(sekme)" options={{ headerShown: false, title: "Panel" }} />
+        <Stack.Screen name="randevu/yeni" options={{ ...modal, title: "Yeni randevu" }} />
+        <Stack.Screen name="randevu/kapidan" options={{ ...modal, title: "Kapıdan geldi" }} />
+        <Stack.Screen name="randevu/gecikme" options={{ ...modal, title: "Gecikiyorum" }} />
+        <Stack.Screen name="randevu/[id]" options={{ ...modal, title: "Randevu" }} />
+        <Stack.Screen name="musteri/[tel]" options={{ title: "Müşteri" }} />
+        <Stack.Screen name="ayar/kuaforler" options={{ title: "Kuaförler" }} />
+        <Stack.Screen name="ayar/kuafor/[id]" options={{ title: "Kuaför" }} />
+        <Stack.Screen name="ayar/hizmetler" options={{ title: "Hizmetler" }} />
+        <Stack.Screen name="ayar/hizmet/[id]" options={{ title: "Hizmet" }} />
+        <Stack.Screen name="ayar/saatler" options={{ title: "Çalışma saatleri" }} />
+        <Stack.Screen name="ayar/salon" options={{ title: "Salon bilgileri" }} />
+        <Stack.Screen name="ayar/fotograflar" options={{ title: "Fotoğraflar" }} />
+        <Stack.Screen name="ayar/paylas" options={{ title: "Randevu bağlantım" }} />
+        <Stack.Screen name="ayar/bildirimler" options={{ title: "Bildirim ve geri sayım" }} />
+        <Stack.Screen name="ayar/hesap" options={{ title: "Hesabım" }} />
+        <Stack.Screen name="ayar/sifre" options={{ title: "Şifre değiştir" }} />
+        <Stack.Screen name="ayar/gizlilik" options={{ title: "Gizlilik" }} />
+        <Stack.Screen name="+not-found" options={{ title: "Bulunamadı" }} />
+      </Stack>
+    </>
+  );
+}
+
+// İsteğe bağlı Face ID kilidi (Hesabım): açılışta ve 2 dakikadan uzun arka planda kalınca.
+function useKilit(oturumVar: boolean): [boolean | null, () => void] {
+  // null = kilit ayarı henüz okunmadı (içerik bir an bile görünmesin)
+  const [kilitli, setKilitli] = useState<boolean | null>(Platform.OS === "web" ? false : null);
+  const cikis = useRef(0);
+  const ac = useCallback(() => {
+    void LocalAuthentication.authenticateAsync({ promptMessage: "Kuaför Paneli kilidini aç", cancelLabel: "Vazgeç" }).then((s) => s.success && setKilitli(false));
+  }, []);
+  useEffect(() => {
+    if (!oturumVar || Platform.OS === "web") return;
+    const kilitle = async () => {
+      if ((await AsyncStorage.getItem("kilit").catch(() => null)) !== "1") return setKilitli(false);
+      setKilitli(true);
+      ac();
+    };
+    void kilitle();
+    const a = AppState.addEventListener("change", (d) => {
+      if (d === "background") cikis.current = Date.now();
+      else if (d === "active" && cikis.current && Date.now() - cikis.current > 120_000) {
+        cikis.current = 0;
+        void kilitle();
+      }
+    });
+    return () => a.remove();
+  }, [oturumVar, ac]);
+  return [kilitli, ac];
+}

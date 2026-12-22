@@ -1,0 +1,60 @@
+import type {
+  Ben, BildirimAyari, CanliDurum, Dosya, HizmetVerisi, Kuafor, Randevu, SaatVerisi, SalonBilgisi, SalonFoto, SilinecekRandevu, YeniRandevu,
+} from "./tipler";
+
+// Uygulamanın bütün veri işlemleri. İki uygulaması var: supabase.ts (gerçek) ve demo.ts (cihazda
+// örnek veri; App Store incelemesi ve tanıtım için, hiçbir sunucuya bağlanmaz).
+export interface Kaynak {
+  demo: boolean;
+  ben(): Promise<Ben | null>; // null = oturum yok
+  giris(eposta: string, sifre: string, dogrulama: string): Promise<void>;
+  cikis(): Promise<void>;
+  sifreDegistir(mevcut: string, yeni: string, dogrulama: string): Promise<void>;
+  hesabimiSil(): Promise<void>;
+
+  randevular(salonId: string, basIso: string, sonIso: string): Promise<Randevu[]>;
+  randevuEkle(r: YeniRandevu): Promise<string>;
+  kapidanGeldi(hizmetler: string[], kuafor: string): Promise<void>;
+  randevuTasi(id: string, kuafor: string, gun: string, saat: string): Promise<void>;
+  randevuIptal(id: string): Promise<void>;
+  gelmeIsaretle(id: string, geldi: boolean): Promise<void>;
+
+  kuaforler(salonId: string): Promise<Kuafor[]>;
+  kuaforKaydet(salonId: string, k: { id?: string; name: string; title: string | null }): Promise<string>;
+  kuaforAktiflik(salonId: string, k: Kuafor, aktif: boolean): Promise<void>;
+  kuaforFoto(salonId: string, k: Kuafor, dosya: Dosya | null): Promise<void>;
+  hesaplar(): Promise<Record<string, string>>;
+  hesapAc(kuafor: string, eposta: string, sifre: string): Promise<void>;
+  hesapKapat(kuafor: string): Promise<void>;
+
+  hizmetVerisi(salonId: string): Promise<HizmetVerisi>;
+  hizmetKaydet(salonId: string, h: { id?: string; name: string; category_id: number }): Promise<string>;
+  hizmetAktiflik(id: string, aktif: boolean): Promise<void>;
+  cakismaKaydet(id: string, digerleri: string[]): Promise<void>;
+  fiyatKaydet(salonId: string, kuafor: string, hizmet: string, fiyat: number | null): Promise<void>;
+
+  saatVerisi(kuaforler: string[], gunden: string): Promise<SaatVerisi>;
+  haftalikKaydet(kuafor: string, araliklar: { weekday: number; start: string; end: string }[]): Promise<void>;
+  izinEkle(kuaforler: string[], basIso: string, sonIso: string): Promise<void>;
+  izinSil(id: string): Promise<void>;
+  ekSaatEkle(kuafor: string, gun: string, bas: string, son: string): Promise<void>;
+  ekSaatSil(id: string): Promise<void>;
+
+  salonBilgisi(salonId: string): Promise<SalonBilgisi>;
+  salonKaydet(salonId: string, b: Partial<SalonBilgisi>): Promise<void>;
+  konumKaydet(salonId: string, k: { address: string | null; city: string; maps_url: string | null }): Promise<void>;
+  salonFotolari(salonId: string): Promise<SalonFoto[]>;
+  salonFotoEkle(salonId: string, dosya: Dosya, kisiVar: boolean): Promise<void>;
+  salonFotoSil(salonId: string, f: SalonFoto): Promise<void>;
+  salonFotoSirala(salonId: string, sirali: string[]): Promise<void>;
+  salonGorsel(salonId: string, tur: "logo" | "kapak", dosya: Dosya | null): Promise<void>;
+  fotoAdresi(kova: "barber-photos" | "salon-photos", yol: string | null): string | null;
+
+  silmeOnizle(): Promise<SilinecekRandevu[]>;
+  silmeIste(): Promise<void>;
+  silmeIptal(): Promise<void>;
+
+  cihazKaydet(salonId: string, anahtar: string, apns: string, ortam: "production" | "sandbox", ayar: BildirimAyari): Promise<void>;
+  canliBildir(anahtar: string, tur: "baslat" | "etkinlik" | "bitti", jeton: string | null, durum?: CanliDurum): Promise<void>;
+  cihazSil(anahtar: string): Promise<void>;
+}

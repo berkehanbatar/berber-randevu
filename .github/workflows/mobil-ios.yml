@@ -1,0 +1,80 @@
+name: iPhone uygulaması (test + simülatör derlemesi)
+
+# Yayın YOK ve imza YOK: tip kontrolü, birim testleri ve iOS simülatör derlemesi. Demo modunda
+# açılıp ekran görüntüsü alınır (Actions > çalışma > Artifacts: mobil-ekran).
+on:
+  push:
+    branches: [main, mobil-uygulama]
+    paths: ["mobil/**", "src/lib/**", ".github/workflows/mobil-ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobil-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  denetim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run: { working-directory: mobil }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobil/package-lock.json }
+      - run: npm ci
+      - run: npm run tip
+      - run: npm test
+
+  simulator:
+    needs: denetim
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run: { working-directory: mobil, shell: bash }
+    env:
+      EXPO_PUBLIC_DEMO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobil/package-lock.json }
+      - run: npm ci
+      - name: Yerel projeyi üret
+        run: npx expo prebuild --platform ios --clean
+      - name: Derle (imzasız, simülatör)
+        run: |
+          W=$(ls -d ios/*.xcworkspace | head -1); S=$(basename "$W" .xcworkspace)
+          xcodebuild -workspace "$W" -scheme "$S" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            > derleme.log 2>&1 || { grep -E "error:|\*\* BUILD" derleme.log | head -40; exit 1; }
+          tail -3 derleme.log
+      - name: Aç ve ekran görüntüsü al
+        run: |
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'Pro Max' in x['name'] and 'iPhone' in x['name']][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" "$APP"
+          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          # Bağlantıyla sayfa açarken çıkan "uygulamada açılsın mı" sorusu önceden onaylanır.
+          TERCIH="$HOME/Library/Developer/CoreSimulator/Devices/$ID/data/Library/Preferences"; mkdir -p "$TERCIH"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->kuaforpanel string com.kuaforrandevun.panel" "$TERCIH/com.apple.launchservices.schemeapproval.plist"
+          xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl launch "$ID" com.kuaforrandevun.panel
+          mkdir -p ekran; sleep 15; xcrun simctl io "$ID" screenshot ekran/1-bugun.png
+          i=2; for y in takvim musteriler rapor ayar/bildirimler ayar/saatler; do
+            xcrun simctl openurl "$ID" "kuaforpanel:///$y"; sleep 5
+            xcrun simctl io "$ID" screenshot "ekran/$i-${y//\//-}.png"; i=$((i+1))
+          done
+          # Uygulama hâlâ ayakta mı (açılışta çökme yakalanır)
+          xcrun simctl spawn "$ID" launchctl list | grep -q com.kuaforrandevun.panel
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobil-ekran
+          path: |
+            mobil/ekran
+            mobil/derleme.log
+          retention-days: 7
