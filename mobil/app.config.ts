@@ -9,6 +9,7 @@ const APNS = process.env.EAS_BUILD_PROFILE === "development" ? "development" : "
 const config: ExpoConfig = {
   name: "Kuaför Paneli",
   slug: "kuafor-paneli",
+  owner: "berkehanbtr",
   scheme: "kuaforpanel",
   version: "1.0.0",
   orientation: "default",
@@ -83,5 +84,6 @@ const config: ExpoConfig = {
     ],
   ],
   experiments: { typedRoutes: false },
+  extra: { eas: { projectId: "54ba084b-c15a-4776-990f-d9af9f42beee" } }, // expo.dev projesi; gizli değildir
 };
 export default config;

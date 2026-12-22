@@ -47,18 +47,13 @@ Uygulamanın girişi, şifre ve hesap işlemleri `/api/mobil/*` adreslerini kull
 `mobil/` klasöründe:
 
 ```
-npx eas-cli login
-npx eas-cli init
-npx eas-cli env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value <herkese açık adres> --visibility plaintext
-npx eas-cli env:create --environment production --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon anahtar> --visibility plaintext
 npx eas-cli build --platform ios --profile production
 npx eas-cli submit --platform ios
 ```
 
-- İki değer kök `.env.local`'daki `NEXT_PUBLIC_SUPABASE_URL` ve `NEXT_PUBLIC_SUPABASE_ANON_KEY` ile aynıdır. `service_role` anahtarını ASLA girme.
-- `eas init` bir `projectId` verir; `app.config.ts` elle düzenlenir (`extra.eas.projectId`), komut ne yazılacağını söyler.
+- 2026-12-23'te yapıldı: Expo projesi `@berkehanbtr/kuafor-paneli`, `production` ve `development` ortamlarına herkese açık iki Supabase değeri. Expo'ya `service_role` anahtarını ASLA girme.
+- Oturum kapanırsa: `npx eas-cli login`.
 - İmza ve widget uzantısının profili sorulunca EAS'in oluşturmasına izin ver.
-- `development` profiliyle derlenirse aynı iki değer `development` ortamına da girilir.
 
 ## 6. TestFlight'ta denenecekler (gerçek iPhone)
 Bunlar bilgisayarda denenemez:
