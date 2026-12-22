@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { isaretlenebilir } from "@/lib/hesap";
+import { seritGoster } from "@/lib/serit";
 import { usePanel } from "@/oturum";
 import { EN_COK_HIZMET, berberToplami, cakismaHaritasi, dakika, fiyatEtiketi, gunAnahtari, gunBaslangici, gunEkle, gunEtiketi, gunHucreleri, isoGun, kapsaniyor, saatEtiketi, saatMetni, araligiCoz } from "@/site";
 import { useTema } from "@/tema";
@@ -20,11 +21,15 @@ export function DurumRozeti({ r, simdi }: { r: Randevu; simdi: number }) {
 }
 export const musteriAdi = (r: Randevu) => r.customer_name ?? (r.source === "walk_in" ? "Kapıdan gelen" : "Müşteri");
 
-export function RandevuSatiri(p: { r: Randevu; simdi: number; kuafor?: string; isaret?: boolean; tarih?: boolean; son?: boolean }) {
+export function RandevuSatiri(p: { r: Randevu; simdi: number; kuafor?: string; isaret?: boolean; tarih?: boolean; son?: boolean; adsiz?: boolean }) {
   const { salon, kaynak } = usePanel();
   const t = useTema();
   const router = useRouter();
-  const isle = useEylem((geldi: boolean) => kaynak.gelmeIsaretle(p.r.id, geldi), { tazele: ["randevular"] });
+  const isle = useEylem((geldi: boolean) => kaynak.gelmeIsaretle(p.r.id, geldi), {
+    tazele: ["randevular"],
+    // Satır işaretlenince listeden çıkar; yanlış dokunuş buradan düzeltilir.
+    bitince: (geldi) => seritGoster(`${musteriAdi(p.r)}: ${geldi ? "geldi" : "gelmedi"}`, { ad: geldi ? "Gelmedi yap" : "Geldi yap", bas: () => isle.mutate(!geldi) }),
+  });
   const i = isaretlenebilir(p.r, p.simdi);
   const g = gunEtiketi(gunAnahtari(new Date(p.r.starts_at), salon.timezone));
   const saat = saatEtiketi(p.r.starts_at, salon.timezone);
@@ -36,13 +41,14 @@ export function RandevuSatiri(p: { r: Randevu; simdi: number; kuafor?: string; i
         onPress={() => router.push(`/randevu/${p.r.id}`)}
         style={({ pressed }) => ({ flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 60, alignItems: "center", backgroundColor: pressed ? t.pasif : "transparent", opacity: p.r.status === "cancelled" ? 0.55 : 1 })}
       >
-        <View style={{ minWidth: 54 }}>
+        <View style={{ width: p.tarih ? 76 : 50 }}>
           <Yazi kalin stil={{ fontVariant: ["tabular-nums"] }}>{saat}</Yazi>
           {p.tarih ? <Yazi boy="mini" renk="soluk">{`${g.tarih} ${g.gun}`}</Yazi> : null}
         </View>
         <View style={{ flex: 1, gap: 1 }}>
-          <Yazi kalin satir={1}>{musteriAdi(p.r)}</Yazi>
-          <Yazi boy="kucuk" renk="soluk" satir={2}>{[p.r.hizmetler.join(", "), p.kuafor].filter(Boolean).join(" · ")}</Yazi>
+          {/* Müşterinin kendi kartında ad her satırda yinelenmez, hizmet öne çıkar. */}
+          <Yazi kalin satir={p.adsiz ? 2 : 1}>{p.adsiz ? p.r.hizmetler.join(", ") || "Hizmet bilgisi yok" : musteriAdi(p.r)}</Yazi>
+          <Yazi boy="kucuk" renk="soluk" satir={2}>{(p.adsiz ? [p.kuafor, p.r.price !== null ? fiyatEtiketi(p.r.price) : null] : [p.r.hizmetler.join(", "), p.kuafor]).filter(Boolean).join(" · ")}</Yazi>
         </View>
         <DurumRozeti r={p.r} simdi={p.simdi} />
       </Pressable>

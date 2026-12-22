@@ -1,14 +1,17 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router/js-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { isaretsizler } from "@/lib/hesap";
+import { useRandevular } from "@/veri/kancalar";
 import { usePanel } from "@/oturum";
 import { useTema } from "@/tema";
-import type { Simge } from "@/bilesen/ui";
+import { useSimdi, type Simge } from "@/bilesen/ui";
 
 export default function Sekmeler() {
   const t = useTema();
   const { salon } = usePanel();
   const alt = useSafeAreaInsets().bottom;
+  const isaretsiz = isaretsizler(useRandevular().data ?? [], useSimdi(60_000)).length;
   const s = (ad: Simge, dolu: Simge) =>
     function SekmeSimgesi({ color, focused, size }: { color: unknown; focused: boolean; size: number }) {
       return <Ionicons name={focused ? dolu : ad} size={size} color={color as string} />;
@@ -20,7 +23,7 @@ export default function Sekmeler() {
         headerStyle: { backgroundColor: t.zemin }, headerTitleStyle: { color: t.yazi }, headerShadowVisible: false, sceneStyle: { backgroundColor: t.zemin },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Ana sayfa", headerTitle: salon.name, tabBarIcon: s("home-outline", "home") }} />
+      <Tabs.Screen name="index" options={{ title: "Ana sayfa", headerTitle: salon.name, tabBarBadge: isaretsiz || undefined, tabBarBadgeStyle: { backgroundColor: t.hata, color: t.zemin }, tabBarAccessibilityLabel: isaretsiz ? `Ana sayfa, ${isaretsiz} randevu işaretlenmedi` : "Ana sayfa", tabBarIcon: s("home-outline", "home") }} />
       <Tabs.Screen name="takvim" options={{ title: "Takvim", tabBarIcon: s("calendar-outline", "calendar") }} />
       <Tabs.Screen name="musteriler" options={{ title: "Müşteriler", tabBarIcon: s("people-outline", "people") }} />
       <Tabs.Screen name="rapor" options={{ title: "Rapor", tabBarIcon: s("stats-chart-outline", "stats-chart") }} />

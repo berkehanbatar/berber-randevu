@@ -4,6 +4,7 @@ import { HizmetSecimi, KuaforSecimi, SaatSecici, saatUyarisi } from "@/bilesen/r
 import { Bolum, Dugme, Ekran, Girdi, Kart, Onay, Satir, Sorgu, Uyari, Yazi, hataMesaji, sor, titre } from "@/bilesen/ui";
 import { musteriAra, musteriler } from "@/lib/hesap";
 import { onayMetni } from "@/lib/mesaj";
+import { seritGoster } from "@/lib/serit";
 import { mesajYaz } from "@/lib/ulas";
 import { usePanel } from "@/oturum";
 import { berberToplami, dakika, fiyatEtiketi, gunAnahtari, gunBaslangici, gunEtiketi, hataMetni, metin, telefonGoster, telefonuNormalle } from "@/site";
@@ -58,6 +59,7 @@ export default function YeniRandevu() {
       // Soru pencere kapanmadan sorulur: iOS kapanan pencerenin üstünde uyarı göstermeyebilir.
       const yazilsin = numara && (await sor("Randevu eklendi", `${ad.trim()}, ${e.tarih} ${e.gun} ${saat}. Müşteriye hazır mesajla haber vermek ister misin?`, "Mesajı aç"));
       router.back();
+      if (!numara) seritGoster(`Randevu eklendi: ${e.tarih} ${e.gun} ${saat}`);
       if (yazilsin) mesajYaz(numara, onayMetni(ad, iso, salon.timezone, salon.name, Date.now()));
     } catch (e) {
       titre("hata");

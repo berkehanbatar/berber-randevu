@@ -3,10 +3,11 @@ import { useState } from "react";
 import { View } from "react-native";
 import { DurumRozeti, RandevuSatiri, musteriAdi } from "@/bilesen/randevu";
 import { Kurulum } from "@/bilesen/kurulum";
-import { Bolum, Bos, Dugme, Ekran, Kart, Secenekler, Sorgu, Uyari, Yan, Yazi, useSimdi } from "@/bilesen/ui";
+import { Bolum, Bos, Dugme, Ekran, Kart, Secenekler, Sorgu, Uyari, Yan, Yazi, sor, useSimdi } from "@/bilesen/ui";
 import { etkin, isaretsizler, kalanSure, sayac, siradaki } from "@/lib/hesap";
 import { hatirlatmaMetni } from "@/lib/mesaj";
 import { ara, mesajYaz } from "@/lib/ulas";
+import { seritGoster } from "@/lib/serit";
 import { usePanel } from "@/oturum";
 import { fiyatEtiketi, gunAnahtari, saatEtiketi } from "@/site";
 import { useTema } from "@/tema";
@@ -16,6 +17,7 @@ import type { Randevu } from "@/veri/tipler";
 export default function Bugun() {
   const { salon, sahip, kaynak, ben } = usePanel();
   const router = useRouter();
+  const t = useTema();
   const r = useRandevular();
   const tum = useKuaforler();
   const { liste } = useBenimKuaforler();
@@ -29,11 +31,16 @@ export default function Bugun() {
   const { koltukta, siradaki: sira } = siradaki(veri, simdi);
   const gelen = gunun.filter((x) => x.status === "completed");
   const kalan = gunun.filter((x) => x.status === "confirmed" && Date.parse(x.starts_at) > simdi);
+  const gelmeyen = gunun.filter((x) => x.status === "no_show").length;
+  const toplam = gunun.filter((x) => x.status !== "cancelled").length;
   const isaretsiz = isaretsizler(veri, simdi).reverse();
 
   return (
     <Ekran yenile={() => r.refetch()}>
-      {kaynak.demo ? <Uyari tur="vurgu" metin="Demo modu: veriler örnektir, cihazından çıkmaz. Çıkmak için Diğer → Hesabım → Çıkış yap." /> : null}
+      <View>
+        <Yazi boy="baslik" kalin baslik>{uzunTarih(simdi, salon.timezone)}</Yazi>
+        {kaynak.demo ? <Yazi boy="kucuk" renk="vurgu">Demo modu: veriler örnek. Çıkış: Diğer → Hesabım</Yazi> : null}
+      </View>
       {salon.setup ? <Kurulum /> : null}
       {ben.yoneticiErisimi ? <Uyari metin="Yönetici destek erişimiyle bakıyorsun; yapılan işlemler kayıt altındadır." /> : null}
       {sahip && liste.length > 1 ? <Secenekler kaydir secili={suz} sec={setSuz} liste={[{ deger: "hepsi", ad: "Tüm salon" }, ...liste.map((k) => ({ deger: k.id, ad: k.name }))]} /> : null}
@@ -52,6 +59,12 @@ export default function Bugun() {
             <Sayi deger={String(kalan.length)} ad="kalan" />
             <Sayi deger={fiyatEtiketi(gelen.reduce((t, x) => t + (x.price ?? 0), 0))} ad="bugünkü kazanç" />
           </Yan>
+          {toplam ? (
+            <View style={{ gap: 6 }} accessible accessibilityLabel={`Bugünkü ${toplam} randevunun ${toplam - kalan.length} tanesi başladı ya da bitti`}>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: t.pasif, overflow: "hidden" }}><View style={{ height: 6, width: `${((toplam - kalan.length) / toplam) * 100}%`, backgroundColor: t.vurgu }} /></View>
+              <Yazi boy="mini" renk="soluk" stil={{ textAlign: "center" }}>{[`Bugün ${toplam} randevu`, gelmeyen ? `${gelmeyen} gelmedi` : null].filter(Boolean).join(" · ")}</Yazi>
+            </View>
+          ) : null}
         </Kart>
         {isaretsiz.length ? (
           <>
@@ -74,6 +87,8 @@ export default function Bugun() {
   );
 }
 
+const uzunTarih = (an: number, tz: string) => new Intl.DateTimeFormat("tr-TR", { timeZone: tz, day: "numeric", month: "long", weekday: "long" }).format(an);
+
 const Sayi = (p: { deger: string; ad: string }) => (
   <View style={{ alignItems: "center", flex: 1 }} accessible accessibilityLabel={`${p.deger} ${p.ad}`}>
     <Yazi boy="baslik" kalin satir={1}>{p.deger}</Yazi>
@@ -86,7 +101,11 @@ function GeriSayim(p: { koltukta: Randevu[]; sira: Randevu | null; ad: (id: stri
   const { salon, kaynak } = usePanel();
   const t = useTema();
   const router = useRouter();
-  const isle = useEylem((id: string) => kaynak.gelmeIsaretle(id, false), { tazele: ["randevular"] });
+  const isle = useEylem((id: string) => kaynak.gelmeIsaretle(id, false), { tazele: ["randevular"], bitince: () => seritGoster("Gelmedi olarak işaretlendi") });
+  // Kesim sürerken "geldi"ye geri çevrilemez; yanlış dokunuşa karşı önce sorulur.
+  const gelmedi = async (k: Randevu) => {
+    if (await sor("Gelmedi olarak işaretlensin mi?", `${musteriAdi(k)} için saat boşa çıkar. ${saatEtiketi(k.ends_at, salon.timezone)} olmadan düzeltemezsin.`, "Gelmedi", true)) isle.mutate(k.id);
+  };
   const s = p.sira;
   const fark = s ? Date.parse(s.starts_at) - simdi : 0;
   const yakin = fark < 6 * 3_600_000;
@@ -107,8 +126,8 @@ function GeriSayim(p: { koltukta: Randevu[]; sira: Randevu | null; ad: (id: stri
                 <Yazi kalin satir={1}>{musteriAdi(k)}</Yazi>
                 <Yazi boy="kucuk" renk="soluk" satir={1}>{k.hizmetler.join(", ")}</Yazi>
               </View>
-              {k.status === "confirmed" ? <Dugme ad="Gelmedi" tur="ikincil" kucuk bas={() => isle.mutate(k.id)} pasif={isle.isPending} /> : null}
-              <Dugme ad="Aç" tur="ikincil" kucuk bas={() => router.push(`/randevu/${k.id}`)} />
+              {k.status === "confirmed" ? <Dugme ad="Gelmedi" tur="ikincil" kucuk bas={() => void gelmedi(k)} pasif={isle.isPending} /> : null}
+              <Dugme ad="Detay" tur="ikincil" kucuk bas={() => router.push(`/randevu/${k.id}`)} />
             </Yan>
           </Kart>
         );
@@ -131,7 +150,7 @@ function GeriSayim(p: { koltukta: Randevu[]; sira: Randevu | null; ad: (id: stri
                 <Dugme ad="Hatırlat" tur="ikincil" kucuk simge="logo-whatsapp" stil={{ flex: 1 }} ipucu="WhatsApp'ı hazır mesajla açar" bas={() => mesajYaz(s.customer_phone!, hatirlatmaMetni(s.customer_name, s.starts_at, salon.timezone, salon.name, Date.now()))} />
               </>
             ) : null}
-            <Dugme ad="Aç" tur="ikincil" kucuk stil={{ flex: 1 }} bas={() => router.push(`/randevu/${s.id}`)} />
+            <Dugme ad="Detay" tur="ikincil" kucuk stil={{ flex: 1 }} bas={() => router.push(`/randevu/${s.id}`)} />
           </Yan>
         </Kart>
       ) : (

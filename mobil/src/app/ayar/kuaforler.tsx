@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Bolum, Dugme, Ekran, Girdi, Kart, Rozet, Satir, Sorgu } from "@/bilesen/ui";
+import { BasHarf, Bolum, Dugme, Ekran, Girdi, Kart, Rozet, Satir, Sorgu } from "@/bilesen/ui";
 import { usePanel } from "@/oturum";
 import { useEylem, useHizmetler, useKuaforler } from "@/veri/kancalar";
 
@@ -14,7 +14,7 @@ export default function Kuaforler() {
   const l = k.data ?? [];
   const satir = (x: (typeof l)[number], son: boolean) => {
     const n = h.data?.fiyatlar.filter((f) => f.barber_id === x.id).length ?? 0;
-    return <Satir key={x.id} ad={x.name} alt={[x.title, n ? `${n} hizmet` : "Fiyat girilmemiş"].filter(Boolean).join(" · ")} sag={x.active ? undefined : <Rozet ad="Pasif" />} son={son} bas={() => router.push(`/ayar/kuafor/${x.id}`)} />;
+    return <Satir key={x.id} sol={<BasHarf ad={x.name} />} rozetAdi={x.active ? undefined : "Pasif"} ad={x.name} alt={[x.title, n ? `${n} hizmet` : "Fiyat girilmemiş"].filter(Boolean).join(" · ")} sag={x.active ? undefined : <Rozet ad="Pasif" />} son={son} bas={() => router.push(`/ayar/kuafor/${x.id}`)} />;
   };
   return (
     <Ekran yenile={() => k.refetch()}>

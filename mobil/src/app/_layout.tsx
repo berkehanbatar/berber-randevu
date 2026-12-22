@@ -13,6 +13,7 @@ import { Giris } from "@/bilesen/giris";
 import { KapaliEkran } from "@/bilesen/kapali";
 import { UyelikDinleyici } from "@/bilesen/uyelik";
 import { Bos, Dugme, Ekran, SimgeDugme, Yazi, Yukleniyor, hataMesaji } from "@/bilesen/ui";
+import { SeritAlani } from "@/bilesen/serit";
 import { OturumSaglayici, useOturum } from "@/oturum";
 import { useTema } from "@/tema";
 
@@ -107,6 +108,7 @@ function Kapi() {
         <Stack.Screen name="ayar/lisanslar" options={{ title: "Açık kaynak lisansları" }} />
         <Stack.Screen name="+not-found" options={{ title: "Bulunamadı" }} />
       </Stack>
+      <SeritAlani />
     </>
   );
 }

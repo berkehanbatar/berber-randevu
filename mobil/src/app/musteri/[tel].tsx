@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { RandevuSatiri } from "@/bilesen/randevu";
-import { Bolum, Bos, Dugme, Ekran, Kart, Sorgu, Uyari, Yan, Yazi, useSimdi } from "@/bilesen/ui";
+import { BasHarf, Bolum, Bos, Dugme, Ekran, Kart, Sorgu, Uyari, Yan, Yazi, useSimdi } from "@/bilesen/ui";
 import { musteriler } from "@/lib/hesap";
 import { ara } from "@/lib/ulas";
 import { usePanel } from "@/oturum";
@@ -24,8 +24,13 @@ export default function MusteriKarti() {
         {!m ? <Bos simge="person-outline" ad="Müşteri bulunamadı" alt="Son 13 ayda bu numarayla randevu yok." /> : (
           <>
             <Kart>
-              <Yazi boy="baslik" kalin baslik>{m.ad}</Yazi>
-              <Yazi renk="soluk" secilebilir>{telefonGoster(m.telefon)}</Yazi>
+              <Yan ara={12}>
+                <BasHarf ad={m.ad} boy={52} />
+                <View style={{ flex: 1 }}>
+                  <Yazi boy="baslik" kalin baslik>{m.ad}</Yazi>
+                  <Yazi renk="soluk" secilebilir>{telefonGoster(m.telefon)}</Yazi>
+                </View>
+              </Yan>
               <Yan>
                 <Dugme ad="Ara" tur="ikincil" kucuk simge="call-outline" stil={{ flex: 1 }} bas={() => ara(m.telefon)} />
                 <Dugme ad="Randevu ver" kucuk simge="add" stil={{ flex: 1 }} pasif={salon.setup} bas={() => router.push({ pathname: "/randevu/yeni", params: { ad: m.ad === "—" ? "" : m.ad, tel: m.telefon } })} />
@@ -41,7 +46,7 @@ export default function MusteriKarti() {
 
             ) : null}
             <Bolum ad="Randevuları" />
-            <Kart bosluksuz>{m.randevular.slice(0, 60).map((r, i, l) => <RandevuSatiri key={r.id} r={r} simdi={simdi} tarih kuafor={kuaforler.data?.find((k) => k.id === r.barber_id)?.name} son={i === l.length - 1} />)}</Kart>
+            <Kart bosluksuz>{m.randevular.slice(0, 60).map((r, i, l) => <RandevuSatiri key={r.id} r={r} simdi={simdi} tarih adsiz kuafor={kuaforler.data?.find((k) => k.id === r.barber_id)?.name} son={i === l.length - 1} />)}</Kart>
           </>
         )}
       </Sorgu>

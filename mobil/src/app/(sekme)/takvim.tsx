@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-na
 import { musteriAdi, saatUyarisi } from "@/bilesen/randevu";
 import { Dugme, Secenekler, SimgeDugme, Sorgu, Uyari, Yan, Yazi, bilgiVer, sor, titre, useSimdi } from "@/bilesen/ui";
 import { tasimaAyarla, useTasima } from "@/lib/tasima";
+import { seritGoster } from "@/lib/serit";
 import { usePanel } from "@/oturum";
 import { gunAnahtari, gunBaslangici, gunEkle, gunEtiketi, gunHucreleri, haftaBasi, saatMetni } from "@/site";
 import { useTema } from "@/tema";
@@ -69,8 +70,8 @@ export default function Takvim() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hazir, gun, gorunum]);
 
-  const tasi = useEylem((h: { kuafor: string; gun: string; saat: string }) => kaynak.randevuTasi(tasinan!.id, h.kuafor, h.gun, h.saat), { tazele: ["randevular"], bitince: () => tasimaAyarla(null) });
-  const kapat = useEylem((h: { kuafor: string; bas: number }) => kaynak.izinEkle([h.kuafor], new Date(h.bas).toISOString(), new Date(h.bas + 1_800_000).toISOString()), { tazele: ["saatler"] });
+  const tasi = useEylem((h: { kuafor: string; gun: string; saat: string }) => kaynak.randevuTasi(tasinan!.id, h.kuafor, h.gun, h.saat), { tazele: ["randevular"], bitince: () => { tasimaAyarla(null); seritGoster("Randevu taşındı"); } });
+  const kapat = useEylem((h: { kuafor: string; bas: number }) => kaynak.izinEkle([h.kuafor], new Date(h.bas).toISOString(), new Date(h.bas + 1_800_000).toISOString()), { tazele: ["saatler"], mesaj: "Yarım saat kapatıldı" });
 
   const bosaDokun = async (kuafor: string, g: string, dk: number) => {
     const saat = saatMetni(dk);
@@ -96,6 +97,7 @@ export default function Takvim() {
           <SimgeDugme simge="chevron-back" ad="Önceki" bas={() => setGun(gunEkle(gun, -adim))} />
           <Pressable accessibilityRole="button" accessibilityLabel="Bugüne dön" onPress={() => setGun(bugun)} style={{ minHeight: 44, justifyContent: "center" }}>
             <Yazi kalin boy="alt">{gorunum === "gun" ? `${gunEtiketi(gun).tarih} ${gunEtiketi(gun).gun}${gun === bugun ? " · Bugün" : ""}` : `${gunEtiketi(hafta).tarih} – ${gunEtiketi(gunEkle(hafta, 6)).tarih}`}</Yazi>
+            {gun !== bugun ? <Yazi boy="mini" kalin renk="vurgu" stil={{ textAlign: "center" }}>Bugüne dön</Yazi> : null}
           </Pressable>
           <SimgeDugme simge="chevron-forward" ad="Sonraki" bas={() => setGun(gunEkle(gun, adim))} />
         </Yan>
@@ -117,8 +119,7 @@ export default function Takvim() {
         ) : null}
         <Yan stil={{ justifyContent: "space-between" }}>
           <Secenekler secili={gorunum} sec={setGorunum} liste={[{ deger: "gun", ad: "Gün" }, { deger: "hafta", ad: "Hafta" }]} />
-          {gun !== bugun ? <Dugme ad="Bugün" tur="sade" kucuk bas={() => setGun(bugun)} /> : null}
-          <SimgeDugme simge="add-circle" ad="Randevu ekle" renk="vurgu" pasif={salon.setup} bas={() => router.push({ pathname: "/randevu/yeni", params: { gun: gun < bugun ? bugun : gun } })} />
+          <Dugme ad="Randevu ekle" simge="add" kucuk pasif={salon.setup} bas={() => router.push({ pathname: "/randevu/yeni", params: { gun: gun < bugun ? bugun : gun } })} />
         </Yan>
         {gorunum === "hafta" && liste.length > 1 ? <Secenekler kaydir secili={secili?.id ?? null} sec={setKisi} liste={liste.map((k) => ({ deger: k.id, ad: k.name }))} /> : null}
         {tasinan ? <Uyari tur="vurgu" metin={`${tasinan.ad} taşınıyor. Yeni saat için boş bir yere dokun.`}><Dugme ad="Taşımaktan vazgeç" tur="ikincil" kucuk bas={() => tasimaAyarla(null)} /></Uyari> : null}
@@ -136,6 +137,10 @@ export default function Takvim() {
         <ScrollView ref={kaydir} contentContainerStyle={{ paddingBottom: 40 }} style={{ flex: 1 }}>
           <View style={{ flexDirection: "row" }}>
             <View style={{ width: SOL, paddingTop: 8 }}>
+              {/* Şimdiki saat kenarda yazar; çizgi randevuların altından geçer, adların üstünü çizmez. */}
+              {sutunlar.some((c) => c.gun === bugun) && simdiDk >= bas && simdiDk <= son ? (
+                <View style={{ position: "absolute", zIndex: 1, right: 2, top: 8 + ((simdiDk - bas) / 30) * Y - 9, height: 18, borderRadius: 9, paddingHorizontal: 5, justifyContent: "center", backgroundColor: t.hata }}><Text allowFontScaling={false} style={{ fontSize: 11, fontWeight: "700", color: t.zemin, fontVariant: ["tabular-nums"] }}>{saatMetni(Math.floor(simdiDk))}</Text></View>
+              ) : null}
               {Array.from({ length: (son - bas) / 60 }, (_, i) => (
                 <View key={i} style={{ height: Y * 2 }}><Text maxFontSizeMultiplier={1.2} style={{ fontSize: 12, color: t.soluk, textAlign: "right", paddingRight: 6, marginTop: -7, fontVariant: ["tabular-nums"] }}>{saatMetni(bas + i * 60)}</Text></View>
               ))}
@@ -158,10 +163,10 @@ export default function Takvim() {
                         {h.gecmis ? null : <Ionicons name={tasinan ? "arrow-down-circle-outline" : "add"} size={16} color={tasinan ? t.vurgu : t.cizgi} />}
                       </Pressable>
                     ))}
-                    {c.rnd.map(({ r: x, dk }) => <Blok key={x.id} r={x} ust={((dk - bas) / 30) * Y} simdi={simdi} dar={gen < 100} secili={tasinan?.id === x.id} saat={saatMetni(Math.round(dk))} ac={() => (tasi.isPending ? bilgiVer("Taşınıyor…") : router.push(`/randevu/${x.id}`))} />)}
                     {c.gun === bugun && simdiDk >= bas && simdiDk <= son ? (
-                      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: ((simdiDk - bas) / 30) * Y, height: 2, backgroundColor: t.hata }}><View style={{ position: "absolute", left: -4, top: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: t.hata }} /></View>
+                      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: ((simdiDk - bas) / 30) * Y, height: 2, backgroundColor: t.hata }} />
                     ) : null}
+                    {c.rnd.map(({ r: x, dk }) => <Blok key={x.id} r={x} ust={((dk - bas) / 30) * Y} simdi={simdi} dar={gen < 100} secili={tasinan?.id === x.id} saat={saatMetni(Math.round(dk))} ac={() => (tasi.isPending ? bilgiVer("Taşınıyor…") : router.push(`/randevu/${x.id}`))} />)}
                   </View>
                 </View>
               ))}

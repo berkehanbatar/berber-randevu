@@ -20,7 +20,7 @@ export default function Hizmetler() {
             <Kart bosluksuz key={k.id}>
               {l.map((x, i) => {
                 const n = h.data!.fiyatlar.filter((f) => f.service_id === x.id).length;
-                return <Satir key={x.id} ad={x.name} alt={`${k.name} · ${n ? `${n} kuaför yapıyor` : "fiyat girilmemiş"}`} sag={x.active ? undefined : <Rozet ad="Pasif" />} son={i === l.length - 1} bas={() => router.push(`/ayar/hizmet/${x.id}`)} />;
+                return <Satir key={x.id} rozetAdi={x.active ? undefined : "Pasif"} ad={x.name} alt={`${k.name} · ${n ? `${n} kuaför yapıyor` : "fiyat girilmemiş"}`} sag={x.active ? undefined : <Rozet ad="Pasif" />} son={i === l.length - 1} bas={() => router.push(`/ayar/hizmet/${x.id}`)} />;
               })}
             </Kart>
           ) : null;

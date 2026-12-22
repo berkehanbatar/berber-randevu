@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { bilgiVer, hataMesaji, titre } from "@/bilesen/ui";
+import { seritGoster } from "@/lib/serit";
 import { usePanel } from "@/oturum";
 import { gunAnahtari, gunBaslangici, gunEkle } from "@/site";
 
@@ -55,7 +56,7 @@ export function useSalonBilgisi() {
   return useQuery({ queryKey: ["salon", salon.id], queryFn: () => kaynak.salonBilgisi(salon.id), staleTime: 60_000 });
 }
 
-// Yazma işlemleri: başarıda ilgili sorgular tazelenir ve titreşim verilir, hatada Türkçe uyarı çıkar.
+// Yazma işlemleri: başarıda ilgili sorgular tazelenir, titreşim ve (mesaj varsa) altta şerit verilir; hatada Türkçe uyarı çıkar.
 export function useEylem<G>(is: (g: G) => Promise<unknown>, p: { tazele: string[]; bitince?: (g: G) => void; mesaj?: string }) {
   const qc = useQueryClient();
   return useMutation({
@@ -63,8 +64,8 @@ export function useEylem<G>(is: (g: G) => Promise<unknown>, p: { tazele: string[
     onSuccess: async (_, g) => {
       titre("iyi");
       await Promise.all(p.tazele.map((k) => qc.invalidateQueries({ queryKey: [k] })));
-      if (p.mesaj) bilgiVer(p.mesaj);
       p.bitince?.(g);
+      if (p.mesaj) seritGoster(p.mesaj);
     },
     onError: async (e) => {
       titre("hata");

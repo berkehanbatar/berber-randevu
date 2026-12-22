@@ -22,8 +22,9 @@ export function Sutunlar(p: { veri: { ad: string; tam: string; deger: number }[]
           </Pressable>
         ))}
       </View>
-      <View style={{ flexDirection: "row", gap: 2 }}>
-        {p.veri.map((x, n) => <View key={x.tam} style={{ flex: 1, alignItems: "center", overflow: "visible" }}>{n % etiketAdim === 0 ? <Yazi boy="mini" renk="soluk" satir={1} stil={{ width: 44, textAlign: "center" }}>{x.ad}</Yazi> : null}</View>)}
+      {/* Etiket sütundan geniş olabilir: sütunun ortasına göre yerleşir, sütuna sıkışıp kesilmez. */}
+      <View style={{ height: 18 }}>
+        {p.veri.map((x, n) => n % etiketAdim === 0 ? <Yazi key={x.tam} boy="mini" renk="soluk" satir={1} stil={{ position: "absolute", width: 48, marginLeft: -24, left: `${((n + 0.5) / p.veri.length) * 100}%`, textAlign: "center" }}>{x.ad}</Yazi> : null)}
       </View>
     </View>
   );

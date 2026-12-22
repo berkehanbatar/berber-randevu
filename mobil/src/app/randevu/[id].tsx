@@ -66,6 +66,10 @@ export default function RandevuDetay() {
     if (uyari && !(await sor("Yine de taşınsın mı?", uyari, "Yine de taşı"))) return;
     degistir.mutate({ k: seciliKuafor, g: seciliGun, s: saat! });
   };
+  // Bitişten önce "geldi" yazılamadığı için bu işaret o zamana dek düzeltilemez: önce sorulur.
+  const gelmedi = async () => {
+    if (i.geldi || r.status === "completed" || (await sor("Gelmedi olarak işaretlensin mi?", `Saat boşa çıkar. ${saatEtiketi(r.ends_at, tz)} olmadan düzeltemezsin.`, "Gelmedi", true))) isle.mutate(false);
+  };
   return (
     <Ekran>
       <Kart>
@@ -90,7 +94,7 @@ export default function RandevuDetay() {
       {i.geldi || i.gelmedi ? (
         <Yan>
           {i.geldi ? <Dugme ad={r.status === "no_show" ? "Geldi olarak düzelt" : "Geldi"} tur="iyi" simge="checkmark" stil={{ flex: 1 }} bas={() => isle.mutate(true)} bekliyor={isle.isPending} /> : null}
-          {i.gelmedi ? <Dugme ad={r.status === "completed" ? "Gelmedi olarak düzelt" : "Gelmedi"} tur="tehlike" simge="close" stil={{ flex: 1 }} bas={() => isle.mutate(false)} bekliyor={isle.isPending} /> : null}
+          {i.gelmedi ? <Dugme ad={r.status === "completed" ? "Gelmedi olarak düzelt" : "Gelmedi"} tur="tehlike" simge="close" stil={{ flex: 1 }} bas={() => void gelmedi()} bekliyor={isle.isPending} /> : null}
         </Yan>
       ) : null}
       {ileri ? (

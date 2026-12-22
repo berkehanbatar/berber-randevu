@@ -85,6 +85,7 @@ export function Dugme(p: {
     ana: [t.ana, t.anaYazi, t.ana], ikincil: [t.kart, t.yazi, t.cizgi], tehlike: [t.hataZemin, t.hata, t.hataZemin], iyi: [t.iyiZemin, t.iyi, t.iyiZemin], sade: ["transparent", t.vurgu, "transparent"],
   }[p.tur ?? "ana"];
   const kapali = p.pasif || p.bekliyor;
+  const renk = p.pasif ? t.soluk : yazi;
   return (
     <Pressable
       accessibilityRole="button"
@@ -95,12 +96,12 @@ export function Dugme(p: {
       onPress={p.bas}
       hitSlop={p.kucuk ? 4 : 0}
       style={({ pressed }) => [
-        { minHeight: p.kucuk ? 40 : 50, borderRadius: 12, borderCurve: "continuous", paddingHorizontal: p.kucuk ? 12 : 16, paddingVertical: 8, flexDirection: "row", gap: 7, alignItems: "center", justifyContent: "center", backgroundColor: zemin, borderWidth: 1, borderColor: cizgi, opacity: kapali ? 0.45 : pressed ? 0.7 : 1 },
+        { minHeight: p.kucuk ? 40 : 50, borderRadius: 12, borderCurve: "continuous", paddingHorizontal: p.kucuk ? 12 : 16, paddingVertical: 8, flexDirection: "row", gap: 7, alignItems: "center", justifyContent: "center", backgroundColor: p.pasif ? t.pasif : zemin, borderWidth: 1, borderColor: p.pasif ? t.pasif : cizgi, opacity: p.bekliyor ? 0.6 : pressed ? 0.7 : 1 },
         p.stil,
       ]}
     >
-      {p.bekliyor ? <ActivityIndicator color={yazi} /> : p.simge ? <Ionicons name={p.simge} size={p.kucuk ? 17 : 19} color={yazi} /> : null}
-      <Text numberOfLines={2} style={{ color: yazi, fontSize: p.kucuk ? 15 : 16, fontWeight: "600", flexShrink: 1, textAlign: "center" }}>{p.ad}</Text>
+      {p.bekliyor ? <ActivityIndicator color={yazi} /> : p.simge ? <Ionicons name={p.simge} size={p.kucuk ? 17 : 19} color={renk} /> : null}
+      <Text numberOfLines={2} style={{ color: renk, fontSize: p.kucuk ? 15 : 16, fontWeight: "600", flexShrink: 1, textAlign: "center" }}>{p.ad}</Text>
     </Pressable>
   );
 }
@@ -112,25 +113,37 @@ export function SimgeDugme(p: { simge: Simge; ad: string; bas: () => void; renk?
     </Pressable>
   );
 }
-// Listede dokunulabilir satır
-export function Satir(p: { ad: string; alt?: string; deger?: string; simge?: Simge; bas?: () => void; son?: boolean; renk?: keyof Renkler; sag?: ReactNode }) {
+// Kişinin baş harfleri (listede göz hızlı bulsun diye)
+export function BasHarf(p: { ad: string; boy?: number }) {
+  const t = useTema();
+  const b = p.boy ?? 40;
+  const harf = p.ad.split(/\s+/).filter((x) => /^\p{L}/u.test(x)).map((x) => x[0].toLocaleUpperCase("tr-TR"));
+  return (
+    <View accessible={false} style={{ width: b, height: b, borderRadius: b / 2, backgroundColor: t.vurguZemin, alignItems: "center", justifyContent: "center" }}>
+      {harf.length ? <Text allowFontScaling={false} style={{ color: t.vurgu, fontWeight: "700", fontSize: Math.round(b * 0.37) }}>{harf.length > 1 ? harf[0] + harf.at(-1) : harf[0]}</Text> : <Ionicons name="person" size={b * 0.45} color={t.vurgu} />}
+    </View>
+  );
+}
+// Listede dokunulabilir satır. sag: rozet ya da kendi düğmesi; rozetse yazısı rozetAdi ile okutulur.
+export function Satir(p: { sol?: ReactNode; rozetAdi?: string; ad: string; alt?: string; deger?: string; simge?: Simge; bas?: () => void; son?: boolean; renk?: keyof Renkler; sag?: ReactNode }) {
   const t = useTema();
   return (
     <Pressable
       accessibilityRole={p.bas ? "button" : undefined}
-      accessible={!p.sag}
-      accessibilityLabel={[p.ad, p.deger, p.alt].filter(Boolean).join(", ")}
+      accessible={!!p.bas || !p.sag}
+      accessibilityLabel={[p.ad, p.deger, p.alt, p.rozetAdi].filter(Boolean).join(", ")}
       disabled={!p.bas}
       onPress={p.bas}
       style={({ pressed }) => ({ minHeight: 54, paddingHorizontal: 16, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: pressed ? t.pasif : "transparent", borderBottomWidth: p.son ? 0 : 1, borderBottomColor: t.cizgi })}
     >
-      {p.simge ? <Ionicons name={p.simge} size={21} color={t[p.renk ?? "vurgu"] as string} /> : null}
+      {p.sol ?? (p.simge ? <Ionicons name={p.simge} size={21} color={t[p.renk ?? "vurgu"] as string} /> : null)}
       <View style={{ flex: 1, gap: 1 }}>
         <Yazi renk={p.renk} kalin={!!p.alt}>{p.ad}</Yazi>
         {p.alt ? <Yazi boy="kucuk" renk="soluk">{p.alt}</Yazi> : null}
       </View>
       {p.deger ? <Yazi renk="soluk" boy="kucuk">{p.deger}</Yazi> : null}
-      {p.sag ?? (p.bas ? <Ionicons name="chevron-forward" size={18} color={t.girdi} /> : null)}
+      {p.sag}
+      {p.bas ? <Ionicons name="chevron-forward" size={18} color={t.girdi} /> : null}
     </Pressable>
   );
 }
@@ -145,7 +158,7 @@ export function Girdi(p: TextInputProps & { ref?: Ref<ComponentRef<typeof TextIn
       <Yazi boy="kucuk" kalin>{ad}</Yazi>
       <TextInput
         accessibilityLabel={ad}
-        placeholderTextColor={t.girdi}
+        placeholderTextColor={t.ipucu}
         maxFontSizeMultiplier={1.6}
         {...girdi}
         onFocus={(e) => { setOdak(true); p.onFocus?.(e); }}

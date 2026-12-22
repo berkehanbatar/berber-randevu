@@ -1,10 +1,10 @@
 import { useRouter } from "expo-router";
 import { useDeferredValue, useMemo, useState } from "react";
 import { FlatList, View } from "react-native";
-import { Bos, Girdi, Rozet, Satir, Secenekler, Sorgu, Yazi } from "@/bilesen/ui";
+import { BasHarf, Bos, Girdi, Rozet, Satir, Secenekler, Sorgu, Yazi } from "@/bilesen/ui";
 import { musteriAra, musteriler } from "@/lib/hesap";
 import { usePanel } from "@/oturum";
-import { gunAnahtari, gunEtiketi, telefonGoster } from "@/site";
+import { gunAnahtari, gunEtiketi } from "@/site";
 import { useTema } from "@/tema";
 import { useGecmis } from "@/veri/kancalar";
 
@@ -42,8 +42,10 @@ export default function Musteriler() {
           ListEmptyComponent={<Bos simge="people-outline" ad={q ? "Eşleşen müşteri yok" : "Henüz müşteri yok"} alt={q ? "Adın bir parçasını ya da son 4 haneyi dene." : "Telefonu kayıtlı randevular burada müşteri olarak görünür."} />}
           renderItem={({ item: m }) => (
             <Satir
+              sol={<BasHarf ad={m.ad} />}
+              rozetAdi={m.gelmeyen ? `${m.gelmeyen} kez gelmedi` : m.uzaklasti ? "Uzaklaştı" : undefined}
               ad={m.ad}
-              alt={[telefonGoster(m.telefon), `${m.gelen} geliş`, m.sonrakiRandevu ? `sıradaki ${gun(m.sonrakiRandevu)}` : m.sonGelis ? `son ${gun(m.sonGelis)}` : null].filter(Boolean).join(" · ")}
+              alt={[`${m.gelen} geliş`, m.sonrakiRandevu ? `sıradaki ${gun(m.sonrakiRandevu)}` : m.sonGelis ? `son ${gun(m.sonGelis)}` : null, `…${m.telefon.slice(-4)}`].filter(Boolean).join(" · ")}
               sag={m.gelmeyen ? <Rozet ad={`${m.gelmeyen} gelmedi`} tur="hata" /> : m.uzaklasti ? <Rozet ad="Uzaklaştı" tur="uyari" /> : undefined}
               bas={() => router.push(`/musteri/${encodeURIComponent(m.telefon)}`)}
             />
