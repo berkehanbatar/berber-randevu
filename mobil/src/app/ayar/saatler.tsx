@@ -1,28 +1,51 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { Pressable, Switch, View } from "react-native";
 import { AralikSecici, type AralikDk } from "@/bilesen/aralik";
-import { Bolum, Dugme, Ekran, Kart, Satir, Secenekler, SimgeDugme, Sorgu, Yan, Yazi, bilgiVer, sor } from "@/bilesen/ui";
+import { KuaforGunu, Lejant, SaatKutulari, useEtkilenen } from "@/bilesen/saat-izgara";
+import { Bolum, Dugme, Ekran, Kart, Satir, Secenekler, SimgeDugme, Sorgu, Yan, Yazi, sor, useSimdi } from "@/bilesen/ui";
+import { seritGoster } from "@/lib/serit";
 import { usePanel } from "@/oturum";
-import { araligiCoz, dakika, gunAnahtari, gunBaslangici, gunEkle, gunEtiketi, mesaiDisindakiler, saatEtiketi, saatMetni } from "@/site";
-import { useBenimKuaforler, useBugun, useEylem, useRandevular, useSaatler } from "@/veri/kancalar";
-import type { Randevu, SaatVerisi } from "@/veri/tipler";
+import { araligiCoz, araliklariBaloncuga, baloncuklariAraliga, gunAnahtari, gunBaslangici, gunEkle, gunEtiketi, mesaiDisindakiler, saatEtiketi, saatMetni } from "@/site";
+import { useTema } from "@/tema";
+import { useBenimKuaforler, useBugun, useEylem, useSaatler } from "@/veri/kancalar";
+import type { SaatVerisi } from "@/veri/tipler";
 
 const GUN = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 
+type Kisim = "gun" | "hafta" | "izin";
 export default function Saatler() {
+  const p = useLocalSearchParams<{ bolum?: string }>();
   const { liste, ...k } = useBenimKuaforler();
   const s = useSaatler();
+  const bugun = useBugun();
+  const simdi = useSimdi(30_000);
   const [kisi, setKisi] = useState<string | null>(null);
-  const kuafor = kisi ?? liste[0]?.id;
+  const [kisim, setKisim] = useState<Kisim>(p.bolum === "izin" || p.bolum === "hafta" ? p.bolum : "gun");
+  const [gun, setGun] = useState(bugun);
+  const kuafor = liste.find((x) => x.id === kisi) ?? liste[0];
   if (k.data && !liste.length) return <Ekran><Yazi>Aktif kuaför yok.</Yazi></Ekran>;
+  // Bölüm değişince kaydedilmemiş haftalık düzen kaybolmasın diye hepsi yerinde kalır, seçili olan görünür.
+  const goster = (x: Kisim) => ({ display: kisim === x ? "flex" as const : "none" as const, gap: 14 });
   return (
     <Ekran yenile={() => s.refetch()}>
-      {liste.length > 1 ? <Secenekler kaydir secili={kuafor} sec={setKisi} liste={liste.map((x) => ({ deger: x.id, ad: x.name }))} /> : null}
+      <Secenekler kaydir secili={kisim} sec={setKisim} liste={[{ deger: "gun", ad: "Saat kapat" }, { deger: "hafta", ad: "Haftalık düzen" }, { deger: "izin", ad: "İzin ve ek saat" }]} />
+      {liste.length > 1 ? <Secenekler kaydir secili={kuafor?.id ?? null} sec={setKisi} liste={liste.map((x) => ({ deger: x.id, ad: x.name }))} /> : null}
       <Sorgu s={s}>
         {kuafor && s.data ? (
           <>
-            <Izinler kuafor={kuafor} veri={s.data} />
-            <EkSaatler kuafor={kuafor} veri={s.data} />
-            <Haftalik key={kuafor + JSON.stringify(s.data.haftalik)} kuafor={kuafor} veri={s.data} />
+            <View style={goster("gun")}>
+              <Yazi boy="kucuk" renk="soluk">Günü seç, çalışmayacağın saate dokun. Beyaz saat randevuya kapalıdır; yeniden dokununca açılır.</Yazi>
+              <GunSec ad="Gün" gun={gun} sec={setGun} />
+              <Lejant />
+              <KuaforGunu key={kuafor.id + gun} kuafor={kuafor} gun={gun} simdi={simdi} kapat />
+            </View>
+            <View style={goster("hafta")}><Haftalik key={kuafor.id + JSON.stringify(s.data.haftalik)} kuafor={kuafor.id} veri={s.data} /></View>
+            <View style={goster("izin")}>
+              <Izinler kuafor={kuafor.id} veri={s.data} />
+              <EkSaatler kuafor={kuafor.id} veri={s.data} />
+            </View>
           </>
         ) : null}
       </Sorgu>
@@ -30,74 +53,65 @@ export default function Saatler() {
   );
 }
 
-// Değişiklik randevuları iptal etmez; etkilenenler önce listelenip onay istenir (web ile aynı kural).
-function useEtkilenen() {
-  const { salon } = usePanel();
-  const r = useRandevular();
-  return {
-    gelecek: (kuaforler: string[]) => (r.data ?? []).filter((x) => x.status === "confirmed" && kuaforler.includes(x.barber_id) && Date.parse(x.starts_at) > Date.now()),
-    onay: async (l: Randevu[], neden: string) => {
-      if (!r.data) { bilgiVer("Randevular henüz yüklenmedi", "Birkaç saniye sonra tekrar dene."); return false; }
-      if (!l.length) return true;
-      const satir = l.slice(0, 8).map((x) => `${gunEtiketi(gunAnahtari(new Date(x.starts_at), salon.timezone)).tarih} ${saatEtiketi(x.starts_at, salon.timezone)} ${x.customer_name ?? ""}`);
-      return sor(`${l.length} randevu etkileniyor`, `${neden} Randevular iptal olmaz, takvimde kalır:\n\n${satir.join("\n")}${l.length > 8 ? `\n… ve ${l.length - 8} randevu daha` : ""}`, "Yine de kaydet");
-    },
-  };
-}
-
+// Haftalık düzen: gün aç/kapat, açılış–kapanış, mola için saate dokun. Baloncuk = yarım saat (0–47).
 function Haftalik({ kuafor, veri }: { kuafor: string; veri: SaatVerisi }) {
   const { kaynak, salon } = usePanel();
+  const t = useTema();
   const { gelecek, onay } = useEtkilenen();
-  const ilk = () => GUN.map((_, i) => veri.haftalik.filter((h) => h.barber_id === kuafor && h.weekday === i + 1).map((h): AralikDk => [dakika(h.start_time), dakika(h.end_time)]).sort((a, b) => a[0] - b[0]));
-  const [gunler, setGunler] = useState<AralikDk[][]>(ilk);
+  const ilk = GUN.map((_, i) => araliklariBaloncuga(veri.haftalik.filter((h) => h.barber_id === kuafor && h.weekday === i + 1)));
+  const [gunler, setGunler] = useState<number[][]>(ilk);
+  const [eski, setEski] = useState<number[][]>(ilk); // kapatılıp yeniden açılan gün eski saatleriyle gelir
   const [acik, setAcik] = useState<number | null>(null);
-  const degisti = JSON.stringify(gunler) !== JSON.stringify(ilk());
-  const yaz = (g: number, l: AralikDk[]) => setGunler((x) => x.map((y, i) => (i === g ? l : y)));
-  // Bitişik ya da üst üste binen aralıklar tek aralığa iner.
-  const birlestir = (l: AralikDk[]) => [...l].sort((a, b) => a[0] - b[0]).reduce<AralikDk[]>((t, [a, b]) => { const s = t.at(-1); if (s && a <= s[1]) s[1] = Math.max(s[1], b); else t.push([a, b]); return t; }, []);
+  const degisti = JSON.stringify(gunler) !== JSON.stringify(ilk);
+  const yaz = (g: number, l: number[]) => setGunler((x) => x.map((y, i) => (i === g ? [...new Set(l)].sort((a, b) => a - b) : y)));
   const kaydet = useEylem((r: { weekday: number; start: string; end: string }[]) => kaynak.haftalikKaydet(kuafor, r), { tazele: ["saatler"], mesaj: "Çalışma saatleri kaydedildi." });
   const gonder = async () => {
-    const r = gunler.flatMap((l, i) => birlestir(l).map(([a, b]) => ({ weekday: i + 1, start: saatMetni(a), end: saatMetni(b) })));
+    const r = gunler.flatMap((l, i) => baloncuklariAraliga(l).map((a) => ({ weekday: i + 1, ...a })));
     const ekler = veri.ekler.filter((e) => e.barber_id === kuafor);
     // Zaten mesai dışında olan randevular değişiklikten etkilenmez, sayılmaz.
     const once = new Set(mesaiDisindakiler(gelecek([kuafor]), salon.timezone, veri.haftalik.filter((h) => h.barber_id === kuafor), ekler).map((x) => x.id));
     const disi = mesaiDisindakiler(gelecek([kuafor]), salon.timezone, r.map((x) => ({ weekday: x.weekday, start_time: x.start, end_time: x.end })), ekler).filter((x) => !once.has(x.id));
     if (await onay(disi, "Yeni düzende bu randevular çalışma saatlerinin dışında kalıyor.")) kaydet.mutate(r);
   };
-  const molaEkle = (g: number) => {
-    const l = gunler[g];
-    const i = l.findIndex(([a, b]) => b - a >= 90);
-    if (i < 0) return;
-    const [a, b] = l[i];
-    const orta = a <= 720 && b >= 810 ? 750 : Math.round((a + b) / 2 / 30) * 30;
-    yaz(g, [...l.slice(0, i), [a, orta], [orta + 30, b], ...l.slice(i + 1)]);
+  const acKapat = (g: number, v: boolean) => {
+    if (!v) setEski((x) => x.map((y, i) => (i === g ? gunler[g] : y)));
+    yaz(g, v ? (eski[g].length ? eski[g] : gunler.find((l) => l.length) ?? dizi(18, 42)) : []);
+    setAcik(v ? g : null);
   };
   return (
     <>
-      <Bolum ad="Haftalık düzen" />
+      <Yazi boy="kucuk" renk="soluk">Her hafta tekrar eden saatlerin. Güne dokun, açılış ve kapanışı ayarla; mola için saate dokun.</Yazi>
       <Kart bosluksuz>
         {GUN.map((ad, g) => {
           const l = gunler[g];
+          const [bas, son] = [l[0], l.at(-1)!];
+          const ozet = l.length ? baloncuklariAraliga(l).map((a) => `${a.start}–${a.end}`).join(", ") : "Kapalı";
           return (
-            <Kart key={ad} bosluksuz stil={{ borderWidth: 0, borderRadius: 0 }}>
-              <Satir ad={ad} deger={l.length ? l.map(([a, b]) => `${saatMetni(a)}–${saatMetni(b)}`).join(", ") : "Kapalı"} bas={() => setAcik(acik === g ? null : g)} son={g === 6 && acik !== g} />
-              {acik === g ? (
-                <Kart stil={{ borderWidth: 0, borderRadius: 0 }}>
-                  {l.map((a, i) => <AralikSecici key={i} a={a} degis={(n) => yaz(g, l.map((x, j) => (j === i ? n : x)))} sil={() => yaz(g, l.filter((_, j) => j !== i))} />)}
-                  <Yan sar>
-                    {l.length ? <Dugme ad="Mola ekle" tur="ikincil" kucuk bas={() => molaEkle(g)} /> : <Dugme ad="Bu gün çalışılıyor" tur="ikincil" kucuk bas={() => yaz(g, [[540, 1260]])} />}
-                    <Dugme ad="Tüm günlere kopyala" tur="ikincil" kucuk bas={() => setGunler((x) => x.map(() => l.map(([a, b]): AralikDk => [a, b])))} />
-                  </Yan>
-                </Kart>
+            <View key={ad} style={{ borderBottomWidth: g === 6 ? 0 : 1, borderBottomColor: t.cizgi }}>
+              <Yan stil={{ paddingRight: 16 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${ad}, ${ozet}`} accessibilityState={{ expanded: acik === g }} disabled={!l.length} onPress={() => setAcik(acik === g ? null : g)}
+                  style={({ pressed }) => ({ flex: 1, minHeight: 60, paddingLeft: 16, paddingVertical: 9, flexDirection: "row", alignItems: "center", gap: 8, opacity: pressed ? 0.6 : 1 })}>
+                  <View style={{ flex: 1 }}><Yazi kalin>{ad}</Yazi><Yazi boy="kucuk" renk="soluk">{ozet}</Yazi></View>
+                  {l.length ? <Ionicons name={acik === g ? "chevron-up" : "chevron-down"} size={18} color={t.girdi} /> : null}
+                </Pressable>
+                <Switch accessibilityLabel={`${ad} çalışılıyor`} value={l.length > 0} onValueChange={(v) => acKapat(g, v)} trackColor={{ true: t.iyi, false: t.pasif }} />
+              </Yan>
+              {acik === g && l.length ? (
+                <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
+                  <AralikSecici a={[bas * 30, (son + 1) * 30]} degis={([a, b]) => yaz(g, [...l.filter((i) => i * 30 >= a && (i + 1) * 30 <= b), ...dizi(a / 30, bas), ...dizi(son + 1, b / 30)])} />
+                  <SaatKutulari ad={ad} liste={dizi(bas, son + 1).map((i) => ({ dk: i * 30, durum: l.includes(i) ? "bos" as const : "kapali" as const, ek: l.includes(i) ? "Açık" : "Mola" }))} bas={(dk) => yaz(g, l.includes(dk / 30) ? l.filter((i) => i !== dk / 30) : [...l, dk / 30])} />
+                  <Dugme ad="Bu saatleri açık günlere kopyala" tur="ikincil" kucuk bas={() => { setGunler((x) => x.map((y) => (y.length ? [...l] : y))); seritGoster("Açık günlere kopyalandı. Kaydetmeyi unutma."); }} />
+                </View>
               ) : null}
-            </Kart>
+            </View>
           );
         })}
       </Kart>
-      <Dugme ad="Haftalık düzeni kaydet" pasif={!degisti} bekliyor={kaydet.isPending} bas={() => void gonder()} />
+      <Dugme ad={degisti ? "Haftalık düzeni kaydet" : "Değişiklik yok"} pasif={!degisti} bekliyor={kaydet.isPending} bas={() => void gonder()} />
     </>
   );
 }
+const dizi = (a: number, b: number) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i);
 
 function GunSec(p: { ad: string; gun: string; sec: (g: string) => void; enAz?: string }) {
   const bugun = useBugun();
@@ -139,7 +153,7 @@ function Izinler({ kuafor, veri }: { kuafor: string; veri: SaatVerisi }) {
   };
   return (
     <>
-      <Bolum ad="İzin ve kapalı saatler" sag={<SimgeDugme simge={ac ? "close" : "add-circle"} ad={ac ? "Vazgeç" : "İzin ekle"} renk="vurgu" bas={() => setAc(!ac)} />} />
+      <Bolum ad="İzin ve tatil" sag={<SimgeDugme simge={ac ? "close" : "add-circle"} ad={ac ? "Vazgeç" : "İzin ekle"} renk="vurgu" bas={() => setAc(!ac)} />} />
       {ac ? (
         <Kart>
           <Secenekler secili={tam ? "gun" : "saat"} sec={(v) => setTam(v === "gun")} liste={[{ deger: "gun", ad: "Tüm gün" }, { deger: "saat", ad: "Saat aralığı" }]} />

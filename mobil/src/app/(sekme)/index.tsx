@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { DurumRozeti, RandevuSatiri, musteriAdi } from "@/bilesen/randevu";
+import { KuaforGunu, Lejant } from "@/bilesen/saat-izgara";
 import { Kurulum } from "@/bilesen/kurulum";
 import { Bolum, Bos, Dugme, Ekran, Kart, Secenekler, Sorgu, Uyari, Yan, Yazi, sor, useSimdi } from "@/bilesen/ui";
 import { etkin, isaretsizler, kalanSure, sayac, siradaki } from "@/lib/hesap";
@@ -53,6 +54,29 @@ export default function Bugun() {
         {kalan.some((x) => x.customer_phone) ? (
           <Dugme ad="Gecikiyorum, müşterilere haber ver" tur="ikincil" simge="alarm-outline" bas={() => router.push("/randevu/gecikme")} />
         ) : null}
+        {salon.setup ? null : (
+          <>
+            <Bolum ad="Bugünün saatleri" sag={<Dugme ad="Takvim" tur="sade" kucuk bas={() => router.push("/takvim")} />} />
+            <Lejant />
+            {liste.filter((k) => suz === "hepsi" || k.id === suz).map((k) => <KuaforGunu key={k.id} kuafor={k} gun={bugun} simdi={simdi} />)}
+          </>
+        )}
+        {isaretsiz.length ? (
+          <>
+            <Bolum ad={`Geldi mi? (${isaretsiz.length})`} />
+            <Kart bosluksuz>
+              {isaretsiz.slice(0, 6).map((x, i, l) => <RandevuSatiri key={x.id} r={x} simdi={simdi} kuafor={ad(x.barber_id)} isaret tarih={gunAnahtari(new Date(x.starts_at), salon.timezone) !== bugun} son={i === l.length - 1} />)}
+            </Kart>
+          </>
+        ) : null}
+        <Bolum ad={`Bugünün randevuları${toplam ? ` (${toplam})` : ""}`} />
+        {gunun.some(etkin) ? (
+          <Kart bosluksuz>
+            {gunun.filter(etkin).map((x, i, l) => <RandevuSatiri key={x.id} r={x} simdi={simdi} kuafor={ad(x.barber_id)} son={i === l.length - 1} />)}
+          </Kart>
+        ) : (
+          <Kart><Bos simge="cafe-outline" ad="Bugün randevu yok" alt="Boş saatlerini paylaşarak takvimi doldurabilirsin."><Dugme ad="Boş saatleri paylaş" tur="ikincil" bas={() => router.push("/ayar/paylas")} /></Bos></Kart>
+        )}
         <Kart>
           <Yan stil={{ justifyContent: "space-around" }}>
             <Sayi deger={String(gelen.length)} ad="gelen" />
@@ -66,22 +90,6 @@ export default function Bugun() {
             </View>
           ) : null}
         </Kart>
-        {isaretsiz.length ? (
-          <>
-            <Bolum ad={`Geldi mi? (${isaretsiz.length})`} />
-            <Kart bosluksuz>
-              {isaretsiz.slice(0, 6).map((x, i, l) => <RandevuSatiri key={x.id} r={x} simdi={simdi} kuafor={ad(x.barber_id)} isaret tarih={gunAnahtari(new Date(x.starts_at), salon.timezone) !== bugun} son={i === l.length - 1} />)}
-            </Kart>
-          </>
-        ) : null}
-        <Bolum ad="Bugünün randevuları" />
-        {gunun.some(etkin) ? (
-          <Kart bosluksuz>
-            {gunun.filter(etkin).map((x, i, l) => <RandevuSatiri key={x.id} r={x} simdi={simdi} kuafor={ad(x.barber_id)} son={i === l.length - 1} />)}
-          </Kart>
-        ) : (
-          <Kart><Bos simge="cafe-outline" ad="Bugün randevu yok" alt="Boş saatlerini paylaşarak takvimi doldurabilirsin."><Dugme ad="Boş saatleri paylaş" tur="ikincil" bas={() => router.push("/ayar/paylas")} /></Bos></Kart>
-        )}
       </Sorgu>
     </Ekran>
   );

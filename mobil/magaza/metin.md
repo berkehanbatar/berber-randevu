@@ -28,7 +28,7 @@ TAKVİM
 • Gün ve hafta görünümü, bütün kuaförler yan yana
 • Boş saate dokun, randevuyu ekle
 • Randevuyu birkaç dokunuşla başka saate ya da kuaföre taşı
-• Basılı tutarak saati kapat
+• Çalışmayacağın saate dokun, kapansın
 • Aynı saate iki randevu yazılamaz
 
 SALONDA

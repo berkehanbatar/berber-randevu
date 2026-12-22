@@ -1,6 +1,6 @@
 // Panel hesapları: sıradaki randevu, müşteri özeti, rapor. Saf fonksiyonlar (birim testli).
 import type { CanliDurum, Randevu } from "../veri/tipler";
-import { gunAnahtari, gunBaslangici, gunEkle, isoGun, type Hucre } from "../site";
+import { dakika, gunAnahtari, gunBaslangici, gunEkle, isoGun, type Hucre } from "../site";
 
 const ms = (iso: string) => Date.parse(iso);
 export const etkin = (r: Randevu) => r.status !== "cancelled";
@@ -174,3 +174,37 @@ export function isaretlenebilir(r: Randevu, simdi: number) {
 // Müşteriye gönderilecek boş saat listesi: "10:00, 10:30, 14:00"
 // enErken: gün başından dakika; bugün için şimdiki dakika verilir (başlamış saat önerilmez).
 export const bosSaatler = (h: Hucre[], enErken = -1) => h.filter((x) => x.durum === "bos" && x.dk > enErken).map((x) => x.dk);
+
+// ------------------------------------------------------------------ saat ızgarası
+// Sitedeki panelle aynı renk dili: bos yeşil, dolu kırmızı, gecmis gri, kapali beyaz.
+export type SaatHucresi = { dk: number; durum: "bos" | "dolu" | "gecmis" | "kapali"; r?: Randevu; devam?: boolean };
+type Aralik = { start_time: string; end_time: string };
+// Bir kuaförün bir günü: çalışma saatlerindeki yarım saatler, artı mesai dışına yazılmış randevular.
+// saatler ve ekler o kuaförün, izinler çözülmüş [baş, son) anlarıdır.
+export function gunSaatleri(p: {
+  gun: string; tz: string; simdi: number; saatler: (Aralik & { weekday: number })[]; ekler: (Aralik & { day: string })[]; izinler: [number, number][]; randevular: Randevu[];
+}): SaatHucresi[] {
+  const gb = ms(gunBaslangici(p.gun, p.tz));
+  const gs = ms(gunBaslangici(gunEkle(p.gun, 1), p.tz));
+  const l = p.randevular.filter((r) => etkin(r) && ms(r.starts_at) >= gb && ms(r.starts_at) < gs).sort((a, b) => ms(a.starts_at) - ms(b.starts_at));
+  const dkler = new Set<number>();
+  for (const s of [...p.saatler.filter((x) => x.weekday === isoGun(p.gun)), ...p.ekler.filter((x) => x.day === p.gun)])
+    for (let dk = dakika(s.start_time); dk + 30 <= dakika(s.end_time); dk += 30) dkler.add(dk);
+  const ortusur = (r: Randevu, dk: number) => ms(r.starts_at) < gb + (dk + 30) * 60_000 && ms(r.ends_at) > gb + dk * 60_000;
+  for (const r of l) if (![...dkler].some((dk) => ortusur(r, dk))) dkler.add(Math.round((ms(r.starts_at) - gb) / 60_000));
+  let onceki: string | undefined;
+  return [...dkler].sort((a, b) => a - b).map((dk): SaatHucresi => {
+    const [a, b] = [gb + dk * 60_000, gb + (dk + 30) * 60_000];
+    // "Gelmedi" saati boşaltır: yerine yazılan varsa o görünür.
+    const o = l.filter((r) => ortusur(r, dk));
+    const r = o.find((x) => x.status !== "no_show") ?? o[0];
+    const devam = !!r && r.id === onceki;
+    onceki = r?.id;
+    if (r) return { dk, r, devam, durum: b <= p.simdi || r.status === "no_show" ? "gecmis" : "dolu" };
+    if (a <= p.simdi) return { dk, durum: "gecmis" };
+    return { dk, durum: p.izinler.some(([x, y]) => x < b && y > a) ? "kapali" : "bos" };
+  });
+}
+// Kapalı bir aralığın içinden [a, b) açılınca geriye kalan kapalı parçalar.
+export const izindenCikar = ([x, y]: [number, number], [a, b]: [number, number]) =>
+  ([[x, Math.min(a, y)], [Math.max(b, x), y]] as [number, number][]).filter(([p, q]) => q > p);

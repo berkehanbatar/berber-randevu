@@ -36,7 +36,8 @@ export function demoKaynagi(rol: Rol = "sahip"): Kaynak {
   let cakismalar = [{ service_a: "h1", service_b: "h3" }, { service_a: "h2", service_b: "h3" }];
   let haftalik: HaftalikSaat[] = kuaforler.flatMap((k) => [1, 2, 3, 4, 5, 6, 7].map((g) => ({ barber_id: k.id, weekday: g, start_time: "09:00:00", end_time: "21:00:00" })));
   let ekler: EkSaat[] = [];
-  let izinler: Izin[] = [];
+  const ogle = Date.parse(gunBaslangici(gunEkle(bugun, 1), TZ)) + 780 * 60_000; // yarın 13:00–14:00 kapalı
+  let izinler: Izin[] = [{ id: "i1", barber_id: "k1", period: `[${new Date(ogle).toISOString()},${new Date(ogle + 3_600_000).toISOString()})` }];
   const hesaplar: Record<string, string> = { k2: "selim@ornek.com" };
   let fotolar: SalonFoto[] = [];
   const salon: SalonBilgisi = {
@@ -61,6 +62,7 @@ export function demoKaynagi(rol: Rol = "sahip"): Kaynak {
     x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
     return ((x ^ (x >>> 14)) >>> 0) % n;
   };
+  const dilim = Math.floor(simdi / 1_800_000) * 1_800_000; // içinde bulunulan yarım saat
   for (let g = -62; g <= 6; g++) {
     const gun = gunEkle(bugun, g);
     if (isoGun(gun) === 7 && g !== 0) continue;
@@ -68,7 +70,7 @@ export function demoKaynagi(rol: Rol = "sahip"): Kaynak {
     for (const k of ["k1", "k2"]) {
       for (let dk = 540; dk < 1260; dk += 30) {
         const bas = gb + dk * 60_000;
-        if (g === 0 && Math.abs(bas - simdi) < 3_600_000) continue; // şimdiki saatler aşağıda elle
+        if (g === 0 && Math.abs(bas - dilim) <= 3_600_000) continue; // şimdiki saatler aşağıda elle
         if (zar(100) > (g <= 0 ? 44 : 34 - g * 3)) continue;
         const z = zar(100);
         const gecti = bas + 1_800_000 <= simdi;
@@ -78,13 +80,12 @@ export function demoKaynagi(rol: Rol = "sahip"): Kaynak {
       }
     }
   }
-  // Açılışta geri sayım görünsün: biri koltukta, sıradaki 12 dakika sonra.
-  const dk = Math.floor(simdi / 60_000) * 60_000;
-  ekle(dk - 18 * 60_000, "k1", ["h3"], 0, "confirmed", "online");
-  ekle(dk + 12 * 60_000, "k1", ["h1"], 4, "confirmed", "online");
-  ekle(dk + 42 * 60_000, "k1", ["h3", "h5"], 7, "confirmed", "phone");
-  ekle(dk + 27 * 60_000, "k2", ["h2"], 9, "confirmed", "online");
-  ekle(dk - 55 * 60_000, "k2", ["h1"], 11, "confirmed", "online");
+  // Açılışta geri sayım görünsün: biri koltukta, sıradaki bir sonraki yarım saatte.
+  ekle(dilim, "k1", ["h3"], 0, "confirmed", "online");
+  ekle(dilim + 1_800_000, "k1", ["h1"], 4, "confirmed", "online");
+  ekle(dilim + 3_600_000, "k1", ["h3", "h5"], 7, "confirmed", "phone");
+  ekle(dilim + 1_800_000, "k2", ["h2"], 9, "confirmed", "online");
+  ekle(dilim - 3_600_000, "k2", ["h1"], 11, "confirmed", "online");
 
   const bul = (id: string) => randevular.find((r) => r.id === id) ?? hata("NOT_FOUND");
   const cakisan = (k: string, a: number, b: number, haric?: string) =>

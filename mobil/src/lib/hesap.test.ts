@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canliDurum, isaretlenebilir, kalanSure, musteriAra, musteriler, rapor, sayac, siradaki } from "./hesap";
+import { canliDurum, gunSaatleri, isaretlenebilir, izindenCikar, kalanSure, musteriAra, musteriler, rapor, sayac, siradaki } from "./hesap";
 import { bosSaatMetni, gecikmeMetni, hatirlatmaMetni, whatsappAdresi } from "./mesaj";
 import type { Randevu } from "../veri/tipler";
 
@@ -84,4 +84,31 @@ it("mesajlar", () => {
   expect(bosSaatMetni("Salon", [{ gun: "2026-12-23", dakikalar: [600, 630] }, { gun: "2026-12-24", dakikalar: [] }], "l")).toBe("Salon boş saatler\n23 Ara Çar: 10:00, 10:30\nRandevu: l");
   expect(whatsappAdresi("0532 123 45 67", "a b")).toBe("https://wa.me/905321234567?text=a%20b");
   expect(whatsappAdresi("0216 123 45 67", "a")).toBeNull();
+});
+
+describe("saat ızgarası", () => {
+  // Çarşamba 11:00–14:00 çalışma, şimdi 12:00
+  const g = (randevular: Randevu[], izinler: [number, number][] = [], weekday = 3) =>
+    gunSaatleri({ gun: "2026-12-23", tz: TZ, simdi, saatler: [{ weekday, start_time: "11:00:00", end_time: "14:00:00" }], ekler: [], izinler, randevular }).map((h) => `${h.dk / 60}${h.durum}${h.r ? "*" : ""}`);
+  it("geçmiş gri, süren ve gelecek dolu, boş, kapalı", () => {
+    const l = [r(-60, { status: "completed" }), r(0), r(60)];
+    expect(g(l, [[simdi + 90 * 60_000, simdi + 120 * 60_000]])).toEqual(["11gecmis*", "11.5gecmis", "12dolu*", "12.5bos", "13dolu*", "13.5kapali"]);
+  });
+  it("iptal görünmez, gelmeyenin yerine yazılan görünür", () => {
+    const yeni = r(0, { source: "walk_in", status: "completed" });
+    expect(gunSaatleri({ gun: "2026-12-23", tz: TZ, simdi, saatler: [{ weekday: 3, start_time: "12:00", end_time: "13:00" }], ekler: [], izinler: [], randevular: [r(0, { status: "no_show" }), yeni, r(30, { status: "cancelled" })] }).map((h) => h.r?.id)).toEqual([yeni.id, undefined]);
+  });
+  it("izinli saatteki ve mesai dışındaki randevu kaybolmaz", () => {
+    expect(g([r(60), r(300)], [[simdi, simdi + gun * 60_000]]).filter((x) => x.includes("*"))).toEqual(["13dolu*", "17dolu*"]);
+    expect(g([], [], 5)).toEqual([]);
+  });
+  it("yarım saatten taşan kayıt iki kutuda, ikincisi devam", () => {
+    const h = gunSaatleri({ gun: "2026-12-23", tz: TZ, simdi, saatler: [{ weekday: 3, start_time: "12:00", end_time: "13:00" }], ekler: [], izinler: [], randevular: [r(7)] });
+    expect(h.map((x) => x.devam)).toEqual([false, true]);
+  });
+  it("kapalı aralıktan saat açma kalan parçaları korur", () => {
+    expect(izindenCikar([0, 90], [30, 60])).toEqual([[0, 30], [60, 90]]);
+    expect(izindenCikar([30, 60], [30, 60])).toEqual([]);
+    expect(izindenCikar([30, 90], [30, 60])).toEqual([[60, 90]]);
+  });
 });
