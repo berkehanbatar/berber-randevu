@@ -16,6 +16,10 @@ export type Ben = {
   silinmeTarihi: string | null;
 };
 
+// Sahibin üyelik durumu (panel_uyelik, migration 59). bitis: ödenmiş son gün.
+export type Uyelik = { bitis: string; kapali: boolean; hazirlik: boolean; yayinIstendi: boolean; deneme: boolean; apple: boolean };
+export type KayitBilgisi = { ad: string; salon: string; sehir: string; telefon: string; eposta: string; sifre: string; okudum: boolean };
+
 export type Randevu = {
   id: string;
   barber_id: string;

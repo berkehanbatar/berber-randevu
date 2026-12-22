@@ -101,13 +101,14 @@ export function demoKaynagi(rol: Rol = "sahip"): Kaynak {
 
   const ben: Ben = {
     kullaniciId: "demo", eposta: "demo", durum: "acik", rol, kuaforId: rol === "kuafor" ? "k2" : null, sifreDegismeli: false, yoneticiErisimi: false,
-    uyelikBitis: rol === "sahip" ? gunEkle(bugun, 120) : null, silinmeTarihi: null, salon: { id: "demo", slug: "demo-salon", name: salon.name, timezone: TZ, setup: false },
+    uyelikBitis: rol === "sahip" ? gunEkle(bugun, 2) : null, silinmeTarihi: null, salon: { id: "demo", slug: "demo-salon", name: salon.name, timezone: TZ, setup: false },
   };
 
   return {
     demo: true,
     async ben() { return acik ? { ...ben, salon: { ...ben.salon!, name: salon.name } } : null; },
     async giris() { acik = true; },
+    async kayit() { return true; },
     async cikis() { acik = false; },
     async sifreDegistir() { await bekle(); },
     async hesabimiSil() { acik = false; },
@@ -199,6 +200,10 @@ export function demoKaynagi(rol: Rol = "sahip"): Kaynak {
     async salonFotoSirala(_s, l) { fotolar.sort((a, b) => l.indexOf(a.id) - l.indexOf(b.id)); },
     async salonGorsel(_s, tur, d) { salon[tur === "logo" ? "logo_path" : "cover_path"] = d?.uri ?? null; },
     fotoAdresi: (_k, yol) => yol,
+
+    async uyelik() { return { bitis: ben.uyelikBitis ?? bugun, kapali: false, hazirlik: false, yayinIstendi: false, deneme: true, apple: false }; },
+    async uyelikIsle() { return ben.uyelikBitis ?? bugun; },
+    async yayinIste() {},
 
     async silmeOnizle() {
       return randevular.filter((r) => r.status === "confirmed" && Date.parse(r.starts_at) > Date.now())

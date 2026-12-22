@@ -52,7 +52,15 @@ GİZLİLİK
 • Reklam yok, izleme yok
 • Bildirimlerde müşteri adı ve telefonu yer almaz
 
-Uygulama yalnız salon sahipleri ve kuaförler içindir. Giriş için kuaforrandevun.com salon hesabı gerekir. Hesabın yoksa giriş ekranındaki demo ile sahip ve kuaför görünümünü deneyebilirsin.
+Uygulama yalnız salon sahipleri ve kuaförler içindir. Salon sahibi hesabını uygulamadan açar; salon doğrulanınca yayına girer. Kuaförün hesabını salon sahibi açar. Hesap açmadan önce giriş ekranındaki demo ile bütün özellikleri deneyebilirsin.
+
+ÜYELİK
+• Salon yayına girince 3 gün ücretsiz, kart bilgisi istenmez
+• Sonrası aylık üyelik: bütün kuaförler dahil, ek ücret yok
+• Ödeme Apple hesabından alınır. Dönem bitmeden en az 24 saat önce iptal edilmezse her ay kendiliğinden yenilenir. iPhone Ayarlar > Apple Hesabı > Abonelikler bölümünden iptal edebilirsin.
+
+Kullanım koşulları: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Gizlilik: https://kuaforrandevun.com/aydinlatma/salon
 
 ## Kategori
 İş (birincil), Verimlilik (ikincil)
@@ -62,17 +70,21 @@ Uygulama yalnız salon sahipleri ve kuaförler içindir. Giriş için kuaforrand
 
 ## Adresler
 - Destek: https://kuaforrandevun.com
-- Gizlilik politikası: https://kuaforrandevun.com/aydinlatma
+- Gizlilik politikası: https://kuaforrandevun.com/aydinlatma/salon
 
 ## İnceleme notu (App Review, İngilizce)
-This app is the management panel for barbershops that already use kuaforrandevun.com. It is for shop owners and barbers, not for customers.
+This app is the management panel for barbershops on kuaforrandevun.com. It is for shop owners and barbers, not for customers.
 
-No account is needed for review: tap "Salon sahibi olarak dene" (shop owner) or "Kuaför olarak dene" (barber) on the login screen. Demo mode opens every screen with sample data stored only in memory.
+Most of the app can be reviewed without an account: tap "Salon sahibi olarak dene" (shop owner) or "Kuaför olarak dene" (barber) on the login screen. Demo mode opens every screen with sample data stored only in memory.
 
 Live Activity in demo mode: Diğer > Bildirim ve geri sayım > Bildirimleri aç > Sayacı şimdi göster. A countdown to the next sample appointment appears on the Lock Screen.
 
-Accounts are created by us for each shop, so the app has no sign-up. Nothing is sold in the app and it contains no purchase links. Account deletion: Diğer > Hesabım.
+Sign-up: "Salon sahibiyim, hesap aç" on the login screen. A new shop is not visible to customers until we verify it by phone; the 3-day free period starts when it goes live. Barber accounts are created by the shop owner.
+
+Subscription (auto-renewable, 1 month): sign in with the review account below, then Diğer > Üyelik. The same membership is valid on the website. Restore and manage buttons are on that screen. In demo mode purchases are disabled.
+
+Account deletion: Diğer > Hesabım.
 
 ## Gizlilik yanıtları (App Privacy)
 İzleme: Hayır. Hepsi "Uygulama işlevselliği" amaçlı ve kimliğe bağlı:
-Ad, Telefon numarası, E-posta adresi, Fotoğraflar, Kullanıcı kimliği, Cihaz kimliği (bildirim adresi).
+Ad, Telefon numarası, E-posta adresi, Fotoğraflar, Kullanıcı kimliği, Cihaz kimliği (bildirim adresi), Satın alma geçmişi.

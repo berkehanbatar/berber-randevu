@@ -1,5 +1,5 @@
 import type {
-  Ben, BildirimAyari, CanliDurum, Dosya, HizmetVerisi, Kuafor, Randevu, SaatVerisi, SalonBilgisi, SalonFoto, SilinecekRandevu, YeniRandevu,
+  Ben, BildirimAyari, CanliDurum, Dosya, HizmetVerisi, Kuafor, Randevu, SaatVerisi, SalonBilgisi, SalonFoto, SilinecekRandevu, YeniRandevu, KayitBilgisi, Uyelik,
 } from "./tipler";
 
 // Uygulamanın bütün veri işlemleri. İki uygulaması var: supabase.ts (gerçek) ve demo.ts (cihazda
@@ -8,6 +8,7 @@ export interface Kaynak {
   demo: boolean;
   ben(): Promise<Ben | null>; // null = oturum yok
   giris(eposta: string, sifre: string, dogrulama: string): Promise<void>;
+  kayit(b: KayitBilgisi, dogrulama: string): Promise<boolean>; // true = oturum da açıldı
   cikis(): Promise<void>;
   sifreDegistir(mevcut: string, yeni: string, dogrulama: string): Promise<void>;
   hesabimiSil(): Promise<void>;
@@ -49,6 +50,10 @@ export interface Kaynak {
   salonFotoSirala(salonId: string, sirali: string[]): Promise<void>;
   salonGorsel(salonId: string, tur: "logo" | "kapak", dosya: Dosya | null): Promise<void>;
   fotoAdresi(kova: "barber-photos" | "salon-photos", yol: string | null): string | null;
+
+  uyelik(): Promise<Uyelik>;
+  uyelikIsle(makbuz: string): Promise<string>; // App Store makbuzu -> yeni bitiş günü
+  yayinIste(): Promise<void>;
 
   silmeOnizle(): Promise<SilinecekRandevu[]>;
   silmeIste(): Promise<void>;

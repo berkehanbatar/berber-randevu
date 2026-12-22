@@ -5,6 +5,7 @@ import { useOturum } from "@/oturum";
 import { ILETISIM_EPOSTA } from "@/site";
 import { SITE } from "@/veri/supabase";
 import { Dogrulama } from "./dogrulama";
+import { Kayit } from "./kayit";
 import { Dugme, Ekran, Girdi, Kart, Uyari, Yazi, hataMesaji, titre } from "./ui";
 
 export function Giris() {
@@ -15,6 +16,7 @@ export function Giris() {
   const [dogrula, setDogrula] = useState(false);
   const [bekliyor, setBekliyor] = useState(false);
   const [hata, setHata] = useState("");
+  const [kayit, setKayit] = useState(false);
   const sifreRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const basla = () => {
@@ -36,6 +38,7 @@ export function Giris() {
       setBekliyor(false);
     }
   };
+  if (kayit) return <Kayit geri={() => setKayit(false)} />;
   return (
     <Ekran ustBosluk>
       <View style={{ alignItems: "center", gap: 10, paddingVertical: 24 }}>
@@ -49,6 +52,7 @@ export function Giris() {
         <Dugme ad={goster ? "Şifreyi gizle" : "Şifreyi göster"} tur="sade" kucuk bas={() => setGoster(!goster)} stil={{ alignSelf: "flex-start" }} />
         {hata ? <Uyari tur="hata" metin={hata} /> : null}
         <Dugme ad="Giriş yap" bas={basla} bekliyor={bekliyor} />
+        <Dugme ad="Salon sahibiyim, hesap aç" tur="ikincil" bas={() => setKayit(true)} pasif={bekliyor} />
       </Kart>
       <Kart>
         <Yazi kalin>Uygulamayı denemek ister misin?</Yazi>
@@ -56,7 +60,7 @@ export function Giris() {
         <Dugme ad="Salon sahibi olarak dene" tur="ikincil" simge="storefront-outline" bas={() => demoAc("sahip")} />
         <Dugme ad="Kuaför olarak dene" tur="ikincil" simge="cut-outline" bas={() => demoAc("kuafor")} />
       </Kart>
-      <Yazi boy="kucuk" renk="soluk" stil={{ textAlign: "center" }}>Kuaförsen giriş bilgilerini salon sahibi verir. Salon sahibiysen, şifreni unuttuysan ya da yardım gerekiyorsa bize yaz. Müşteriler randevuyu bu uygulamadan değil, salonun internet sayfasından alır.</Yazi>
+      <Yazi boy="kucuk" renk="soluk" stil={{ textAlign: "center" }}>Kuaförsen giriş bilgilerini salon sahibi verir. Şifreni unuttuysan ya da yardım gerekiyorsa bize yaz. Müşteriler randevuyu bu uygulamadan değil, salonun internet sayfasından alır.</Yazi>
       <Dugme ad={ILETISIM_EPOSTA} tur="sade" kucuk bas={() => void Linking.openURL(`mailto:${ILETISIM_EPOSTA}`)} />
       <Dugme ad="Aydınlatma metni" tur="sade" kucuk bas={() => void Linking.openURL(`${SITE}/aydinlatma`)} />
       <Dogrulama acik={dogrula} bitti={(j) => void gir(j)} vazgec={() => setDogrula(false)} hata={() => { setDogrula(false); setHata("Güvenlik doğrulaması yüklenemedi. İnternet bağlantını kontrol edip tekrar dene."); }} />

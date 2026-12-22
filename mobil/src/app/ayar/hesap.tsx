@@ -48,6 +48,7 @@ export default function Hesap() {
           <Bolum ad={sahip ? m.baslik : "Hesabımı sil"} />
           {sahip ? (
             <Kart>
+              <Yazi boy="kucuk" renk="soluk">App Store üyeliğin varsa onu ayrıca iptal etmen gerekir: Diğer → Üyelik.</Yazi>
               <Yazi boy="kucuk" renk="soluk">{`${m.aciklama} Giriş hesabın da salonla birlikte silinir.`}</Yazi>
               {silme === null ? (
                 <Dugme ad="Salonu ve hesabımı sil" tur="tehlike" bekliyor={bekliyor} bas={() => void dene(async () => setSilme(await kaynak.silmeOnizle()))} />

@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { DurumRozeti, RandevuSatiri, musteriAdi } from "@/bilesen/randevu";
+import { Kurulum } from "@/bilesen/kurulum";
 import { Bolum, Bos, Dugme, Ekran, Kart, Secenekler, Sorgu, Uyari, Yan, Yazi, useSimdi } from "@/bilesen/ui";
 import { etkin, isaretsizler, kalanSure, sayac, siradaki } from "@/lib/hesap";
 import { hatirlatmaMetni } from "@/lib/mesaj";
@@ -33,7 +34,7 @@ export default function Bugun() {
   return (
     <Ekran yenile={() => r.refetch()}>
       {kaynak.demo ? <Uyari tur="vurgu" metin="Demo modu: veriler örnektir, cihazından çıkmaz. Çıkmak için Diğer → Hesabım → Çıkış yap." /> : null}
-      {salon.setup ? <Uyari metin="Salonun henüz yayında değil. Hizmet, saat ve bilgileri hazırlayabilirsin; yayına alınınca randevu eklenebilir." /> : null}
+      {salon.setup ? <Kurulum /> : null}
       {ben.yoneticiErisimi ? <Uyari metin="Yönetici destek erişimiyle bakıyorsun; yapılan işlemler kayıt altındadır." /> : null}
       {sahip && liste.length > 1 ? <Secenekler kaydir secili={suz} sec={setSuz} liste={[{ deger: "hepsi", ad: "Tüm salon" }, ...liste.map((k) => ({ deger: k.id, ad: k.name }))]} /> : null}
       <Sorgu s={r}>

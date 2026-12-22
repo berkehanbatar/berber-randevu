@@ -6,7 +6,7 @@ import { ILETISIM_EPOSTA } from "@/site";
 import * as Application from "expo-application";
 
 export default function Diger() {
-  const { sahip } = usePanel();
+  const { sahip, ben } = usePanel();
   const r = useRouter();
   return (
     <Ekran>
@@ -24,6 +24,7 @@ export default function Diger() {
         </Kart>
       ) : null}
       <Kart bosluksuz>
+        {sahip && !ben.yoneticiErisimi ? <Satir simge="card-outline" ad="Üyelik" alt="Süre, aylık üyelik, satın alma" bas={() => r.push("/ayar/uyelik")} /> : null}
         <Satir simge="person-circle-outline" ad="Hesabım" alt="Şifre, uygulama kilidi, hesap silme" bas={() => r.push("/ayar/hesap")} />
         <Satir simge="shield-checkmark-outline" ad="Gizlilik" bas={() => r.push("/ayar/gizlilik")} />
         <Satir simge="mail-outline" ad="Yardım" alt={ILETISIM_EPOSTA} son bas={() => void Linking.openURL(`mailto:${ILETISIM_EPOSTA}`).catch(() => {})} />

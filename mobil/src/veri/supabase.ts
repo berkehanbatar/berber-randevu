@@ -122,6 +122,12 @@ export function supabaseKaynagi(): Kaynak {
       const { error } = await db.auth.setSession({ access_token: String(j.access_token), refresh_token: String(j.refresh_token) });
       if (error) firlat(error);
     },
+    async kayit(b, turnstile) {
+      const j = await sunucu("POST", "kayit", { ...b, turnstile }, false);
+      if (typeof j.access_token !== "string") return false;
+      const { error } = await db.auth.setSession({ access_token: j.access_token, refresh_token: String(j.refresh_token) });
+      return !error;
+    },
     async cikis() {
       await db.auth.signOut({ scope: "local" });
     },
@@ -351,6 +357,18 @@ export function supabaseKaynagi(): Kaynak {
       vitriniYenile();
     },
     fotoAdresi: (kova, yol) => (yol ? `${url}/storage/v1/object/public/${kova}/${yol}` : null),
+
+    async uyelik() {
+      const u = (denetle(await db.rpc("panel_uyelik")) as { paid_until: string; lapsed: boolean; setup: boolean; review_requested_at: string | null; on_trial: boolean; has_apple: boolean }[])[0];
+      if (!u) throw new PanelHatasi("NOT_OWNER", hataMetni("NOT_OWNER"));
+      return { bitis: u.paid_until, kapali: u.lapsed, hazirlik: u.setup, yayinIstendi: u.review_requested_at !== null, deneme: u.on_trial, apple: u.has_apple };
+    },
+    async uyelikIsle(makbuz) {
+      return String((await sunucu("POST", "uyelik", { makbuz })).bitis);
+    },
+    async yayinIste() {
+      denetle(await db.rpc("panel_yayin_iste"));
+    },
 
     async silmeOnizle() {
       return (denetle(await db.rpc("salon_delete_preview")) ?? []) as SilinecekRandevu[];

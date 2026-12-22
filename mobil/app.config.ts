@@ -42,6 +42,7 @@ const config: ExpoConfig = {
         "NSPrivacyCollectedDataTypeUserID",
         "NSPrivacyCollectedDataTypeDeviceID",
         "NSPrivacyCollectedDataTypePhotosorVideos",
+        "NSPrivacyCollectedDataTypePurchaseHistory",
       ].map((t) => ({
         NSPrivacyCollectedDataType: t,
         NSPrivacyCollectedDataTypeLinked: true,

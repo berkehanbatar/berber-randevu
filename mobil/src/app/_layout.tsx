@@ -11,6 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Esitleyici } from "@/bilesen/esitleyici";
 import { Giris } from "@/bilesen/giris";
 import { KapaliEkran } from "@/bilesen/kapali";
+import { UyelikDinleyici } from "@/bilesen/uyelik";
 import { Bos, Dugme, Ekran, Yazi, Yukleniyor, hataMesaji } from "@/bilesen/ui";
 import { OturumSaglayici, useOturum } from "@/oturum";
 import { useTema } from "@/tema";
@@ -35,7 +36,7 @@ export default function Kok() {
 
 // Oturum ve salon durumuna göre: giriş, kapalı ekranı ya da panel.
 function Kapi() {
-  const { ben, hata, yenile, cikis } = useOturum();
+  const { kaynak, ben, hata, yenile, cikis } = useOturum();
   const t = useTema();
   const [kilitli, ac] = useKilit(!!ben);
 
@@ -62,10 +63,13 @@ function Kapi() {
       </View>
     );
   }
-  if (ben.durum !== "acik" || ben.sifreDegismeli) return <KapaliEkran />;
+  // App Store işlemleri yalnız gerçek salon sahibinde dinlenir (süresi dolmuşken de).
+  const dinleyici = !kaynak.demo && ben.rol === "sahip" && ben.salon && !ben.yoneticiErisimi ? <UyelikDinleyici /> : null;
+  if (ben.durum !== "acik" || ben.sifreDegismeli) return <>{dinleyici}<KapaliEkran /></>;
   const modal = { presentation: "modal" as const };
   return (
     <>
+      {dinleyici}
       <Esitleyici />
       <Stack
         screenOptions={{
@@ -87,6 +91,7 @@ function Kapi() {
           <Stack.Screen name="ayar/hizmet/[id]" options={{ title: "Hizmet" }} />
           <Stack.Screen name="ayar/salon" options={{ title: "Salon bilgileri" }} />
           <Stack.Screen name="ayar/fotograflar" options={{ title: "Fotoğraflar" }} />
+          <Stack.Screen name="ayar/uyelik" options={{ title: "Üyelik" }} />
         </Stack.Protected>
         <Stack.Screen name="ayar/saatler" options={{ title: "Çalışma saatleri" }} />
         <Stack.Screen name="ayar/paylas" options={{ title: "Randevu bağlantım" }} />
