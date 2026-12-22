@@ -7,14 +7,14 @@ import { canliEsitle, widgetGuncelle } from "@/lib/canli";
 import { demoKaynagi } from "@/veri/demo";
 import type { Kaynak } from "@/veri/kaynak";
 import { supabaseKaynagi } from "@/veri/supabase";
-import type { Ben, Salon } from "@/veri/tipler";
+import type { Ben, Rol, Salon } from "@/veri/tipler";
 
 type Oturum = {
   kaynak: Kaynak;
   ben: Ben | null | undefined; // undefined = henüz bilinmiyor
   hata: unknown;
   yenile: () => Promise<unknown>;
-  demoAc: () => void;
+  demoAc: (rol: Rol) => void;
   cikis: () => Promise<void>;
 };
 const Baglam = createContext<Oturum | null>(null);
@@ -47,7 +47,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
   }, [kaynak, qc, kisi]);
 
   const deger = useMemo<Oturum>(
-    () => ({ kaynak, ben: s.data, hata: s.error, yenile: refetch, demoAc: () => { qc.clear(); setDemo(demoKaynagi()); }, cikis }),
+    () => ({ kaynak, ben: s.data, hata: s.error, yenile: refetch, demoAc: (rol) => { qc.clear(); setDemo(demoKaynagi(rol)); }, cikis }),
     [kaynak, s.data, s.error, refetch, cikis, qc],
   );
   return <Baglam value={deger}>{children}</Baglam>;

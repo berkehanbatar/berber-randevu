@@ -1,6 +1,6 @@
 import { cakismaHaritasi, gunAnahtari, gunBaslangici, gunEkle, dakika, hataMetni, isoGun, varsayilanCakisanlar } from "@/site";
 import type { Kaynak } from "./kaynak";
-import { PanelHatasi, type Ben, type Durum, type EkSaat, type FiyatSatiri, type HaftalikSaat, type Hizmet, type Izin, type Kuafor, type Randevu, type SalonBilgisi, type SalonFoto } from "./tipler";
+import { PanelHatasi, type Ben, type Durum, type EkSaat, type FiyatSatiri, type HaftalikSaat, type Hizmet, type Izin, type Kuafor, type Randevu, type Rol, type SalonBilgisi, type SalonFoto } from "./tipler";
 
 // Demo modu: bütün veriler uydurma ve yalnız bellekte. Hiçbir sunucuya istek gitmez, uygulama
 // kapanınca sıfırlanır. Telefon numaraları gerçek değildir (0500 000 xx xx).
@@ -16,7 +16,8 @@ const ADLAR = ["Mert Aydın", "Emre Kaya", "Burak Şahin", "Can Demir", "Oğuz �
 for (const ad of ["Ahmet", "Murat", "Hasan", "Eren", "Furkan", "Gökhan", "İlker", "Kadir", "Levent", "Orhan"])
   for (const soyad of ["Yılmaz", "Çetin", "Şimşek", "Korkmaz", "Aksoy", "Taş", "Bulut", "Ergin"]) ADLAR.push(`${ad} ${soyad}`);
 
-export function demoKaynagi(): Kaynak {
+// rol: aynı örnek salon sahibin ya da kuaför Selim'in gözünden.
+export function demoKaynagi(rol: Rol = "sahip"): Kaynak {
   const simdi = Date.now();
   const bugun = gunAnahtari(new Date(simdi), TZ);
   let acik = true;
@@ -99,8 +100,8 @@ export function demoKaynagi(): Kaynak {
   };
 
   const ben: Ben = {
-    kullaniciId: "demo", eposta: "demo", durum: "acik", rol: "sahip", kuaforId: null, sifreDegismeli: false, yoneticiErisimi: false,
-    uyelikBitis: gunEkle(bugun, 120), silinmeTarihi: null, salon: { id: "demo", slug: "demo-salon", name: salon.name, timezone: TZ, setup: false },
+    kullaniciId: "demo", eposta: "demo", durum: "acik", rol, kuaforId: rol === "kuafor" ? "k2" : null, sifreDegismeli: false, yoneticiErisimi: false,
+    uyelikBitis: rol === "sahip" ? gunEkle(bugun, 120) : null, silinmeTarihi: null, salon: { id: "demo", slug: "demo-salon", name: salon.name, timezone: TZ, setup: false },
   };
 
   return {
@@ -111,7 +112,7 @@ export function demoKaynagi(): Kaynak {
     async sifreDegistir() { await bekle(); },
     async hesabimiSil() { acik = false; },
 
-    async randevular(_s, bas, son) { await bekle(); return kopya(randevular.filter((r) => r.starts_at >= bas && r.starts_at < son).sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))); },
+    async randevular(_s, bas, son) { await bekle(); return kopya(randevular.filter((r) => (rol === "sahip" || r.barber_id === "k2") && r.starts_at >= bas && r.starts_at < son).sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))); },
     async randevuEkle(r) {
       hizmetDenetle(r.kuafor, r.hizmetler);
       if (r.ad.trim().length < 2) hata("INVALID_NAME");

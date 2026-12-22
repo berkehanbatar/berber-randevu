@@ -79,13 +79,16 @@ function Kapi() {
         <Stack.Screen name="randevu/gecikme" options={{ ...modal, title: "Gecikiyorum" }} />
         <Stack.Screen name="randevu/[id]" options={{ ...modal, title: "Randevu" }} />
         <Stack.Screen name="musteri/[tel]" options={{ title: "Müşteri" }} />
-        <Stack.Screen name="ayar/kuaforler" options={{ title: "Kuaförler" }} />
-        <Stack.Screen name="ayar/kuafor/[id]" options={{ title: "Kuaför" }} />
-        <Stack.Screen name="ayar/hizmetler" options={{ title: "Hizmetler" }} />
-        <Stack.Screen name="ayar/hizmet/[id]" options={{ title: "Hizmet" }} />
+        {/* Salonu yönetme sayfaları yalnız sahibe açılır; kuaför adresle de giremez (yetki ayrıca sunucuda). */}
+        <Stack.Protected guard={ben.rol === "sahip"}>
+          <Stack.Screen name="ayar/kuaforler" options={{ title: "Kuaförler" }} />
+          <Stack.Screen name="ayar/kuafor/[id]" options={{ title: "Kuaför" }} />
+          <Stack.Screen name="ayar/hizmetler" options={{ title: "Hizmetler" }} />
+          <Stack.Screen name="ayar/hizmet/[id]" options={{ title: "Hizmet" }} />
+          <Stack.Screen name="ayar/salon" options={{ title: "Salon bilgileri" }} />
+          <Stack.Screen name="ayar/fotograflar" options={{ title: "Fotoğraflar" }} />
+        </Stack.Protected>
         <Stack.Screen name="ayar/saatler" options={{ title: "Çalışma saatleri" }} />
-        <Stack.Screen name="ayar/salon" options={{ title: "Salon bilgileri" }} />
-        <Stack.Screen name="ayar/fotograflar" options={{ title: "Fotoğraflar" }} />
         <Stack.Screen name="ayar/paylas" options={{ title: "Randevu bağlantım" }} />
         <Stack.Screen name="ayar/bildirimler" options={{ title: "Bildirim ve geri sayım" }} />
         <Stack.Screen name="ayar/hesap" options={{ title: "Hesabım" }} />

@@ -52,7 +52,7 @@ GİZLİLİK
 • Reklam yok, izleme yok
 • Bildirimlerde müşteri adı ve telefonu yer almaz
 
-Uygulama yalnız salon sahipleri ve kuaförler içindir. Giriş için kuaforrandevun.com salon hesabı gerekir. Hesabın yoksa giriş ekranındaki demo ile bütün ekranları deneyebilirsin.
+Uygulama yalnız salon sahipleri ve kuaförler içindir. Giriş için kuaforrandevun.com salon hesabı gerekir. Hesabın yoksa giriş ekranındaki demo ile sahip ve kuaför görünümünü deneyebilirsin.
 
 ## Kategori
 İş (birincil), Verimlilik (ikincil)
@@ -64,7 +64,7 @@ Uygulama yalnız salon sahipleri ve kuaförler içindir. Giriş için kuaforrand
 ## İnceleme notu (App Review, İngilizce)
 This app is the management panel for barbershops that already use kuaforrandevun.com. It is for shop owners and barbers, not for customers.
 
-No account is needed for review: tap "Demoyu aç" on the login screen. Demo mode opens every screen with sample data stored only in memory.
+No account is needed for review: tap "Salon sahibi olarak dene" (shop owner) or "Kuaför olarak dene" (barber) on the login screen. Demo mode opens every screen with sample data stored only in memory.
 
 Live Activity in demo mode: Diğer > Bildirim ve geri sayım > Bildirimleri aç > Sayacı şimdi göster. A countdown to the next sample appointment appears on the Lock Screen.
 

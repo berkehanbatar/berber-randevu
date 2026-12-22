@@ -41,7 +41,7 @@ export function Giris() {
       <View style={{ alignItems: "center", gap: 10, paddingVertical: 24 }}>
         <Image source={require("../../assets/icon.png")} style={{ width: 84, height: 84, borderRadius: 20 }} accessibilityLabel="Kuaför Paneli" />
         <Yazi boy="baslik" kalin baslik>Kuaför Paneli</Yazi>
-        <Yazi renk="soluk" stil={{ textAlign: "center" }}>Salonunun takvimi, sıradaki randevuya geri sayım ve müşterilerin cebinde.</Yazi>
+        <Yazi renk="soluk" stil={{ textAlign: "center" }}>Salon sahipleri ve kuaförler için: takvim, sıradaki randevuya geri sayım ve müşterilerin cebinde.</Yazi>
       </View>
       <Kart>
         <Girdi ad="E-posta ya da kullanıcı adı" value={eposta} onChangeText={setEposta} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="username" autoComplete="username" returnKeyType="next" onSubmitEditing={() => sifreRef.current?.focus()} />
@@ -53,9 +53,10 @@ export function Giris() {
       <Kart>
         <Yazi kalin>Uygulamayı denemek ister misin?</Yazi>
         <Yazi boy="kucuk" renk="soluk">Örnek bir salonla bütün özellikleri gez. Hesap gerekmez, veriler uydurmadır ve cihazından çıkmaz.</Yazi>
-        <Dugme ad="Demoyu aç" tur="ikincil" simge="play-circle-outline" bas={demoAc} />
+        <Dugme ad="Salon sahibi olarak dene" tur="ikincil" simge="storefront-outline" bas={() => demoAc("sahip")} />
+        <Dugme ad="Kuaför olarak dene" tur="ikincil" simge="cut-outline" bas={() => demoAc("kuafor")} />
       </Kart>
-      <Yazi boy="kucuk" renk="soluk" stil={{ textAlign: "center" }}>Giriş bilgilerini salonun yöneticisi verir. Şifreni unuttuysan ya da yardım gerekiyorsa bize yaz.</Yazi>
+      <Yazi boy="kucuk" renk="soluk" stil={{ textAlign: "center" }}>Kuaförsen giriş bilgilerini salon sahibi verir. Salon sahibiysen, şifreni unuttuysan ya da yardım gerekiyorsa bize yaz. Müşteriler randevuyu bu uygulamadan değil, salonun internet sayfasından alır.</Yazi>
       <Dugme ad={ILETISIM_EPOSTA} tur="sade" kucuk bas={() => void Linking.openURL(`mailto:${ILETISIM_EPOSTA}`)} />
       <Dugme ad="Aydınlatma metni" tur="sade" kucuk bas={() => void Linking.openURL(`${SITE}/aydinlatma`)} />
       <Dogrulama acik={dogrula} bitti={(j) => void gir(j)} vazgec={() => setDogrula(false)} hata={() => { setDogrula(false); setHata("Güvenlik doğrulaması yüklenemedi. İnternet bağlantını kontrol edip tekrar dene."); }} />
