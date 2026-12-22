@@ -1022,7 +1022,7 @@ Kuaför: ${berber}`,
       dev: "Randevu",
       serif: "zamanında.",
       not: "Kuaförünü seç, saatini al.",
-      telif: "© 2026 Kuaför Randevun. Tüm hakları saklıdır.",
+      telif: "© 2026 Kuaför Randevun",
       basaDon: "Başa dön",
       // Yönetici, salon sahibi ve berber aynı giriş sayfasını kullanır.
       giris: "Salon ve kuaför girişi",

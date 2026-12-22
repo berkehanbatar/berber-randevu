@@ -53,3 +53,5 @@ npm run build
 ## Lisans
 
 [GNU AGPL-3.0](LICENSE). Bu kodu değiştirip ağ üzerinden hizmet olarak sunarsanız, değiştirilmiş kaynak kodu da aynı lisansla kullanıcılara açmanız gerekir.
+
+İstisna: [`mobil/`](mobil/) klasöründeki iPhone uygulaması bu lisansın dışındadır; tüm hakları saklıdır ([mobil/LICENSE](mobil/LICENSE)).
