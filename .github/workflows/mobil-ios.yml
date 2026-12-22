@@ -48,28 +48,32 @@ jobs:
         run: |
           W=$(ls -d ios/*.xcworkspace | head -1); S=$(basename "$W" .xcworkspace)
           xcodebuild -workspace "$W" -scheme "$S" -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO \
             > derleme.log 2>&1 || { grep -E "error:|\*\* BUILD" derleme.log | head -40; exit 1; }
           tail -3 derleme.log
-      - name: Aç ve ekran görüntüsü al
+      - name: Aç ve ekran görüntüsü al (iPhone ve iPad)
         run: |
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'Pro Max' in x['name'] and 'iPhone' in x['name']][-1])")
-          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
-          xcrun simctl install "$ID" "$APP"
-          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-          # Bağlantıyla sayfa açarken çıkan "uygulamada açılsın mı" sorusu önceden onaylanır.
-          TERCIH="$HOME/Library/Developer/CoreSimulator/Devices/$ID/data/Library/Preferences"; mkdir -p "$TERCIH"
-          /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->kuaforpanel string com.kuaforrandevun.panel" "$TERCIH/com.apple.launchservices.schemeapproval.plist"
-          xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
-          xcrun simctl launch "$ID" com.kuaforrandevun.panel
-          mkdir -p ekran; sleep 15; xcrun simctl io "$ID" screenshot ekran/1-bugun.png
-          i=2; for y in takvim musteriler rapor ayar/bildirimler ayar/saatler; do
-            xcrun simctl openurl "$ID" "kuaforpanel:///$y"; sleep 5
-            xcrun simctl io "$ID" screenshot "ekran/$i-${y//\//-}.png"; i=$((i+1))
+          PAKET=com.kuaforrandevun.panel; SCH=com.apple.launchservices.schemeapproval.plist
+          for TUR in "iPhone:Pro Max" "iPad:13-inch"; do
+            AD=${TUR%%:*}; ARA=${TUR#*:}
+            ID=$(xcrun simctl list devices available -j | AD="$AD" ARA="$ARA" python3 -c "import json,os,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if os.environ['AD'] in x['name'] and os.environ['ARA'] in x['name']][-1])")
+            # Bağlantıyla sayfa açarken çıkan "uygulamada açılsın mı" sorusu önceden onaylanır.
+            xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b; xcrun simctl install "$ID" "$APP"
+            TERCIH="$HOME/Library/Developer/CoreSimulator/Devices/$ID/data/Library/Preferences"; mkdir -p "$TERCIH"
+            /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->kuaforpanel string $PAKET" "$TERCIH/$SCH"
+            xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+            xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+            xcrun simctl launch "$ID" "$PAKET"
+            mkdir -p "ekran/$AD"; sleep 15; xcrun simctl io "$ID" screenshot "ekran/$AD/1-bugun.png"
+            i=2; for y in takvim musteriler rapor ayar/bildirimler ayar/saatler; do
+              xcrun simctl openurl "$ID" "kuaforpanel:///$y"; sleep 5
+              xcrun simctl io "$ID" screenshot "ekran/$AD/$i-${y//\//-}.png"; i=$((i+1))
+            done
+            # Uygulama hâlâ ayakta mı (açılışta çökme yakalanır)
+            xcrun simctl spawn "$ID" launchctl list | grep -q "$PAKET"
+            xcrun simctl shutdown "$ID"
           done
-          # Uygulama hâlâ ayakta mı (açılışta çökme yakalanır)
-          xcrun simctl spawn "$ID" launchctl list | grep -q com.kuaforrandevun.panel
       - uses: actions/upload-artifact@v4
         if: always()
         with:
