@@ -44,3 +44,5 @@ dist-demo/
 
 # örnek ayar dosyası depoda durur (gizli değer içermez)
 !.env.example
+
+dist-lisans/

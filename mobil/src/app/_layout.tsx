@@ -94,6 +94,7 @@ function Kapi() {
         <Stack.Screen name="ayar/hesap" options={{ title: "Hesabım" }} />
         <Stack.Screen name="ayar/sifre" options={{ title: "Şifre değiştir" }} />
         <Stack.Screen name="ayar/gizlilik" options={{ title: "Gizlilik" }} />
+        <Stack.Screen name="ayar/lisanslar" options={{ title: "Açık kaynak lisansları" }} />
         <Stack.Screen name="+not-found" options={{ title: "Bulunamadı" }} />
       </Stack>
     </>
