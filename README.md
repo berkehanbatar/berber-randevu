@@ -50,6 +50,6 @@ npm run lint
 npm run build
 ```
 
-## Telif hakkı
+## Lisans
 
-© 2026 Berke. Tüm hakları saklıdır. Bu kod açık kaynak değildir; yazılı izin olmadan kopyalanamaz, değiştirilemez, dağıtılamaz ve kullanılamaz. Ayrıntı: [LICENSE](LICENSE).
+[GNU AGPL-3.0](LICENSE). Bu kodu değiştirip ağ üzerinden hizmet olarak sunarsanız, değiştirilmiş kaynak kodu da aynı lisansla kullanıcılara açmanız gerekir.
