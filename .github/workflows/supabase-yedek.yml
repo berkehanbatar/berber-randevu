@@ -1,14 +1,17 @@
 name: Supabase haftalık yedek
 
 # Supabase Free planda otomatik nokta yedeği (PITR) yok (denetim D22). Her pazar şema + veri
-# dökümü alınır, AES-256 ile parola şifrelenir ve 90 gün saklanan artifact olarak yüklenir.
+# dökümü alınır, AES-256 ile parola şifrelenir ve GİZLİ depoya (berber-randevu-yedek, "yedekler"
+# dalı) bırakılır. Bu depo herkese açık olduğu için buraya artifact YÜKLENMEZ.
 # Döküm kişisel veri içerir (müşteri adı/telefonu): şifresiz hâli hiçbir yere yazılmaz, yalnız
-# çalıştırıcının geçici diskinde durur. 90 gün sonra GitHub siler (saklama süresi).
+# çalıştırıcının geçici diskinde durur. 90 günden eski yedekler her çalışmada silinir; dal her
+# seferinde tek commit olarak yeniden yazılır ki eski dosyalar geçmişte kalmasın.
 #
 # Gerekli secret'lar (Settings > Secrets > Actions):
 #   SUPABASE_DB_URL   Supabase > Connect > Session pooler bağlantı adresi (şifre içinde)
 #   YEDEK_PAROLASI    Uzun rastgele parola. GitHub'dan geri okunamaz: bir kopyasını parola
 #                     yöneticinde tut, yoksa yedek açılamaz.
+#   YEDEK_DEPO_ANAHTARI  Yalnız gizli yedek deposuna yazabilen SSH anahtarı (deploy key).
 #
 # Geri yükleme (boş bir Postgres/Supabase projesine):
 #   gpg -d yedek.tar.gz.gpg | tar xz
@@ -48,9 +51,27 @@ jobs:
             --symmetric --cipher-algo AES256 -o yedek.tar.gz.gpg 3<<<"$PAROLA"
           rm -rf yedek
           ls -l yedek.tar.gz.gpg
-      - uses: actions/upload-artifact@v4
-        with:
-          name: supabase-yedek-${{ github.run_number }}
-          path: yedek.tar.gz.gpg
-          retention-days: 90
-          if-no-files-found: error
+      - name: Gizli depoya bırak, 90 günden eskileri sil
+        env:
+          ANAHTAR: ${{ secrets.YEDEK_DEPO_ANAHTARI }}
+          DEPO: git@github.com:berkehanbatar/berber-randevu-yedek.git
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$ANAHTAR" > ~/.ssh/yedek
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/yedek_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/yedek -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/yedek_hosts"
+          git clone -q --depth 1 --branch yedekler "$DEPO" depo
+          mv yedek.tar.gz.gpg "depo/yedek-$(date -u +%F).tar.gz.gpg"
+          cd depo
+          sinir=$(date -u -d '90 days ago' +%F)
+          for f in yedek-*.tar.gz.gpg; do
+            gun=${f#yedek-}; gun=${gun%.tar.gz.gpg}
+            if [[ "$gun" < "$sinir" ]]; then rm -- "$f"; fi
+          done
+          git checkout -q --orphan yeni
+          git add -A
+          git -c user.name=yedek -c user.email=yedek@users.noreply.github.com commit -qm "Yedekler $(date -u +%F)"
+          git push -q --force origin yeni:yedekler
+          echo "saklanan yedek sayısı: $(ls yedek-*.tar.gz.gpg | wc -l)"
