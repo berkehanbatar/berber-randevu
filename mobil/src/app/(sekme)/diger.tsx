@@ -28,7 +28,7 @@ export default function Diger() {
         <Satir simge="shield-checkmark-outline" ad="Gizlilik" bas={() => r.push("/ayar/gizlilik")} />
         <Satir simge="mail-outline" ad="Yardım" alt={ILETISIM_EPOSTA} son bas={() => void Linking.openURL(`mailto:${ILETISIM_EPOSTA}`).catch(() => {})} />
       </Kart>
-      <Yazi boy="mini" renk="soluk" stil={{ textAlign: "center" }}>{`Kuaför Paneli ${Application.nativeApplicationVersion ?? "1.0.0"}`}</Yazi>
+      <Yazi boy="mini" renk="soluk" stil={{ textAlign: "center" }}>{`Kuaför Paneli ${Application.nativeApplicationVersion ?? "1.0.0"}\n© 2026 Kuaför Randevun. Tüm hakları saklıdır.`}</Yazi>
     </Ekran>
   );
 }

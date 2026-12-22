@@ -53,5 +53,6 @@
     "demo": "node demo-derle.mjs",
     "test": "vitest run"
   },
-  "private": true
+  "private": true,
+  "license": "UNLICENSED"
 }

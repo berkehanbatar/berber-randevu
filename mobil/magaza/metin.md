@@ -57,6 +57,9 @@ Uygulama yalnız salon sahipleri ve kuaförler içindir. Giriş için kuaforrand
 ## Kategori
 İş (birincil), Verimlilik (ikincil)
 
+## Telif hakkı (App Store Connect > Copyright)
+2026 Kuaför Randevun
+
 ## Adresler
 - Destek: https://kuaforrandevun.com
 - Gizlilik politikası: https://kuaforrandevun.com/aydinlatma

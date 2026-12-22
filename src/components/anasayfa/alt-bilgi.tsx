@@ -36,6 +36,7 @@ export function AltBilgi() {
             <Link href="/sss">{metin.sss.link}</Link>
             <Link href="/aydinlatma">{a.aydinlatma}</Link>
           </nav>
+          <p className="as-alt-not">{a.telif}</p>
         </div>
         <a href="#ust" data-basa-don data-imlec-alan className="as-basa-don">
           <KayanEtiket>{a.basaDon}</KayanEtiket>
