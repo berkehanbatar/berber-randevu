@@ -8,7 +8,7 @@ const TEST_GIZLI = "1x0000000000000000000000000000000AA";
 // Jeton yalnız bu sitede ve beklenen formda (action) çözülmüşse geçer: başka sitede ya da puan
 // formunda çözülen jeton randevuda kullanılamaz. Test anahtarı hostname/action döndürmediği için
 // bu iki kontrol yalnız gerçek anahtarla yapılır.
-export async function turnstileDogrula(jeton: string | undefined, action?: "randevu" | "puan"): Promise<boolean> {
+export async function turnstileDogrula(jeton: string | undefined, action?: "randevu" | "puan" | "kayit"): Promise<boolean> {
   let gizli = process.env.TURNSTILE_SECRET_KEY;
   if (!gizli) {
     if (process.env.NODE_ENV === "production") return false; // canlıda anahtarsız geçirme

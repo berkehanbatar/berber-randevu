@@ -5,6 +5,7 @@
 // müşterinin aydınlatma metnini okuduğunu onayladığı kutu kayıt altına alınır.
 export const ONAY_SURUMU = "aydinlatma-okundu-2026-11-29";
 export const AYDINLATMA_SURUMU = "aydinlatma-2026-12-23"; // 12-23: panelde numaraya göre müşteri özeti, salonun kendi WhatsApp'ından randevu mesajı; 12-10: salon personeline giden anlık bildirimde müşteri adı soyadı; 12-06b: yönetici numara geçmişi sorgusu kayıt altında; 12-06: haftalık şifreli yedek, 90 gün; 12-05e: kural ihlalleri madde madde, yasakta ileri tarihli randevular iptal; 12-05d: kural ihlalinde telefon yasağı (HMAC özet, 2 yıl); 12-05c: salon silinince 7 gün sonra anonimleştirme/silme; 12-05b: yönetici erişim kaydı sahibe gösterilmez (yalnız kayıt altında); 12-05: çerezsiz ziyaret istatistiği (Cloudflare Web Analytics); b: üyeliği biten salonun salt-okunur erişimi; c: salon fotoğrafları; 12-03: yönetici destek erişimi
+export const SAHIP_AYDINLATMA_SURUMU = "salon-aydinlatma-2026-12-23";
 // Telefon randevusunda salonun müşteriyi sözlü bilgilendirdiğini onayladığı metnin sürümü
 export const SOZLU_ONAY_SURUMU = "sozlu-bilgilendirme-2026-12-01";
 export const ILETISIM_EPOSTA = "berkehanbtr@gmail.com";
@@ -70,6 +71,13 @@ export const MOBIL_RIZA =
   "Bu iPhone'un Apple bildirim adresinin ve geri sayım (Canlı Etkinlik) anahtarlarının randevu bildirimi için saklanmasına açık rıza veriyorum. Bildirim, Apple'ın bildirim servisi (yurt dışı) üzerinden gider; yalnız randevunun saatini, hizmeti, kuaför adını ve randevunun sistem numarasını içerir. Müşterinin adı ve telefonu gönderilmez. Rızamı bu ekrandan istediğim an geri alabilirim.";
 const MOBIL_AYDINLATMA =
   "iPhone uygulaması (isteğe bağlı): uygulamada bildirimleri açarsan cihazının Apple bildirim adresi, geri sayım (Canlı Etkinlik) anahtarları, uygulamanın ürettiği rastgele cihaz numarası ve bildirim tercihlerin saklanır. Amaç: yeni, iptal edilen, saati değişen ve yaklaşan randevuyu haber vermek, kilit ekranında kalan süreyi göstermek. Hukuki sebep: açık rızan (KVKK m.5/1). Bildirimler Apple'ın servisi (yurt dışı) üzerinden gider; Apple içeriği teknik olarak görebildiği için müşterinin adı ve telefonu hiç gönderilmez, yalnız saat, hizmet, kuaför adı ve randevunun sistem numarası gider. Rızanı uygulamada bildirimleri kapatarak geri alırsın; kayıt o an silinir. Hesabın kapanınca ya da son rızandan 12 ay sonra da silinir. Oturum anahtarın yalnız telefonunun anahtar zincirinde durur; Face ID kontrolünü iPhone yapar, yüz verisi uygulamaya gelmez.";
+// Salon sahibinin uygulamadan açtığı hesap ve App Store üyeliği (migration 59)
+const SAHIP_KAYIT_AYDINLATMA = [
+  "Hesap açma (iPhone uygulaması): adın, e-posta adresin, salonunun adı, şehri ve telefonu alınır. Amaç: hesabını kurmak ve salonu yayına almadan önce seninle iletişime geçip doğrulamak. Hukuki sebep: sözleşmenin kurulması ve ifası (KVKK m.5/2-c). Salon telefonu, salon yayına alınınca salon sayfasında herkese görünür; bu yüzden işletme numaranı yaz.",
+  "Sahte hesapları önleme: hesap açarken güvenlik doğrulamasını yapan Cloudflare Turnstile (ABD) IP adresini ve tarayıcı bilgini alır. Bizde IP adresinin yalnız gizli anahtarla üretilen geri çevrilemez özeti, yaklaşık 1 gün tutulur. Hukuki sebep: meşru menfaat (KVKK m.5/2-f).",
+  "Aylık üyelik (App Store): ödemeyi Apple alır; kart ve fatura bilgilerin bize gelmez. Bize yalnız Apple'ın işlem numarası, ürün, tutar, bitiş ve varsa iade tarihi gelir. Satın alırken Apple'a (yurt dışı) salonunun sistem numarası iletilir. Hukuki sebep: sözleşmenin ifası ve hukuki yükümlülük (KVKK m.5/2-c ve m.5/2-ç). Ödeme kayıtları en çok 10 yıl tutulur, sonra silinir.",
+  "Silme: salonunu uygulamadan ya da panelden silebilirsin; 7 gün içinde vazgeçebilirsin. Yayına alınması 90 gün istenmeyen salon hazırlığı, beklenmeden silinir. Silince adın, e-posta adresin, salonunun adı, telefonu ve adresi silinir ya da anonimleştirilir. Geriye salonun şehri, sayfa adresi (eski bağlantılar başka salona gitmesin diye) ve sistem numarasıyla ödeme kayıtları kalır.",
+];
 const IHLAL_BILDIRIMI = `İhlal bildirimi: uygunsuz bir içerik ya da kural ihlali gördüğünde ${ILETISIM_EPOSTA} adresine bildirebilirsin; hukuka aykırı içerik incelenip yayından kaldırılır.`;
 const SALON_IHLAL_GIRIS =
   "Kural ihlali: aşağıdaki davranışlar platform kurallarının ihlalidir. Platform yöneticisi ihlalin ağırlığına göre uyarabilir, içeriği kaldırabilir, erişimi geçici olarak askıya alabilir ya da kalıcı olarak kapatabilir; suç oluşturan durumlar yetkili makamlara bildirilir:";
@@ -540,12 +548,13 @@ Kuaför: ${berber}`,
       sahipAydinlatmaBaslik: "Salon sahibi hesabı aydınlatma metni",
       sahipAydinlatma: [
         `Veri sorumlusu: Kuaför Randevun platformu. İletişim: ${ILETISIM_EPOSTA}`,
-        "İşlenen veri: adın, e-posta adresin ve giriş kayıtların. Amaç: panele güvenli giriş ve salonunu yönetmen. Hukuki sebep: hizmetin ifası ve meşru menfaat (KVKK m.5/2-c ve m.5/2-f). Giriş denemeleri, kaba kuvvet saldırılarını durdurmak için e-posta adresinin ve IP adresinin gizli anahtarla üretilen geri çevrilemez özetiyle en çok 1 gün tutulur; başarılı girişte silinir.",
-        "Barındırma Supabase (Frankfurt/AB) üzerindedir. Saklama: panel hesabın kapatılınca e-posta adresin silinir.",
+        "İşlenen veri: adın, e-posta adresin, şifren (yalnız geri çevrilemez özeti), giriş kayıtların, salonunun adı, şehri ve telefonu, üyelik ve ödeme kayıtların. Amaç: panele güvenli giriş ve salonunu yönetmen. Hukuki sebep: hizmetin ifası ve meşru menfaat (KVKK m.5/2-c ve m.5/2-f). Giriş denemeleri, kaba kuvvet saldırılarını durdurmak için e-posta adresinin ve IP adresinin gizli anahtarla üretilen geri çevrilemez özetiyle en çok 1 gün tutulur; başarılı girişte silinir.",
+        "Barındırma Supabase (Frankfurt/AB) üzerindedir; şifreli haftalık yedekler GitHub'da (ABD) durur ve 90 gün sonra silinir. Yurt dışına aktarım KVKK m.9 çerçevesinde yapılır. Saklama: panel hesabın kapatılınca e-posta adresin silinir.",
         "Gelme işareti: bir randevuyu “geldi” ya da “gelmedi” olarak işaretlediğinde, işareti senin hesabının koyduğu denetim izi olarak kaydedilir. Amaç: müşterinin puan verebilmesi, salonların aylık sıralamasında işaretleme oranının ölçülmesi ve kötüye kullanımın önlenmesi. Hukuki sebep: meşru menfaat (KVKK m.5/2-f). Bu kayıt müşteriye ya da herkese açık sayfalara gösterilmez; randevu 2 yıl sonra anonimleştirilince silinir.",
         "Kart fotoğrafı seçimi: ana sayfa kartı için kuaför seçtiğinde ya da seçimi kaldırdığında, işlemi senin hesabının yaptığı (an ve metin sürümüyle) denetim izi olarak kaydedilir. Bu kayıtlar yalnız gerektiği kadar saklanır: geri alınan ya da yenisiyle değişen kayıtlar 6 ay sonra silinir; hiçbir kayıt 2 yıldan uzun tutulmaz.",
         "Anlık bildirim (isteğe bağlı): bildirimleri açtığın cihazın tarayıcısının verdiği bildirim adresi ve şifreleme anahtarları saklanır. Amaç: yeni, iptal edilen ya da saati değişen randevuyu sana haber vermek. Hukuki sebep: açık rızan (KVKK m.5/1). Rızanı panelde “Bu cihazda kapat” ile istediğin an geri alabilirsin; kayıt o an silinir. Hesabın kapanınca ya da son rızandan 12 ay sonra da silinir. Bildirim tarayıcının bildirim servisi (Google, Apple ya da Mozilla; yurt dışı) üzerinden uçtan uca şifreli gider (servis içeriği okuyamaz; yalnız cihaz adresini, gönderim zamanını ve boyutunu görür); müşterinin adı soyadını içerir ve kilit ekranında görünür, telefonunu içermez. Panel bildirim sorusunu ertelersen bu cihazda yalnız ertelediğin an tutulur (kişisel veri değil, 7 gün sonra soru yeniden çıkar).",
         MOBIL_AYDINLATMA,
+        ...SAHIP_KAYIT_AYDINLATMA,
         SALON_IHLAL_GIRIS,
         SALON_IHLALLERI,
         "Kalıcı kapatmada salonun ve sahibinin erişimi kapatılır; üyelik, ödenmiş ücret iade edilmeden sona erdirilir ve platformla ilişki kesilir. Karara itiraz için yukarıdaki adrese yazabilirsin.",
@@ -827,6 +836,19 @@ Kuaför: ${berber}`,
       bitir: "Erişimi bitir",
       yonetim: "Yönetime dön",
     },
+    // Uygulamadan açılan salonların yayın onayı (migration 59)
+    yayin: {
+      baslik: "Yayın onayı bekleyenler",
+      aciklama:
+        "Bu salonlar uygulamadan açıldı ve hazır. Onaylamadan önce salonu telefonla arayıp gerçek olduğunu doğrula. Onaylayınca salon müşterilere açılır ve 3 günlük ücretsiz deneme başlar.",
+      yok: "Bekleyen salon yok.",
+      onayla: "Yayına al",
+      onayMetni: (salon: string) => `${salon} yayına alınsın mı? Müşteriler salonu görür ve randevu alabilir.`,
+      geri: "Geri çevir",
+      geriMetni: (salon: string) => `${salon} geri çevrilsin mi? Hazırlıkta kalır; sahibi eksiklerini tamamlayıp yeniden isteyebilir.`,
+      onaylandi: (tarih: string) => `Yayına alındı. Ücretsiz deneme bitişi: ${tarih}.`,
+      cevrildi: "Geri çevrildi, salon hazırlıkta kaldı.",
+    },
     // Şüpheli puan uyarısı (migration 48)
     puanUyari: {
       baslik: "Puan uyarıları",
@@ -908,6 +930,11 @@ Kuaför: ${berber}`,
       "Berberin şu an süren ya da birazdan başlayan bir randevusu var. Müşteri gelmediyse önce o randevuyu \"Gelmedi\" işaretle.",
     ATTENDANCE_CONFLICT: "Bu saate sonradan başka bir kayıt (kapıdan gelen) yazılmış. Önce onu \"Gelmedi\" işaretle.",
     TOO_OLD: "Randevunun üzerinden 7 günden fazla geçti; artık işaretlenemez.",
+    // Uygulamadan hesap açma ve üyelik (migration 59)
+    KAYIT_SINIRI: `Bugün için hesap açma sınırına ulaşıldı. Yarın tekrar dene ya da ${ILETISIM_EPOSTA} adresine yaz.`,
+    NOT_READY: "Yayına almak için en az bir kuaförün hizmet fiyatı ve çalışma saati girilmiş olmalı.",
+    APPLE_BASKA_SALON: "Bu Apple hesabındaki üyelik başka bir salona ait. O salonun hesabıyla giriş yap ya da başka bir Apple hesabı kullan.",
+    MAKBUZ_GECERSIZ: "Satın alma doğrulanamadı. Ücret alındıysa “Satın almayı geri yükle”ye dokun; olmazsa bize yaz.",
     DOGRULAMA: "Güvenlik doğrulaması başarısız. Sayfayı yenileyip tekrar dene.",
     GENEL: "Bir şeyler ters gitti. Birkaç saniye sonra tekrar dene; olmazsa salonu ara.",
     BAGLANTI:

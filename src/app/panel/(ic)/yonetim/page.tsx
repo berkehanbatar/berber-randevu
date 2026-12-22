@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { PanelForm } from "../../panel-form";
 import { OnayPenceresi } from "../../onay-penceresi";
 import { GonderDugmesi } from "../../panel-form";
-import { erisimBaslat, numaraGecmisi, numaraYasakla, odemeKaydet, yasakKaldir } from "./actions";
+import { erisimBaslat, numaraGecmisi, numaraYasakla, odemeKaydet, yasakKaldir, yayinKarar } from "./actions";
 
 // Yalnız yönetici (profiles.role = 'admin'): salon üyelikleri ve elle ödeme kaydı (migration 27).
 type Salon = {
@@ -146,6 +146,55 @@ async function Liste() {
   );
 }
 
+type Bekleyen = { id: string; name: string; slug: string; city: string; phone: string | null; owner_name: string | null; review_requested_at: string };
+
+// Uygulamadan açılan salonlar: yönetici doğrulayıp yayına alır (migration 59).
+async function YayinBekleyenler() {
+  const { db } = await yoneticiOturumu();
+  const m = metin.yonetim.yayin;
+  const { data, error } = await db.rpc("admin_yayin_bekleyen");
+  if (error?.code === "PGRST202") return null; // migration 59 henüz uygulanmadı
+  if (error) throw new Error("admin_yayin_bekleyen: " + error.message);
+  const liste = (data ?? []) as Bekleyen[];
+  return (
+    <section className="flex flex-col gap-3 rounded-md border bg-card p-4 text-sm">
+      <h2>{m.baslik}{liste.length ? ` (${liste.length})` : ""}</h2>
+      <p className="text-muted-foreground">{m.aciklama}</p>
+      {liste.length === 0 ? (
+        <p className="text-muted-foreground">{m.yok}</p>
+      ) : (
+        <ul className="flex flex-col divide-y">
+          {liste.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <div className="flex min-w-0 flex-col">
+                <span className="font-medium">
+                  {s.name} <span className="font-normal text-muted-foreground">/{s.slug}</span>
+                </span>
+                <span className="break-words text-muted-foreground">
+                  {[s.owner_name, s.city, tamTarih(s.review_requested_at, TZ)].filter(Boolean).join(" · ")}
+                </span>
+                {s.phone && <a className="underline underline-offset-4" href={`tel:${s.phone.replace(/[^+0-9]/g, "")}`}>{s.phone}</a>}
+              </div>
+              <div className="flex gap-2">
+                <PanelForm action={yayinKarar}>
+                  <input type="hidden" name="salon_id" value={s.id} />
+                  <input type="hidden" name="karar" value="onay" />
+                  <OnayPenceresi etiket={m.onayla} varyant="default" metni={m.onayMetni(s.name)} onayEtiketi={m.onayla} />
+                </PanelForm>
+                <PanelForm action={yayinKarar}>
+                  <input type="hidden" name="salon_id" value={s.id} />
+                  <input type="hidden" name="karar" value="geri" />
+                  <OnayPenceresi etiket={m.geri} metni={m.geriMetni(s.name)} onayEtiketi={m.geri} />
+                </PanelForm>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 type PuanUyari = { salon_id: string; name: string; slug: string; n: number; ortalama: number; bes: number; kisa: number };
 
 // Şüpheli puan örüntüsü (migration 48, denetim O2): yalnız uyarı, yaptırım yönetici kararı.
@@ -244,6 +293,9 @@ export default function YonetimSayfasi() {
         <h1>{m.baslik}</h1>
         <p className="text-sm text-muted-foreground">{m.aciklama}</p>
       </header>
+      <Suspense fallback={null}>
+        <YayinBekleyenler />
+      </Suspense>
       <Suspense fallback={null}>
         <Liste />
       </Suspense>

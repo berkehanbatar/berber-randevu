@@ -35,6 +35,21 @@ export async function odemeKaydet(_o: Durum, fd: FormData): Promise<Durum> {
   return { ok: true, mesaj: metin.yonetim.kaydedildi(`${gunEtiketi(data as string).tarih} ${(data as string).slice(0, 4)}`) };
 }
 
+// Yönetici: uygulamadan açılan salonu yayına alır ya da geri çevirir (migration 59, is_admin).
+export async function yayinKarar(_o: Durum, fd: FormData): Promise<Durum> {
+  const { db } = await yoneticiOturumu();
+  const m = metin.yonetim.yayin;
+  const salonId = String(fd.get("salon_id") ?? "");
+  const karar = String(fd.get("karar") ?? "");
+  if (!UUID.test(salonId) || (karar !== "onay" && karar !== "geri")) return { ok: false, mesaj: hataMetni("INVALID_INPUT") };
+  const { data, error } = await db.rpc("admin_yayin_karar", { p_salon_id: salonId, p_onay: karar === "onay" });
+  if (error) return { ok: false, mesaj: hataMetni(error.message === "NOT_ADMIN" ? "NOT_OWNER" : "GENEL") };
+  if (karar === "onay") updateTag(SALON_ETIKETI); // salon listeye girsin
+  refresh();
+  const bitis = data as string | null;
+  return { ok: true, mesaj: bitis ? m.onaylandi(`${gunEtiketi(bitis).tarih} ${bitis.slice(0, 4)}`) : m.cevrildi };
+}
+
 // Yönetici: salona 60 dakikalık destek erişimi (migration 32). Yetkiyi admin_access_start (is_admin) uygular.
 export async function erisimBaslat(_o: Durum, fd: FormData): Promise<Durum> {
   const { db } = await yoneticiOturumu();

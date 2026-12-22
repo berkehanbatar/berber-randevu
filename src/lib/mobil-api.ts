@@ -12,8 +12,8 @@ export const yanit = (govde: unknown, status = 200) =>
   Response.json(govde, { status, headers: { "Cache-Control": "no-store" } });
 export const hataYaniti = (kod: string, status = 400) => yanit({ hata: hataMetni(kod) }, status);
 
-export async function govdeOku(req: Request): Promise<Record<string, unknown>> {
-  if (Number(req.headers.get("content-length") ?? 0) > 10_000) return {};
+export async function govdeOku(req: Request, enCok = 10_000): Promise<Record<string, unknown>> {
+  if (Number(req.headers.get("content-length") ?? 0) > enCok) return {};
   const j: unknown = await req.json().catch(() => null);
   return j && typeof j === "object" && !Array.isArray(j) ? (j as Record<string, unknown>) : {};
 }
