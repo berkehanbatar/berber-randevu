@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0 # "latest" GitHub sorgu sınırına takılabiliyor
       - name: Döküm al ve şifrele
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
