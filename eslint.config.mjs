@@ -16,6 +16,9 @@ const eslintConfig = defineConfig([
     "dist/**",
     ".vinext/**",
     ".cloudflare/**",
+    // iPhone uygulaması kendi denetimini kullanır (mobil/package.json); Deno işlevi Next kurallarına girmez:
+    "mobil/**",
+    "supabase/functions/**",
     // Playwright MCP oturum çıktıları (gitignore'da):
     ".playwright-mcp/**",
   ]),
