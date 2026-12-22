@@ -20,7 +20,7 @@ export default function Sekmeler() {
         headerStyle: { backgroundColor: t.zemin }, headerTitleStyle: { color: t.yazi }, headerShadowVisible: false, sceneStyle: { backgroundColor: t.zemin },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Bugün", headerTitle: salon.name, tabBarIcon: s("timer-outline", "timer") }} />
+      <Tabs.Screen name="index" options={{ title: "Ana sayfa", headerTitle: salon.name, tabBarIcon: s("home-outline", "home") }} />
       <Tabs.Screen name="takvim" options={{ title: "Takvim", tabBarIcon: s("calendar-outline", "calendar") }} />
       <Tabs.Screen name="musteriler" options={{ title: "Müşteriler", tabBarIcon: s("people-outline", "people") }} />
       <Tabs.Screen name="rapor" options={{ title: "Rapor", tabBarIcon: s("stats-chart-outline", "stats-chart") }} />

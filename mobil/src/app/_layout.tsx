@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import odakBagla from "@/lib/odak";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as LocalAuthentication from "expo-local-authentication";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform, View } from "react-native";
@@ -12,9 +12,12 @@ import { Esitleyici } from "@/bilesen/esitleyici";
 import { Giris } from "@/bilesen/giris";
 import { KapaliEkran } from "@/bilesen/kapali";
 import { UyelikDinleyici } from "@/bilesen/uyelik";
-import { Bos, Dugme, Ekran, Yazi, Yukleniyor, hataMesaji } from "@/bilesen/ui";
+import { Bos, Dugme, Ekran, SimgeDugme, Yazi, Yukleniyor, hataMesaji } from "@/bilesen/ui";
 import { OturumSaglayici, useOturum } from "@/oturum";
 import { useTema } from "@/tema";
+
+// Bildirimden ya da bağlantıdan açılan sayfanın altında da ana sayfa olsun: geri tuşu hep çalışır.
+export const unstable_settings = { anchor: "(sekme)" };
 
 odakBagla();
 const istemci = new QueryClient({ defaultOptions: { queries: { retry: 2, gcTime: 10 * 60_000 }, mutations: { retry: 0 } } });
@@ -66,7 +69,8 @@ function Kapi() {
   // App Store işlemleri yalnız gerçek salon sahibinde dinlenir (süresi dolmuşken de).
   const dinleyici = !kaynak.demo && ben.rol === "sahip" && ben.salon && !ben.yoneticiErisimi ? <UyelikDinleyici /> : null;
   if (ben.durum !== "acik" || ben.sifreDegismeli) return <>{dinleyici}<KapaliEkran /></>;
-  const modal = { presentation: "modal" as const };
+  // Alttan açılan pencerelerde görünen kapatma tuşu; aşağı kaydırmak da kapatır.
+  const modal = { presentation: "modal" as const, headerLeft: () => <GeriTusu /> };
   return (
     <>
       {dinleyici}
@@ -74,6 +78,7 @@ function Kapi() {
       <Stack
         screenOptions={{
           headerBackButtonDisplayMode: "minimal", headerTintColor: t.vurgu, headerTitleStyle: { color: t.yazi }, headerStyle: { backgroundColor: t.zemin }, headerShadowVisible: false,
+          headerRight: () => <AnaSayfaTusu />,
           contentStyle: { backgroundColor: t.zemin },
         }}
       >
@@ -105,6 +110,15 @@ function Kapi() {
     </>
   );
 }
+
+const GeriTusu = () => {
+  const r = useRouter();
+  return <SimgeDugme simge="close" ad="Kapat" bas={() => (r.canGoBack() ? r.back() : r.replace("/"))} />;
+};
+const AnaSayfaTusu = () => {
+  const r = useRouter();
+  return <SimgeDugme simge="home-outline" ad="Ana sayfa" bas={() => r.dismissTo("/")} />;
+};
 
 // İsteğe bağlı Face ID kilidi (Hesabım): açılışta ve 2 dakikadan uzun arka planda kalınca.
 function useKilit(oturumVar: boolean): [boolean | null, () => void] {

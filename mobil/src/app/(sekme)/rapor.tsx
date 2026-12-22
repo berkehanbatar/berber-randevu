@@ -54,7 +54,7 @@ export default function RaporEkrani() {
           </Yazi>
           <Yazi boy="mini" renk="soluk">“Geldi” işaretli randevuların kayıtlı fiyatıdır; indirim ve bahşiş dahil değildir.</Yazi>
         </Kart>
-        {x.isaretsiz ? <Uyari metin={`Son 7 günde ${x.isaretsiz} randevu işaretlenmedi; kazanca girmedi. Bugün ekranından işaretle.`} /> : null}
+        {x.isaretsiz ? <Uyari metin={`Son 7 günde ${x.isaretsiz} randevu işaretlenmedi; kazanca girmedi. Ana sayfadan işaretle.`} /> : null}
         <Kart>
           <Yan>{[[String(x.kesim), "gelen"], [fiyatEtiketi(Math.round(ort)), "ortalama"], [yuzde(x.gelmemeOrani), `gelmedi (${x.gelmedi})`]].map(([a, b]) => <Olcu key={b} a={a} b={b} />)}</Yan>
           <Yan>{[[String(x.iptal), "iptal"], [yuzde(x.internetOrani), "internetten"], [String(e.kesim), "önceki dönem gelen"]].map(([a, b]) => <Olcu key={b} a={a} b={b} />)}</Yan>

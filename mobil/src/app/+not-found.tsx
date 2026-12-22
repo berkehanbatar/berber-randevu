@@ -5,7 +5,7 @@ export default function Bulunamadi() {
   const r = useRouter();
   return (
     <Ekran>
-      <Bos simge="help-circle-outline" ad="Bu sayfa yok"><Dugme ad="Bugün'e dön" bas={() => r.replace("/")} /></Bos>
+      <Bos simge="help-circle-outline" ad="Bu sayfa yok"><Dugme ad="Ana sayfaya dön" bas={() => r.replace("/")} /></Bos>
     </Ekran>
   );
 }
