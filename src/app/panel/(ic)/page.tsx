@@ -43,6 +43,7 @@ import { TakvimSecici } from "./takvim-secici";
 import { GunSeridi } from "./gun-seridi";
 import { HizmetSecimi } from "./hizmet-secimi";
 import { RandevuArama } from "./arama";
+import { PanelTazele } from "./panel-tazele";
 import type { Cakisma } from "@/lib/cakisma";
 
 type Arama = { g?: string; v?: string; b?: string; yb?: string; yg?: string; ys?: string };
@@ -510,6 +511,7 @@ function YeniRandevu({
 export default function TakvimSayfasi({ searchParams }: PageProps<"/panel">) {
   return (
     <Suspense fallback={<p className="text-muted-foreground">{metin.genel.yukleniyor}</p>}>
+      <PanelTazele />
       <Takvim searchParams={searchParams as Promise<Arama>} />
     </Suspense>
   );
