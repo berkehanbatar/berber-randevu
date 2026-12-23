@@ -86,14 +86,15 @@ export async function demoHatirlat(randevular: Randevu[], dk: number, tz: string
   }
 }
 
-// Bildirime dokununca ilgili randevu açılır.
-export function dokunmaDinle(ac: (randevuId: string) => void): () => void {
+// Bildirime dokununca ilgili randevu açılır. ac false dönerse (kilitli, salon açık değil) dokunuş
+// saklanır; panel açılınca yeniden denenir.
+export function dokunmaDinle(ac: (randevuId: string) => boolean): () => void {
   if (!ios) return () => {};
   const isle = (y: Notifications.NotificationResponse | null) => {
     const d = y?.notification.request.content.data as { randevu?: unknown } | undefined;
     const t = y?.notification.request.trigger as { payload?: { randevu?: unknown } } | null;
     const id = d?.randevu ?? t?.payload?.randevu;
-    if (typeof id === "string" && /^[\w-]{1,64}$/.test(id)) ac(id);
+    if (typeof id === "string" && /^[\w-]{1,64}$/.test(id) && ac(id)) Notifications.clearLastNotificationResponse();
   };
   isle(Notifications.getLastNotificationResponse());
   const a = Notifications.addNotificationResponseReceivedListener(isle);

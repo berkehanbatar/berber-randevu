@@ -21,6 +21,7 @@ type Oturum = {
   salonAcik: boolean;
   salonaGir: (s: YonetimSalonu) => Promise<void>;
   yonetimeDon: () => Promise<void>;
+  kendiSalonumuAc: () => void; // bildirime dokununca (yönetici başka salonda değilken)
 };
 const Baglam = createContext<Oturum | null>(null);
 let gercek: Kaynak | null = null;
@@ -49,6 +50,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
     salonVerisiniAt();
     setSalonAcik(true);
   }, [kaynak, refetch, salonVerisiniAt]);
+  const kendiSalonumuAc = useCallback(() => setSalonAcik(true), []);
   const yonetimeDon = useCallback(async () => {
     router.dismissTo("/");
     setSalonAcik(false);
@@ -80,8 +82,8 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
   }, [kaynak, qc, kisi, erisim]);
 
   const deger = useMemo<Oturum>(
-    () => ({ kaynak, ben: s.data, hata: s.error, yenile: refetch, demoAc: (rol) => { qc.clear(); setDemo(demoKaynagi(rol)); }, cikis, salonAcik, salonaGir, yonetimeDon }),
-    [kaynak, s.data, s.error, refetch, cikis, qc, salonAcik, salonaGir, yonetimeDon],
+    () => ({ kaynak, ben: s.data, hata: s.error, yenile: refetch, demoAc: (rol) => { qc.clear(); setDemo(demoKaynagi(rol)); }, cikis, salonAcik, salonaGir, yonetimeDon, kendiSalonumuAc }),
+    [kaynak, s.data, s.error, refetch, cikis, qc, salonAcik, salonaGir, yonetimeDon, kendiSalonumuAc],
   );
   return <Baglam value={deger}>{children}</Baglam>;
 }

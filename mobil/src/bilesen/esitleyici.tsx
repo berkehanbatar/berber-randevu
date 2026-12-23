@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ayarOku, cihazAnahtari, cihaziKaydet, demoHatirlat, dokunmaDinle, type AyarKaydi } from "@/lib/bildirim";
 import { canliDinle, canliEsitle, istenenCanli, widgetGuncelle, type CanliBildirici } from "@/lib/canli";
 import { canliDurum } from "@/lib/hesap";
@@ -15,7 +15,9 @@ const dinleyen = new Set<(a: AyarKaydi) => void>();
 export const ayarDuyur = (a: AyarKaydi) => dinleyen.forEach((d) => d(a));
 
 // Görünmez bileşen: panel açıkken geri sayımı (Canlı Etkinlik), widget'ı ve cihaz kaydını güncel tutar.
-export function Esitleyici() {
+// Kilit ve Yönetim ekranında da çalışır (iOS uygulamayı arka planda açınca sayacın anahtarı ulaşsın);
+// orada sayfa açılamaz, dokunuş dokun'a gider.
+export function Esitleyici({ dokun }: { dokun?: () => void }) {
   const { kaynak, salon, ben } = usePanel();
   const router = useRouter();
   const r = useRandevular();
@@ -35,7 +37,20 @@ export function Esitleyici() {
     void ayarOku(ben.kullaniciId).then(setAyar);
     return () => void dinleyen.delete(setAyar);
   }, [ben.kullaniciId]);
-  useEffect(() => dokunmaDinle((id) => router.push(`/randevu/${id}`)), [router]);
+  const bekleyen = useRef(dokun);
+  useEffect(() => void (bekleyen.current = dokun), [dokun]);
+  useEffect(
+    () =>
+      dokunmaDinle((id) => {
+        if (bekleyen.current) {
+          bekleyen.current();
+          return false;
+        }
+        router.push(`/randevu/${id}`);
+        return true;
+      }),
+    [router],
+  );
 
   const acik = ayar?.acik === true;
   // Apple cihaz adresi zamanla değişebilir: her açılışta tazelenir. Sonra canlı anahtarlar dinlenir

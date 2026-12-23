@@ -1,6 +1,6 @@
 import { HStack, Image, ProgressView, Spacer, Text, VStack } from "@expo/ui/swift-ui";
 import {
-  activityBackgroundTint, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, monospacedDigit, multilineTextAlignment, padding, tint,
+  activityBackgroundTint, clipped, font, foregroundStyle, frame, labelsHidden, lineLimit, minimumScaleFactor, monospacedDigit, multilineTextAlignment, padding, tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
 import type { CanliDurum } from "@/veri/tipler";
@@ -18,6 +18,8 @@ function RandevuSayaci(p: CanliDurum, ortam: LiveActivityEnvironment) {
   const hedef = new Date(koltukta ? p.bit : p.bas);
   const sayim = { lower: new Date(koltukta ? p.bas : p.bas - 3 * 3600000), upper: hedef };
   const cubuk = { lower: new Date(koltukta ? p.bas : p.bas - 3600000), upper: hedef };
+  // iOS süreli çubuğun altına geçen süreyi yazar; geri sayımla karışmasın diye gizlenir ve kırpılır.
+  const cubukBicimi = [tint(vurgu), labelsHidden(), frame({ height: 5, alignment: "top" }), clipped()];
   const baslik = ortam.isStale ? "Güncelleniyor" : koltukta ? "Koltukta, bitişine" : "Sıradaki randevuya";
   const simge = koltukta ? "scissors" : "clock.fill";
 
@@ -38,7 +40,7 @@ function RandevuSayaci(p: CanliDurum, ortam: LiveActivityEnvironment) {
             <Text modifiers={[font({ textStyle: "footnote" }), foregroundStyle(soluk), lineLimit(1)]}>{p.hizmet}</Text>
           </VStack>
         </HStack>
-        <ProgressView timerInterval={cubuk} countsDown={false} modifiers={[tint(vurgu)]} />
+        <ProgressView timerInterval={cubuk} countsDown={false} modifiers={cubukBicimi} />
         <HStack spacing={4}>
           {p.sonraki ? (
             <Text modifiers={[font({ textStyle: "caption" }), foregroundStyle(soluk)]}>{"Sonraki"}</Text>
@@ -78,7 +80,7 @@ function RandevuSayaci(p: CanliDurum, ortam: LiveActivityEnvironment) {
     ),
     expandedBottom: (
       <VStack alignment="leading" spacing={6} modifiers={[padding({ horizontal: 6, bottom: 4 })]}>
-        <ProgressView timerInterval={cubuk} countsDown={false} modifiers={[tint(vurgu)]} />
+        <ProgressView timerInterval={cubuk} countsDown={false} modifiers={cubukBicimi} />
         <HStack>
           <Text modifiers={[font({ textStyle: "footnote" }), foregroundStyle(soluk), lineLimit(1)]}>{`${p.hizmet} · ${p.kuafor}`}</Text>
           <Spacer />

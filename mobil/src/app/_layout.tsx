@@ -41,7 +41,7 @@ export default function Kok() {
 
 // Oturum ve salon durumuna göre: giriş, kapalı ekranı ya da panel.
 function Kapi() {
-  const { kaynak, ben, hata, yenile, cikis, salonAcik } = useOturum();
+  const { kaynak, ben, hata, yenile, cikis, salonAcik, kendiSalonumuAc } = useOturum();
   const t = useTema();
   const [kilitli, ac] = useKilit(!!ben, ben?.yonetici === true);
 
@@ -58,17 +58,20 @@ function Kapi() {
     );
   }
   if (!ben) return <Giris />;
-  if (kilitli === null) return <View style={{ flex: 1, backgroundColor: t.zemin }} />;
+  // Başkasının salonundaki yöneticinin telefonuna o salonun geri sayımı ve widget'ı yazılmaz.
+  const esitle = ben.salon && ben.durum === "acik" && !ben.sifreDegismeli && !ben.yoneticiErisimi;
+  if (kilitli === null) return <View style={{ flex: 1, backgroundColor: t.zemin }}>{esitle ? <Esitleyici dokun={bosver} /> : null}</View>;
   if (kilitli) {
     return (
       <View style={{ flex: 1, backgroundColor: t.zemin, justifyContent: "center", padding: 32, gap: 16 }}>
         <Yazi boy="baslik" kalin stil={{ textAlign: "center" }}>Kuaför Paneli kilitli</Yazi>
         <Dugme ad="Kilidi aç" simge="lock-open-outline" bas={ac} />
         <Dugme ad="Çıkış yap" tur="sade" bas={() => void cikis()} />
+        {esitle ? <Esitleyici dokun={bosver} /> : null}
       </View>
     );
   }
-  if (ben.yonetici && (!salonAcik || !ben.salon || ben.durum !== "acik")) return <Yonetim />;
+  if (ben.yonetici && (!salonAcik || !ben.salon || ben.durum !== "acik")) return <>{esitle ? <Esitleyici dokun={kendiSalonumuAc} /> : null}<Yonetim /></>;
   // App Store işlemleri yalnız gerçek salon sahibinde dinlenir (süresi dolmuşken de).
   const dinleyici = !kaynak.demo && ben.rol === "sahip" && ben.salon && !ben.yoneticiErisimi ? <UyelikDinleyici /> : null;
   if (ben.durum !== "acik" || ben.sifreDegismeli) return <>{dinleyici}<KapaliEkran /></>;
@@ -77,8 +80,7 @@ function Kapi() {
   return (
     <>
       {dinleyici}
-      {/* Başkasının salonundaki yöneticinin telefonuna o salonun geri sayımı ve widget'ı yazılmaz. */}
-      {ben.yoneticiErisimi ? null : <Esitleyici />}
+      {esitle ? <Esitleyici /> : null}
       <Stack
         screenOptions={{
           headerBackButtonDisplayMode: "minimal", headerTintColor: t.vurgu, headerTitleStyle: { color: t.yazi }, headerStyle: { backgroundColor: t.zemin }, headerShadowVisible: false,
@@ -121,6 +123,7 @@ function Kapi() {
   );
 }
 
+const bosver = () => {};
 const GeriTusu = () => {
   const r = useRouter();
   return <SimgeDugme simge="close" ad="Kapat" bas={() => (r.canGoBack() ? r.back() : r.replace("/"))} />;
