@@ -1,11 +1,23 @@
 import type {
-  Ben, BildirimAyari, CanliDurum, Dosya, HizmetVerisi, Kuafor, Randevu, SaatVerisi, SalonBilgisi, SalonFoto, SilinecekRandevu, YeniRandevu, KayitBilgisi, Uyelik,
+  Ben, BildirimAyari, CanliDurum, Dosya, HizmetVerisi, Kuafor, Randevu, SaatVerisi, SalonBilgisi, SalonFoto, SilinecekRandevu, YeniRandevu, KayitBilgisi, Uyelik, YonetimSalonu, ErisimKaydi, Odeme,
 } from "./tipler";
+
+// Yalnız platform yöneticisi. Yetkiyi her çağrıda veritabanı denetler (is_admin).
+export interface YonetimKaynagi {
+  salonlar(): Promise<YonetimSalonu[]>;
+  gir(salonId: string): Promise<void>; // o salona sahip yetkisiyle girer; öncekinden çıkar
+  bitir(): Promise<void>;
+  kayitlar(): Promise<ErisimKaydi[]>;
+  odemeler(salonId: string): Promise<Odeme[]>;
+  odemeKaydet(salonId: string, ay: number, tutar: number | null, not: string | null): Promise<string>; // yeni bitiş günü
+  yayinKarar(salonId: string, onay: boolean): Promise<void>;
+}
 
 // Uygulamanın bütün veri işlemleri. İki uygulaması var: supabase.ts (gerçek) ve demo.ts (cihazda
 // örnek veri; App Store incelemesi ve tanıtım için, hiçbir sunucuya bağlanmaz).
 export interface Kaynak {
   demo: boolean;
+  yonetim: YonetimKaynagi | null;
   ben(): Promise<Ben | null>; // null = oturum yok
   giris(eposta: string, sifre: string, dogrulama: string): Promise<void>;
   kayit(b: KayitBilgisi, dogrulama: string): Promise<boolean>; // true = oturum da açıldı

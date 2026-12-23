@@ -12,7 +12,8 @@ import { Esitleyici } from "@/bilesen/esitleyici";
 import { Giris } from "@/bilesen/giris";
 import { KapaliEkran } from "@/bilesen/kapali";
 import { UyelikDinleyici } from "@/bilesen/uyelik";
-import { Bos, Dugme, Ekran, SimgeDugme, Yazi, Yukleniyor, hataMesaji } from "@/bilesen/ui";
+import { Yonetim } from "@/bilesen/yonetim";
+import { Bos, Dugme, Ekran, SimgeDugme, Yazi, Yukleniyor, bilgiVer, hataMesaji } from "@/bilesen/ui";
 import { SeritAlani } from "@/bilesen/serit";
 import { OturumSaglayici, useOturum } from "@/oturum";
 import { useTema } from "@/tema";
@@ -40,9 +41,9 @@ export default function Kok() {
 
 // Oturum ve salon durumuna göre: giriş, kapalı ekranı ya da panel.
 function Kapi() {
-  const { kaynak, ben, hata, yenile, cikis } = useOturum();
+  const { kaynak, ben, hata, yenile, cikis, salonAcik } = useOturum();
   const t = useTema();
-  const [kilitli, ac] = useKilit(!!ben);
+  const [kilitli, ac] = useKilit(!!ben, ben?.yonetici === true);
 
   if (ben === undefined) {
     return hata ? (
@@ -67,6 +68,7 @@ function Kapi() {
       </View>
     );
   }
+  if (ben.yonetici && (!salonAcik || !ben.salon || ben.durum !== "acik")) return <Yonetim />;
   // App Store işlemleri yalnız gerçek salon sahibinde dinlenir (süresi dolmuşken de).
   const dinleyici = !kaynak.demo && ben.rol === "sahip" && ben.salon && !ben.yoneticiErisimi ? <UyelikDinleyici /> : null;
   if (ben.durum !== "acik" || ben.sifreDegismeli) return <>{dinleyici}<KapaliEkran /></>;
@@ -75,7 +77,8 @@ function Kapi() {
   return (
     <>
       {dinleyici}
-      <Esitleyici />
+      {/* Başkasının salonundaki yöneticinin telefonuna o salonun geri sayımı ve widget'ı yazılmaz. */}
+      {ben.yoneticiErisimi ? null : <Esitleyici />}
       <Stack
         screenOptions={{
           headerBackButtonDisplayMode: "minimal", headerTintColor: t.vurgu, headerTitleStyle: { color: t.yazi }, headerStyle: { backgroundColor: t.zemin }, headerShadowVisible: false,
@@ -101,7 +104,12 @@ function Kapi() {
         </Stack.Protected>
         <Stack.Screen name="ayar/saatler" options={{ title: "Çalışma saatleri" }} />
         <Stack.Screen name="ayar/paylas" options={{ title: "Randevu bağlantım" }} />
-        <Stack.Screen name="ayar/bildirimler" options={{ title: "Bildirim ve geri sayım" }} />
+        <Stack.Protected guard={!ben.yoneticiErisimi}>
+          <Stack.Screen name="ayar/bildirimler" options={{ title: "Bildirim ve geri sayım" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={ben.yonetici}>
+          <Stack.Screen name="ayar/odeme" options={{ title: "Üyelik ve ödeme" }} />
+        </Stack.Protected>
         <Stack.Screen name="ayar/hesap" options={{ title: "Hesabım" }} />
         <Stack.Screen name="ayar/sifre" options={{ title: "Şifre değiştir" }} />
         <Stack.Screen name="ayar/gizlilik" options={{ title: "Gizlilik" }} />
@@ -122,18 +130,22 @@ const AnaSayfaTusu = () => {
   return <SimgeDugme simge="home-outline" ad="Ana sayfa" bas={() => r.dismissTo("/")} />;
 };
 
-// İsteğe bağlı Face ID kilidi (Hesabım): açılışta ve 2 dakikadan uzun arka planda kalınca.
-function useKilit(oturumVar: boolean): [boolean | null, () => void] {
+// Face ID kilidi: açılışta ve 2 dakikadan uzun arka planda kalınca. İsteğe bağlı (Hesabım);
+// yöneticide zorunlu, çünkü bu hesap bütün salonların müşteri bilgisini açar.
+function useKilit(oturumVar: boolean, zorunlu: boolean): [boolean | null, () => void] {
   // null = kilit ayarı henüz okunmadı (içerik bir an bile görünmesin)
   const [kilitli, setKilitli] = useState<boolean | null>(Platform.OS === "web" ? false : null);
   const cikis = useRef(0);
   const ac = useCallback(() => {
+    void LocalAuthentication.getEnrolledLevelAsync().then((d) => {
+      if (d === LocalAuthentication.SecurityLevel.NONE) bilgiVer("Telefonda parola yok", "Kilidi açmak için önce iPhone Ayarlar'dan parola ya da Face ID ayarla.");
+    }).catch(() => {});
     void LocalAuthentication.authenticateAsync({ promptMessage: "Kuaför Paneli kilidini aç", cancelLabel: "Vazgeç" }).then((s) => s.success && setKilitli(false));
   }, []);
   useEffect(() => {
     if (!oturumVar || Platform.OS === "web") return;
     const kilitle = async () => {
-      if ((await AsyncStorage.getItem("kilit").catch(() => null)) !== "1") return setKilitli(false);
+      if (!zorunlu && (await AsyncStorage.getItem("kilit").catch(() => null)) !== "1") return setKilitli(false);
       setKilitli(true);
       ac();
     };
@@ -146,6 +158,6 @@ function useKilit(oturumVar: boolean): [boolean | null, () => void] {
       }
     });
     return () => a.remove();
-  }, [oturumVar, ac]);
+  }, [oturumVar, zorunlu, ac]);
   return [kilitli, ac];
 }

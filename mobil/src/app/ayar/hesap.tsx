@@ -35,12 +35,12 @@ export default function Hesap() {
       <Kart bosluksuz>
         <Satir ad="Salon" deger={salon.name} />
         <Satir ad="Hesap" deger={kaynak.demo ? "Demo" : ben.eposta} />
-        <Satir ad="Yetki" deger={sahip ? "Salon sahibi" : "Kuaför"} son={!uyelik} />
+        <Satir ad="Yetki" deger={ben.yoneticiErisimi ? "Platform yöneticisi" : sahip ? "Salon sahibi" : "Kuaför"} son={!uyelik} />
         {uyelik ? <Satir ad="Kullanım süresi" deger={`${uyelik.tarih} ${ben.uyelikBitis!.slice(0, 4)}`} son /> : null}
       </Kart>
       <Kart bosluksuz>
         <Satir simge="key-outline" ad="Şifre değiştir" bas={() => router.push("/ayar/sifre")} />
-        <Anahtar son ad="Uygulama kilidi" alt="Açılışta Face ID ya da parola sorulur" acik={kilit} degis={(v) => void kilitDegis(v)} />
+        <Anahtar son ad="Uygulama kilidi" alt={ben.yonetici ? "Yönetici hesabında hep açık" : "Açılışta Face ID ya da parola sorulur"} pasif={ben.yonetici} acik={ben.yonetici || kilit} degis={(v) => void kilitDegis(v)} />
       </Kart>
       <Dugme ad="Çıkış yap" tur="ikincil" simge="log-out-outline" bas={() => void sor("Çıkış yapılsın mı?", "Bu telefondaki bildirimler ve geri sayım da kapanır.", "Çıkış yap").then((e) => { if (e) void cikis(); })} />
       {ben.yoneticiErisimi ? null : (

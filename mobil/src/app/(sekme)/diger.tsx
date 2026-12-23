@@ -12,11 +12,11 @@ export default function Diger() {
   return (
     <Ekran>
       <Kart bosluksuz>
-        <Satir sol={<BasHarf ad={salon.name} boy={44} />} ad={salon.name} alt={sahip ? "Salon sahibi" : "Kuaför"} son={kaynak.demo || salon.setup} />
+        <Satir sol={<BasHarf ad={salon.name} boy={44} />} ad={salon.name} alt={ben.yoneticiErisimi ? "Yönetici olarak" : sahip ? "Salon sahibi" : "Kuaför"} son={kaynak.demo || salon.setup} />
         {kaynak.demo || salon.setup ? null : <Satir simge="open-outline" ad="Salon sayfamı gör" alt="Müşterinin gördüğü sayfa" son bas={() => void Linking.openURL(`${SITE}/${salon.slug}`).catch(() => {})} />}
       </Kart>
       <Kart bosluksuz>
-        <Satir simge="notifications-outline" ad="Bildirim ve geri sayım" alt="Kilit ekranı sayacı, hatırlatma süresi" bas={() => r.push("/ayar/bildirimler")} />
+        {ben.yoneticiErisimi ? null : <Satir simge="notifications-outline" ad="Bildirim ve geri sayım" alt="Kilit ekranı sayacı, hatırlatma süresi" bas={() => r.push("/ayar/bildirimler")} />}
         <Satir simge="time-outline" ad="Çalışma saatleri" alt="Haftalık düzen, izin, ek saat" bas={() => r.push("/ayar/saatler")} />
         <Satir simge="qr-code-outline" ad="Randevu bağlantım" alt="QR kod, boş saatleri paylaş" son bas={() => r.push("/ayar/paylas")} />
       </Kart>
@@ -30,6 +30,7 @@ export default function Diger() {
       ) : null}
       <Kart bosluksuz>
         {sahip && !ben.yoneticiErisimi ? <Satir simge="card-outline" ad="Üyelik" alt="Süre, aylık üyelik, satın alma" bas={() => r.push("/ayar/uyelik")} /> : null}
+        {ben.yonetici ? <Satir simge="cash-outline" ad="Üyelik ve ödeme" alt="Bitiş günü, elden ödeme kaydı" bas={() => r.push("/ayar/odeme")} /> : null}
         <Satir simge="person-circle-outline" ad="Hesabım" alt="Şifre, uygulama kilidi, hesap silme" bas={() => r.push("/ayar/hesap")} />
         <Satir simge="shield-checkmark-outline" ad="Gizlilik" alt="Aydınlatma metinleri, lisanslar" bas={() => r.push("/ayar/gizlilik")} />
         <Satir simge="mail-outline" ad="Yardım" alt={ILETISIM_EPOSTA} son bas={() => void Linking.openURL(`mailto:${ILETISIM_EPOSTA}`).catch(() => {})} />

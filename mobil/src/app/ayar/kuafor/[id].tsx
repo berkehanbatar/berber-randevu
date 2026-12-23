@@ -18,7 +18,7 @@ export default function KuaforDetay() {
 }
 
 function Duzenle({ k }: { k: Kuafor }) {
-  const { kaynak, salon, ben } = usePanel();
+  const { kaynak, salon } = usePanel();
   const m = metin.panel.berber;
   const [ad, setAd] = useState(k.name);
   const [unvan, setUnvan] = useState(k.title ?? "");
@@ -28,7 +28,7 @@ function Duzenle({ k }: { k: Kuafor }) {
   const kaydet = useEylem(() => kaynak.kuaforKaydet(salon.id, { id: k.id, name: ad, title: unvan || null }), { tazele: ["kuaforler"], mesaj: "Kaydedildi." });
   const foto = useEylem(async (kaldir: boolean) => { const d = kaldir ? null : await fotoSec({ kare: true, enCok: 400, bayt: 200 * 1024 }); if (d || kaldir) await kaynak.kuaforFoto(salon.id, k, d); }, { tazele: ["kuaforler"] });
   const aktiflik = useEylem((v: boolean) => kaynak.kuaforAktiflik(salon.id, k, v), { tazele: ["kuaforler", "hesaplar"] });
-  const h = useQuery({ queryKey: ["hesaplar", salon.id], queryFn: () => kaynak.hesaplar(), enabled: !ben.yoneticiErisimi });
+  const h = useQuery({ queryKey: ["hesaplar", salon.id], queryFn: () => kaynak.hesaplar() });
   const ac = useEylem(() => kaynak.hesapAc(k.id, eposta.trim(), sifre), { tazele: ["hesaplar"], bitince: () => { bilgiVer("Hesap açıldı", "E-posta ve geçici şifreyi kuaföre ilet. İlk girişte kendi şifresini belirleyecek."); setEposta(""); setSifre(""); } });
   const kapat = useEylem(() => kaynak.hesapKapat(k.id), { tazele: ["hesaplar"] });
   const adres = kaynak.fotoAdresi("barber-photos", k.photo_path);
@@ -56,27 +56,23 @@ function Duzenle({ k }: { k: Kuafor }) {
               {adres ? <Dugme ad="Kaldır" tur="tehlike" kucuk stil={{ flex: 1 }} pasif={foto.isPending} bas={() => foto.mutate(true)} /> : null}
             </Yan>
           </Kart>
-          {ben.yoneticiErisimi ? null : (
-            <>
-              <Bolum ad="Panel hesabı" />
-              <Kart>
-                {h.isError ? <Uyari tur="hata" metin={hataMesaji(h.error)} /> : hesap ? (
-                  <>
-                    <Yazi>{hesap}</Yazi>
-                    <Yazi boy="kucuk" renk="soluk">Kuaför bu hesapla kendi randevularını ve saatlerini yönetir.</Yazi>
-                    <Dugme ad="Hesabı kapat" tur="tehlike" kucuk bekliyor={kapat.isPending} bas={() => void sor("Hesap kapatılsın mı?", `${k.name} artık giriş yapamaz. Randevuları salonda kalır.`, "Kapat", true).then((e) => e && kapat.mutate(undefined))} />
-                  </>
-                ) : (
-                  <>
-                    <Yazi boy="kucuk" renk="soluk">Hesap açarsan kuaför yalnız kendi randevularını görür. Açmadan önce e-postasının saklanacağını kendisine söyle.</Yazi>
-                    <Girdi ad="Kuaförün e-postası" value={eposta} onChangeText={setEposta} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="none" autoComplete="off" />
-                    <Girdi ad="Geçici şifre" value={sifre} onChangeText={setSifre} autoCapitalize="none" autoCorrect={false} textContentType="none" autoComplete="off" aciklama="En az 8 karakter. İlk girişte değiştirmesi istenir." />
-                    <Dugme ad="Hesap aç" kucuk pasif={!eposta.includes("@") || sifre.length < 8} bekliyor={ac.isPending} bas={() => ac.mutate(undefined)} />
-                  </>
-                )}
-              </Kart>
-            </>
-          )}
+          <Bolum ad="Panel hesabı" />
+          <Kart>
+            {h.isError ? <Uyari tur="hata" metin={hataMesaji(h.error)} /> : hesap ? (
+              <>
+                <Yazi>{hesap}</Yazi>
+                <Yazi boy="kucuk" renk="soluk">Kuaför bu hesapla kendi randevularını ve saatlerini yönetir.</Yazi>
+                <Dugme ad="Hesabı kapat" tur="tehlike" kucuk bekliyor={kapat.isPending} bas={() => void sor("Hesap kapatılsın mı?", `${k.name} artık giriş yapamaz. Randevuları salonda kalır.`, "Kapat", true).then((e) => e && kapat.mutate(undefined))} />
+              </>
+            ) : (
+              <>
+                <Yazi boy="kucuk" renk="soluk">Hesap açarsan kuaför yalnız kendi randevularını görür. Açmadan önce e-postasının saklanacağını kendisine söyle.</Yazi>
+                <Girdi ad="Kuaförün e-postası" value={eposta} onChangeText={setEposta} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="none" autoComplete="off" />
+                <Girdi ad="Geçici şifre" value={sifre} onChangeText={setSifre} autoCapitalize="none" autoCorrect={false} textContentType="none" autoComplete="off" aciklama="En az 8 karakter. İlk girişte değiştirmesi istenir." />
+                <Dugme ad="Hesap aç" kucuk pasif={!eposta.includes("@") || sifre.length < 8} bekliyor={ac.isPending} bas={() => ac.mutate(undefined)} />
+              </>
+            )}
+          </Kart>
         </>
       ) : null}
       <Bolum ad="Durum" />

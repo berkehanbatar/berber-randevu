@@ -101,12 +101,13 @@ export function demoKaynagi(rol: Rol = "sahip"): Kaynak {
   };
 
   const ben: Ben = {
-    kullaniciId: "demo", eposta: "demo", durum: "acik", rol, kuaforId: rol === "kuafor" ? "k2" : null, sifreDegismeli: false, yoneticiErisimi: false,
+    kullaniciId: "demo", eposta: "demo", durum: "acik", rol, kuaforId: rol === "kuafor" ? "k2" : null, sifreDegismeli: false, yonetici: false, yoneticiErisimi: false,
     uyelikBitis: rol === "sahip" ? gunEkle(bugun, 2) : null, silinmeTarihi: null, salon: { id: "demo", slug: "demo-salon", name: salon.name, timezone: TZ, setup: false },
   };
 
   return {
     demo: true,
+    yonetim: null,
     async ben() { return acik ? { ...ben, salon: { ...ben.salon!, name: salon.name } } : null; },
     async giris() { acik = true; },
     async kayit() { return true; },

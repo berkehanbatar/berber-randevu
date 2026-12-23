@@ -6,7 +6,7 @@ import {
   AYDINLATMA_SURUMU, FOTO_ONAY_SURUMU, SALON_FOTO_ONAY_SURUMU, SOZLU_ONAY_SURUMU, MOBIL_RIZA_SURUMU, hataMetni, varsayilanCakisanlar, BALONCUK_DK,
 } from "@/site";
 import type { Kaynak } from "./kaynak";
-import { PanelHatasi, type Ben, type Dosya, type Kuafor, type Randevu, type SilinecekRandevu } from "./tipler";
+import { PanelHatasi, type Ben, type Dosya, type Kuafor, type Randevu, type SilinecekRandevu, type YonetimSalonu, type ErisimKaydi, type Odeme } from "./tipler";
 
 export const SITE = process.env.EXPO_PUBLIC_SITE ?? "https://kuaforrandevun.com";
 
@@ -82,6 +82,26 @@ export function supabaseKaynagi(): Kaynak {
 
   const k: Kaynak = {
     demo: false,
+    yonetim: {
+      async salonlar() { return denetle(await db.rpc("admin_salon_listesi")) as YonetimSalonu[]; },
+      async gir(salonId) { denetle(await db.rpc("admin_access_start", { p_salon_id: salonId })); },
+      async bitir() {
+        const r = await db.rpc("admin_access_end");
+        if (r.error) firlat(r.error);
+      },
+      async kayitlar() { return denetle(await db.rpc("admin_erisim_kayitlari")) as ErisimKaydi[]; },
+      async odemeler(salonId) { return denetle(await db.rpc("admin_payments", { p_salon_id: salonId })) as Odeme[]; },
+      async odemeKaydet(salonId, ay, tutar, not) {
+        const bitis = denetle(await db.rpc("admin_record_payment", { p_salon_id: salonId, p_months: ay, p_amount: tutar, p_note: not })) as string;
+        vitriniYenile();
+        return bitis;
+      },
+      async yayinKarar(salonId, onay) {
+        const r = await db.rpc("admin_yayin_karar", { p_salon_id: salonId, p_onay: onay });
+        if (r.error) firlat(r.error);
+        vitriniYenile();
+      },
+    },
 
     async ben(): Promise<Ben | null> {
       const { data: s } = await db.auth.getSession();
@@ -95,17 +115,20 @@ export function supabaseKaynagi(): Kaynak {
         }
         firlat({ message: "network" });
       }
-      const satir = (denetle(await db.rpc("panel_me")) as {
+      const [panel, yon] = await Promise.all([db.rpc("panel_me"), db.rpc("is_admin")]);
+      const yonetici = denetle(yon) === true;
+      const satir = (denetle(panel) as {
         id: string; slug: string; name: string; timezone: string; active: boolean; role: string; barber_id: string | null; setup: boolean; admin_until: string | null;
       }[])[0];
       const taban = {
         kullaniciId: u.user.id, eposta: u.user.email ?? "", rol: satir?.role === "barber" ? ("kuafor" as const) : ("sahip" as const),
         kuaforId: satir?.barber_id ?? null, sifreDegismeli: u.user.app_metadata?.sifre_degismeli === true,
-        yoneticiErisimi: !!satir?.admin_until, uyelikBitis: null, silinmeTarihi: null, salon: null,
+        yonetici, yoneticiErisimi: !!satir?.admin_until, uyelikBitis: null, silinmeTarihi: null, salon: null,
       };
       if (!satir) return { ...taban, durum: "salon-yok" };
       const salon = { id: satir.id, slug: satir.slug, name: satir.name, timezone: satir.timezone, setup: satir.setup === true };
-      const sahip = satir.role === "owner";
+      // panel_membership yöneticinin kendi salonunu döndürür: başkasının salonundayken okunmaz.
+      const sahip = satir.role === "owner" && !satir.admin_until;
       const [uye, sil] = await Promise.all([
         sahip ? db.rpc("panel_membership") : null,
         sahip && !satir.active ? db.rpc("panel_deletion") : null,

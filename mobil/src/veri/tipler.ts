@@ -11,10 +11,19 @@ export type Ben = {
   rol: Rol;
   kuaforId: string | null;
   sifreDegismeli: boolean;
-  yoneticiErisimi: boolean;
+  yonetici: boolean; // platform yöneticisi (profiles.role = 'admin')
+  yoneticiErisimi: boolean; // yönetici şu an başkasının salonunda
   uyelikBitis: string | null;
   silinmeTarihi: string | null;
 };
+
+// Yönetim ekranı (migration 60)
+export type YonetimSalonu = {
+  id: string; name: string; slug: string; city: string | null; phone: string | null; owner_name: string | null; active: boolean; setup: boolean; lapsed: boolean;
+  paid_until: string; delete_after: string | null; review_requested_at: string | null; barbers: number; mine: boolean;
+};
+export type ErisimKaydi = { id: number; salon: string; started_at: string; ended_at: string | null; changes: { tbl: string; op: string; n: number }[] };
+export type Odeme = { id: string; months: number; amount: number | null; note: string | null; period_from: string; period_to: string };
 
 // Sahibin üyelik durumu (panel_uyelik, migration 59). bitis: ödenmiş son gün.
 export type Uyelik = { bitis: string; kapali: boolean; hazirlik: boolean; yayinIstendi: boolean; deneme: boolean; apple: boolean };

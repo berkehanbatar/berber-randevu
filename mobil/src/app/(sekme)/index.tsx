@@ -43,7 +43,7 @@ export default function Bugun() {
         {kaynak.demo ? <Yazi boy="kucuk" renk="vurgu">Demo modu: veriler örnek. Çıkış: Diğer → Hesabım</Yazi> : null}
       </View>
       {salon.setup ? <Kurulum /> : null}
-      {ben.yoneticiErisimi ? <Uyari metin="Yönetici destek erişimiyle bakıyorsun; yapılan işlemler kayıt altındadır." /> : null}
+      {ben.yoneticiErisimi ? <Uyari metin="Yönetici olarak bu salondasın. Bildirim, geri sayım ve widget bu salon için çalışmaz." /> : null}
       {sahip && liste.length > 1 ? <Secenekler kaydir secili={suz} sec={setSuz} liste={[{ deger: "hepsi", ad: "Tüm salon" }, ...liste.map((k) => ({ deger: k.id, ad: k.name }))]} /> : null}
       <Sorgu s={r}>
         <GeriSayim koltukta={koltukta} sira={sira} ad={ad} />
