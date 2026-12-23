@@ -2,6 +2,10 @@
 
 Sıra önemli: önce sunucu, sonra uygulama. Gizli anahtarları depoya, sohbete ya da `eas.json`'a yazma.
 
+**Durum 2026-12-23:** m58 ve m59 canlıda, testleri TAMAM (§1). `mobil-bildirim` yüklü ama kapalı: "Verify JWT" ayarı kapatılmadı, Secrets ve Vault girilmedi (§2-3).
+App Store Connect kaydı, metinler, App Privacy, yaş derecesi, yalnız Türkiye ve 999 TL abonelik girildi (§4b).
+Kalan: APNs anahtarı, EAS derlemesi, ekran görüntüleri (gündüz çekilecek), aboneliğin inceleme görseli, inceleme iletişim ve giriş bilgileri.
+
 ## 0. Bir kez: Apple hesabı
 1. Apple Developer Program üyeliği al (yıllık ücretlidir). Üyelik olmadan App Store'a yüklenemez ve bildirim anahtarı üretilemez.
 2. developer.apple.com > Certificates, Identifiers & Profiles > Keys: "Apple Push Notifications service (APNs)" seçili bir anahtar oluştur. `.p8` dosyası yalnız bir kez iner; sakla. Key ID ve Team ID'yi not et.

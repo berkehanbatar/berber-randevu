@@ -43,6 +43,8 @@ const config: ExpoConfig = {
         "NSPrivacyCollectedDataTypeDeviceID",
         "NSPrivacyCollectedDataTypePhotosorVideos",
         "NSPrivacyCollectedDataTypePurchaseHistory",
+        "NSPrivacyCollectedDataTypePhysicalAddress", // salonun adresi
+        "NSPrivacyCollectedDataTypeOtherUserContent", // randevu kayıtları
       ].map((t) => ({
         NSPrivacyCollectedDataType: t,
         NSPrivacyCollectedDataTypeLinked: true,

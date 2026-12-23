@@ -87,4 +87,4 @@ Account deletion: Diğer > Hesabım.
 
 ## Gizlilik yanıtları (App Privacy)
 İzleme: Hayır. Hepsi "Uygulama işlevselliği" amaçlı ve kimliğe bağlı:
-Ad, Telefon numarası, E-posta adresi, Fotoğraflar, Kullanıcı kimliği, Cihaz kimliği (bildirim adresi), Satın alma geçmişi.
+Ad, Telefon numarası, E-posta adresi, Fotoğraflar, Kullanıcı kimliği, Cihaz kimliği (bildirim adresi), Satın alma geçmişi, Fiziksel adres (salonun adresi), Diğer kullanıcı içeriği (randevu kayıtları).
