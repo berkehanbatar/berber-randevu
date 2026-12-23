@@ -116,7 +116,8 @@ revoke execute on function public.admin_erisim_kayitlari() from public, anon;
 grant execute on function public.admin_erisim_kayitlari() to authenticated;
 
 -- 7) Süresiz erişimin yan etkileri: silinen salona açık kalan erişim geçersizdir; 2 yıllık temizlik
--- açık erişimi ve hâlâ taze izi olan girişi silmez, izleri kendi tarihine göre siler.
+-- izleri kendi tarihine göre siler, 2 yıldır açık unutulan girişi kapatır (yönetici yeniden girer) ve
+-- taze izi kalmayan girişi siler. Böylece hiçbir giriş kaydı metindeki 2 yılı gereksiz aşmaz.
 create or replace function public._admin_open_access()
 returns table (access_id bigint, salon_id uuid, expires_at timestamptz)
 language sql stable security definer set search_path = ''
@@ -139,9 +140,10 @@ declare
   n int;
 begin
   delete from public.admin_access_log where at < now() - interval '2 years';
+  update public.admin_access a set ended_at = least(now(), a.expires_at)
+   where a.ended_at is null and a.started_at < now() - interval '2 years';
   delete from public.admin_access a
    where a.started_at < now() - interval '2 years'
-     and (a.ended_at is not null or a.expires_at <= now())
      and not exists (select 1 from public.admin_access_log l where l.access_id = a.id);
   get diagnostics n = row_count;
   return n;

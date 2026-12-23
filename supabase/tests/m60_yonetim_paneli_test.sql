@@ -84,18 +84,25 @@ begin
     raise exception '6: anon yetkisi var';
   end if;
 
-  -- 7) 2 yıllık temizlik: eski iz gider; açık erişim ve taze izi olan giriş kalır; izi kalmayan kapalı giriş gider
+  -- 7) 2 yıllık temizlik: eski iz gider; taze izi olan giriş kalır ama açıksa kapanır; izi kalmayan giriş
+  -- (açık unutulmuş olsa da) gider; 2 yılı dolmamış açık erişim sürer
   delete from public.admin_access;
   insert into public.admin_access (admin_id, salon_id, reason, started_at, expires_at, ended_at) values
     (yon, s1, 'Temizlik: açık', now() - interval '3 years', now() + interval '1 year', null),
     (yon, s1, 'Temizlik: taze izli', now() - interval '3 years', now() - interval '1 day', now() - interval '1 day'),
-    (yon, s1, 'Temizlik: eski', now() - interval '3 years', now() - interval '1 day', now() - interval '1 day');
+    (yon, s1, 'Temizlik: eski', now() - interval '3 years', now() - interval '1 day', now() - interval '1 day'),
+    (yon, s1, 'Temizlik: açık eski', now() - interval '3 years', now() + interval '7 years', null),
+    (yon, s1, 'Temizlik: yeni açık', now() - interval '1 year', now() + interval '9 years', null);
   insert into public.admin_access_log (access_id, at, tbl, op)
     select a.id, now() - (case when a.reason like '%eski' then interval '25 months' else interval '1 day' end), 'barbers', 'update' from public.admin_access a;
   perform public.purge_admin_access();
-  if (select count(*) from public.admin_access) <> 2 or exists (select 1 from public.admin_access where reason like '%eski')
-     or (select count(*) from public.admin_access_log) <> 2 then
+  if (select count(*) from public.admin_access) <> 3 or exists (select 1 from public.admin_access where reason like '%eski')
+     or (select count(*) from public.admin_access_log) <> 3 then
     raise exception '7: temizlik yanlış';
+  end if;
+  if (select a.ended_at from public.admin_access a where a.reason = 'Temizlik: açık') is null
+     or (select a.ended_at from public.admin_access a where a.reason = 'Temizlik: yeni açık') is not null then
+    raise exception '7b: açık unutulan giriş kapanmadı ya da süren giriş kapandı';
   end if;
 
   -- 8) salon silinince açık erişim geçersiz
