@@ -1,11 +1,14 @@
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ayarOku, cihazAnahtari, cihaziKaydet, demoHatirlat, dokunmaDinle, type AyarKaydi } from "@/lib/bildirim";
-import { canliDinle, canliEsitle, widgetGuncelle, type CanliBildirici } from "@/lib/canli";
+import { canliDinle, canliEsitle, istenenCanli, widgetGuncelle, type CanliBildirici } from "@/lib/canli";
 import { canliDurum } from "@/lib/hesap";
 import { usePanel } from "@/oturum";
 import { useBenimKuaforler, useRandevular } from "@/veri/kancalar";
 import { useSimdi } from "./ui";
+
+// "Şimdi göster" en çok bu kadar önceden açar (iOS etkinliği 8 saatte kapatır).
+export const EN_ERKEN_DK = 480;
 
 // Ayar değişince eşitleyici haberdar olur (ayar/bildirimler.tsx).
 const dinleyen = new Set<(a: AyarKaydi) => void>();
@@ -60,7 +63,10 @@ export function Esitleyici() {
     const secili = ayar.ayar.kuafor && kapsam.includes(ayar.ayar.kuafor) ? [ayar.ayar.kuafor] : kapsam;
     const ad = (id: string) => adlar.get(id) ?? "";
     const canli = acik && ayar.ayar.canli;
-    void canliEsitle(canli ? canliDurum(randevular, Date.now(), salon.timezone, ayar.ayar.canliOnce, ad, secili) : null, bildir);
+    const durum = (once: number) => canliDurum(randevular, Date.now(), salon.timezone, once, ad, secili);
+    const istek = istenenCanli();
+    const gosterilen = istek ? durum(EN_ERKEN_DK) : null;
+    void canliEsitle(!canli ? null : (durum(ayar.ayar.canliOnce) ?? (gosterilen?.id === istek ? gosterilen : null)), bildir);
     widgetGuncelle({ randevular, tz: salon.timezone, kuaforAdi: ad, kapsam: secili });
     if (kaynak.demo && acik) void demoHatirlat(randevular.filter((x) => secili.includes(x.barber_id)), ayar.ayar.hatirlat, salon.timezone).catch(() => {});
   }, [randevular, ayar, acik, kapsam, adlar, salon.timezone, bildir, dakika, kaynak.demo]);

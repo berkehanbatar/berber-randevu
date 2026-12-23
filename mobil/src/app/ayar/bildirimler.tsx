@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking } from "react-native";
-import { ayarDuyur } from "@/bilesen/esitleyici";
+import { EN_ERKEN_DK, ayarDuyur } from "@/bilesen/esitleyici";
 import { Anahtar, Bolum, Dugme, Ekran, Kart, Onay, Secenekler, Uyari, Yazi, Yukleniyor, bilgiVer, hataMesaji, titre } from "@/bilesen/ui";
 import { ayarOku, ayarYaz, cihaziKapat, cihaziKaydet, izinIste, type AyarKaydi } from "@/lib/bildirim";
 import { canliEsitle, canliVar } from "@/lib/canli";
@@ -48,7 +48,7 @@ export default function Bildirimler() {
   const degis = (p: Partial<BildirimAyari>) => void uygula(true, { ...k.ayar, ...p });
   const goster = async () => {
     const kapsam = k.ayar.kuafor ? [k.ayar.kuafor] : liste.map((x) => x.id);
-    const d = canliDurum(r.data ?? [], Date.now(), salon.timezone, 480, (id) => liste.find((x) => x.id === id)?.name ?? "", kapsam);
+    const d = canliDurum(r.data ?? [], Date.now(), salon.timezone, EN_ERKEN_DK, (id) => liste.find((x) => x.id === id)?.name ?? "", kapsam);
     if (!d) return bilgiVer("Yaklaşan randevu yok", "Önümüzdeki 8 saatte randevu olunca gösterebilirsin.");
     await canliEsitle(d, (tur, jeton, durum) => { if (!kaynak.demo) void import("@/lib/bildirim").then(async (m) => kaynak.canliBildir(await m.cihazAnahtari(), tur, jeton?.toLowerCase() ?? null, durum)).catch(() => {}); }, true);
     bilgiVer("Geri sayım başlatıldı", "Telefonu kilitleyince sayacı görürsün. Görünmüyorsa Ayarlar → Kuaför Paneli → Canlı Etkinlikler açık olmalı.");

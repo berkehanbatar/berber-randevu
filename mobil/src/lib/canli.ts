@@ -3,6 +3,7 @@ import type { CanliDurum, Randevu } from "@/veri/tipler";
 
 export type CanliBildirici = (tur: "baslat" | "etkinlik" | "bitti", jeton: string | null, durum?: CanliDurum) => void;
 export const canliVar = false;
+export const istenenCanli = (): string | null => null;
 export function canliDinle(_bildir: CanliBildirici): () => void {
   return () => {};
 }

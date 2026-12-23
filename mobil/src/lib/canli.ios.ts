@@ -13,6 +13,9 @@ export const canliVar = true;
 const SON = "canli.son"; // en son gösterilen randevu: kullanıcı etkinliği kapattıysa aynı randevu için yeniden açılmaz
 const dinlenen = new Set<string>();
 let sonDurum: CanliDurum | undefined;
+// "Şimdi göster" ile açılan randevu: süresi gelmemiş olsa da eşitleyici kapatmaz.
+let istenen: string | null = null;
+export const istenenCanli = () => istenen;
 
 function jetonuDinle(e: LiveActivity<CanliDurum>, bildir: CanliBildirici) {
   if (dinlenen.has(e.getId())) return;
@@ -47,14 +50,18 @@ async function esitle(durum: CanliDurum | null, bildir: CanliBildirici, zorla: b
   for (const e of fazla) await e.end("immediate");
   if (!durum) {
     sonDurum = undefined;
+    istenen = null;
     if (ilk) {
       await ilk.end("immediate");
+      // Uygulama kapattı (süre ayarı değişti gibi), kişi değil: vakti gelince aynı randevu için açılabilsin.
+      await AsyncStorage.removeItem(SON);
       bildir("bitti", null);
     }
     return;
   }
   const ayni = JSON.stringify(durum) === JSON.stringify(sonDurum);
   sonDurum = durum;
+  if (zorla) istenen = durum.id;
   if (ilk) {
     jetonuDinle(ilk, bildir);
     if (!ayni) {
