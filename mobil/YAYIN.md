@@ -2,9 +2,9 @@
 
 Sıra önemli: önce sunucu, sonra uygulama. Gizli anahtarları depoya, sohbete ya da `eas.json`'a yazma.
 
-**Durum 2026-12-23:** m58 ve m59 canlıda, testleri TAMAM (§1). `mobil-bildirim` yüklü ama kapalı: "Verify JWT" ayarı kapatılmadı, Secrets ve Vault girilmedi (§2-3).
-App Store Connect kaydı, metinler, App Privacy, yaş derecesi, yalnız Türkiye ve 999 TL abonelik girildi (§4b).
-Kalan: APNs anahtarı, EAS derlemesi, ekran görüntüleri (gündüz çekilecek), aboneliğin inceleme görseli, inceleme iletişim ve giriş bilgileri.
+**Durum 2026-12-23:** m58 ve m59 canlıda, testleri TAMAM (§1). Bildirim sistemi açık: fonksiyon, Secrets ve Vault girildi, veritabanından yapılan çağrı 200 döndü (§2-3). Gerçek telefona bildirim henüz denenmedi.
+App Store Connect kaydı, metinler, App Privacy, yaş derecesi, yalnız Türkiye ve 999 TL abonelik girildi (§4b). Derleme 1.0.0 (1) TestFlight'ta ve taslak sürüme bağlı.
+Kalan: §6 telefon denemeleri, ekran görüntüleri, aboneliğin inceleme görseli, inceleme iletişim ve giriş bilgileri, aboneliği sürüme ekleme.
 
 ## 0. Bir kez: Apple hesabı
 1. Apple Developer Program üyeliği al (yıllık ücretlidir). Üyelik olmadan App Store'a yüklenemez ve bildirim anahtarı üretilemez.

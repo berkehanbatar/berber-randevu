@@ -54,6 +54,11 @@ jobs:
       - name: Aç ve ekran görüntüsü al (iPhone ve iPad)
         run: |
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          # Demo randevuları şimdiki saate göre dizilir: çalışma gece de olsa görüntüler 14:10'da (İstanbul) çekilir.
+          # Çıkışta saat geri alınır, yoksa sonraki adım (yükleme) yanlış saatle çalışır.
+          trap 'sudo systemsetup -setusingnetworktime on >/dev/null 2>&1 || true; sudo sntp -sS time.apple.com || true' EXIT
+          sudo systemsetup -setusingnetworktime off >/dev/null 2>&1 || true
+          sudo date -u "$(TZ=Europe/Istanbul date +%m%d)1110$(TZ=Europe/Istanbul date +%y)"
           PAKET=com.kuaforrandevun.panel; SCH=com.apple.launchservices.schemeapproval.plist
           for TUR in "iPhone:Pro Max" "iPad:13-inch"; do
             AD=${TUR%%:*}; ARA=${TUR#*:}
@@ -63,7 +68,7 @@ jobs:
             TERCIH="$HOME/Library/Developer/CoreSimulator/Devices/$ID/data/Library/Preferences"; mkdir -p "$TERCIH"
             /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->kuaforpanel string $PAKET" "$TERCIH/$SCH"
             xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
-            xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+            xcrun simctl status_bar "$ID" override --time 14:10 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
             xcrun simctl launch "$ID" "$PAKET"
             mkdir -p "ekran/$AD"; sleep 15; xcrun simctl io "$ID" screenshot "ekran/$AD/1-bugun.png"
             i=2; for y in takvim musteriler rapor ayar/bildirimler ayar/saatler; do
