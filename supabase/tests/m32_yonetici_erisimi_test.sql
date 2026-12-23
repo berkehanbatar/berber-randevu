@@ -27,7 +27,7 @@ begin
   if public.owns_salon(s1) or public.owns_salon(s2) then raise exception '1: erişimsiz owns_salon true'; end if;
   select count(*) into n from public.panel_me();
   if n <> 0 then raise exception '1b: erişimsiz panel_me dolu'; end if;
-  -- 2) gerekçesiz / kısa gerekçe reddedilir
+  -- 2) verilen gerekçe kısaysa ya da telefon içeriyorsa reddedilir (gerekçesiz giriş: m60 testi)
   begin
     perform public.admin_access_start(s1, 'kısa');
     raise exception '2: kısa gerekçe kabul edildi';
@@ -42,9 +42,7 @@ begin
 
   -- 3) kapalı salona erişim: owns_salon true, panel_me aktif sahip + bitiş
   v_until := public.admin_access_start(s2, 'Destek talebi: fiyat düzeltme');
-  if v_until < now() + interval '59 minutes' or v_until > now() + interval '61 minutes' then
-    raise exception '3: süre 60 dk değil';
-  end if;
+  if v_until < now() + interval '9 years' then raise exception '3: süre sınırı var (m60 kaldırdı)'; end if;
   if not public.owns_salon(s2) then raise exception '3b: erişimli owns_salon false'; end if;
   if public.owns_salon(s1) then raise exception '3c: başka salon açık'; end if;
   select * into r from public.panel_me();
@@ -111,6 +109,7 @@ begin
   -- 10) eski kayıt temizliği
   update public.admin_access set started_at = now() - interval '25 months', expires_at = now() - interval '25 months' + interval '1 hour',
     ended_at = now() - interval '25 months' + interval '1 hour' where salon_id = s2;
+  update public.admin_access_log set at = now() - interval '25 months' where access_id in (select id from public.admin_access where salon_id = s2);
   perform public.purge_admin_access();
   select count(*) into n from public.admin_access where salon_id = s2;
   if n <> 0 then raise exception '10: eski kayıt silinmedi'; end if;
