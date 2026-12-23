@@ -84,6 +84,8 @@ function Kapi() {
       <Stack
         screenOptions={{
           headerBackButtonDisplayMode: "minimal", headerTintColor: t.vurgu, headerTitleStyle: { color: t.yazi }, headerStyle: { backgroundColor: t.zemin }, headerShadowVisible: false,
+          // Verilmezse iPhone başlık tuşlarının zeminini hep açık temada çizer; koyu temada tuş görünmez.
+          headerUserInterfaceStyle: t.koyu ? "dark" : "light",
           headerRight: () => <AnaSayfaTusu />,
           contentStyle: { backgroundColor: t.zemin },
         }}
