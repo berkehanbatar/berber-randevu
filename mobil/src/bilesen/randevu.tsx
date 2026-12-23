@@ -71,7 +71,7 @@ export function HizmetSecimi(p: { veri: HizmetVerisi; kuaforIdleri: string[]; se
     ad: h.name,
     pasif: !p.secili.includes(h.id) && (p.secili.length >= EN_COK_HIZMET || p.secili.some((s) => cakisma.get(s)?.has(h.id)) || !yapan([...p.secili, h.id])),
   }));
-  if (!liste.length) return <Yazi boy="kucuk" renk="soluk">Fiyatı girilmiş hizmet yok. Diğer → Kuaförler&apos;den fiyat gir.</Yazi>;
+  if (!liste.length) return <Yazi boy="kucuk" renk="soluk">Fiyatı girilmiş hizmet yok. Diğer → Hizmetler&apos;den fiyat gir.</Yazi>;
   return <Secenekler liste={liste} secili={p.secili} sec={(id) => p.degis(p.secili.includes(id) ? p.secili.filter((x) => x !== id) : [...p.secili, id])} />;
 }
 export function KuaforSecimi(p: { veri: HizmetVerisi | undefined; hizmetler: string[]; secili: string | null; sec: (id: string) => void }) {

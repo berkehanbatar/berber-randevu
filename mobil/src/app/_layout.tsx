@@ -96,7 +96,7 @@ function Kapi() {
         <Stack.Protected guard={ben.rol === "sahip"}>
           <Stack.Screen name="ayar/kuaforler" options={{ title: "Kuaförler" }} />
           <Stack.Screen name="ayar/kuafor/[id]" options={{ title: "Kuaför" }} />
-          <Stack.Screen name="ayar/hizmetler" options={{ title: "Hizmetler" }} />
+          <Stack.Screen name="ayar/hizmetler" options={{ title: "Hizmetler ve fiyatlar" }} />
           <Stack.Screen name="ayar/hizmet/[id]" options={{ title: "Hizmet" }} />
           <Stack.Screen name="ayar/salon" options={{ title: "Salon bilgileri" }} />
           <Stack.Screen name="ayar/fotograflar" options={{ title: "Fotoğraflar" }} />

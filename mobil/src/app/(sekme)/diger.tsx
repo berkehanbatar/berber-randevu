@@ -22,8 +22,8 @@ export default function Diger() {
       </Kart>
       {sahip ? (
         <Kart bosluksuz>
-          <Satir simge="people-outline" ad="Kuaförler" alt="Fiyatlar, fotoğraf, panel hesabı" bas={() => r.push("/ayar/kuaforler")} />
-          <Satir simge="cut-outline" ad="Hizmetler" alt="Ekle, adını ve türünü değiştir" bas={() => r.push("/ayar/hizmetler")} />
+          <Satir simge="people-outline" ad="Kuaförler" alt="Fotoğraf, panel hesabı, fiyatlar" bas={() => r.push("/ayar/kuaforler")} />
+          <Satir simge="cut-outline" ad="Hizmetler ve fiyatlar" alt="Hizmet ekle, fiyatları değiştir" bas={() => r.push("/ayar/hizmetler")} />
           <Satir simge="storefront-outline" ad="Salon bilgileri" alt="Adres, telefon, randevu kuralları" bas={() => r.push("/ayar/salon")} />
           <Satir simge="images-outline" ad="Fotoğraflar" alt="Logo, kapak, galeri" son bas={() => r.push("/ayar/fotograflar")} />
         </Kart>

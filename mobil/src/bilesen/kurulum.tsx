@@ -20,8 +20,8 @@ export function Kurulum() {
       </Kart>
       <Kart bosluksuz>
         <Satir simge="storefront-outline" ad="1. Salon bilgileri" alt="Adres, telefon, randevu kuralları" bas={() => r.push("/ayar/salon")} />
-        <Satir simge="cut-outline" ad="2. Hizmetler" alt="Saç kesimi, sakal, bakım" bas={() => r.push("/ayar/hizmetler")} />
-        <Satir simge="people-outline" ad="3. Kuaförler ve fiyatlar" alt="Tek çalışıyorsan kendini ekle" bas={() => r.push("/ayar/kuaforler")} />
+        <Satir simge="people-outline" ad="2. Kuaförler" alt="Tek çalışıyorsan kendini ekle" bas={() => r.push("/ayar/kuaforler")} />
+        <Satir simge="cut-outline" ad="3. Hizmetler ve fiyatlar" alt="Hazır listeden seç, fiyatını yaz" bas={() => r.push("/ayar/hizmetler")} />
         <Satir simge="time-outline" ad="4. Çalışma saatleri" bas={() => r.push("/ayar/saatler")} />
         <Satir simge="images-outline" ad="5. Fotoğraflar" alt="İsteğe bağlı" son bas={() => r.push("/ayar/fotograflar")} />
       </Kart>
