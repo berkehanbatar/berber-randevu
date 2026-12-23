@@ -47,25 +47,20 @@ async function Menu() {
     { href: "/panel/saatler", ad: m.saatler },
     ...(rol === "sahip" ? [{ href: "/panel/salon", ad: m.salon }] : []),
     { href: "/panel/hesap", ad: metin.panel.hesap.menu },
-    ...(yoneticiBitis ? [{ href: "/panel/yonetim", ad: metin.yonetim.menu }] : []),
+    ...(yoneticiBitis || (rol === "sahip" && (await yoneticiMi(db))) ? [{ href: "/panel/yonetim", ad: metin.yonetim.menu }] : []),
   ];
   return <MenuBaglantilari baglantilar={baglantilar} />;
 }
 
 // Aylık üyelik (migration 27): bitişe 7 gün kala ve ek sürede yalnız sahibe uyarı.
-// Yönetici destek erişimi (migration 32): hangi salonda, ne zamana kadar; tek dokunuşla bitirilir.
+// Yönetici bir salondayken (migration 32, 60): hangi salonda olduğu ve yönetime dönüş.
 async function YoneticiSeridi() {
   const { salon, yoneticiBitis } = await panelOturumu();
   if (!salon || !yoneticiBitis) return null;
   const m = metin.yonetim.erisim;
-  const saat = new Date(yoneticiBitis).toLocaleTimeString("tr-TR", {
-    timeZone: "Europe/Istanbul",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
   return (
     <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm">
-      <span className="min-w-0 flex-1 font-medium">{m.serit(salon.name, saat)}</span>
+      <span className="min-w-0 flex-1 font-medium">{m.serit(salon.name)}</span>
       <form action={erisimBitir}>
         <Button type="submit" variant="outline" size="sm">
           {m.bitir}

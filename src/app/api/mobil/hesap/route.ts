@@ -1,5 +1,5 @@
 import { yetkiliIstemci } from "@/lib/supabase/sunucu";
-import { govdeOku, hataYaniti, metinAl, mobilOturum, mobilSahip, yanit } from "@/lib/mobil-api";
+import { govdeOku, hataYaniti, metinAl, mobilOturum, mobilSahip, yanit, yoneticiIzi } from "@/lib/mobil-api";
 import { UUID } from "@/app/panel/eylem-ortak";
 
 // Kuaför panel hesapları (web: panel/actions.ts berberHesapAc/Kapat ile aynı kural).
@@ -37,6 +37,7 @@ export async function POST(req: Request) {
   const { data: b } = await admin.from("barbers").select("id, user_id").eq("id", id).eq("salon_id", o.salonId).eq("active", true).maybeSingle();
   if (!b) return hataYaniti("NOT_OWNER", 403);
   if (b.user_id) return hataYaniti("ACCOUNT_EXISTS");
+  if (!(await yoneticiIzi(o, id, "insert"))) return hataYaniti("NOT_OWNER", 403);
   const { data: k, error } = await admin.auth.admin.createUser({
     email: eposta, password: sifre, email_confirm: true, app_metadata: { sifre_degismeli: true },
   });
@@ -66,6 +67,7 @@ export async function DELETE(req: Request) {
     if (error) return hataYaniti("ACCOUNT_DELETE_FAILED", 500);
     silinecek = (data?.user_id as string | null) ?? null;
     if (!silinecek) return yanit({ tamam: true });
+    if (!(await yoneticiIzi(o, id, "delete"))) return hataYaniti("NOT_OWNER", 403);
   } else {
     const o = await mobilOturum(req);
     if (!o) return hataYaniti("NOT_OWNER", 401);

@@ -109,28 +109,10 @@ async function Liste() {
                 onayEtiketi={m.kaydet}
               />
             </PanelForm>
-            <details className="text-sm">
-              <summary className="cursor-pointer select-none font-medium">{m.erisim.ac}</summary>
-              <PanelForm action={erisimBaslat} className="flex flex-col gap-2 pt-2">
-                <input type="hidden" name="salon_id" value={s.id} />
-                <p className="text-muted-foreground">{m.erisim.aciklama}</p>
-                <label className="flex flex-col gap-1">
-                  {m.erisim.gerekce}
-                  <input
-                    name="gerekce"
-                    required
-                    minLength={10}
-                    maxLength={300}
-                    autoComplete="off"
-                    placeholder={m.erisim.gerekceIpucu}
-                    className={girdiSinifi}
-                  />
-                </label>
-                <div>
-                  <GonderDugmesi>{m.erisim.basla}</GonderDugmesi>
-                </div>
-              </PanelForm>
-            </details>
+            <PanelForm action={erisimBaslat}>
+              <input type="hidden" name="salon_id" value={s.id} />
+              <GonderDugmesi>{m.erisim.ac}</GonderDugmesi>
+            </PanelForm>
             <details className="text-sm">
               <summary className="cursor-pointer select-none text-muted-foreground">{m.gecmis}</summary>
               <div className="pt-2">

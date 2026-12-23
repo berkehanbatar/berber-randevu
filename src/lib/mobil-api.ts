@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { anonIstemci, yetkiliIstemci } from "@/lib/supabase/sunucu";
 import { hataMetni, metin } from "@/lib/metinler";
 
@@ -43,10 +43,17 @@ export async function mobilSalon(req: Request) {
   return s?.active ? { ...o, salonId: s.id, rol: s.role, yonetici: s.admin_until !== null } : null;
 }
 
-// Salon sahibinin kendisi (yönetici destek erişimi hariç) ve açık salonu.
+// Salonu sahip yetkisiyle yöneten: sahibin kendisi ya da o salona girmiş yönetici (migration 60).
 export async function mobilSahip(req: Request) {
   const o = await mobilSalon(req);
-  return o && o.rol === "owner" && !o.yonetici ? o : null;
+  return o && o.rol === "owner" ? o : null;
+}
+// Service role ile yapılan hesap işlemi veritabanı izine düşmez: yönetici yapıyorsa işlemden ÖNCE
+// kendi oturumuyla kaydedilir. false = kayıt yazılamadı, işlem yapılmamalı.
+export async function yoneticiIzi(o: { db: SupabaseClient; yonetici: boolean }, kuaforId: string, islem: "insert" | "delete") {
+  if (!o.yonetici) return true;
+  const { error } = await o.db.rpc("admin_hesap_izi", { p_barber_id: kuaforId, p_islem: islem });
+  return !error;
 }
 
 // Şifre denemesi: web paneliyle AYNI kural (panel/actions.ts girisYap): deneme önce sayılır

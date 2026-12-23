@@ -50,14 +50,12 @@ export async function yayinKarar(_o: Durum, fd: FormData): Promise<Durum> {
   return { ok: true, mesaj: bitis ? m.onaylandi(`${gunEtiketi(bitis).tarih} ${bitis.slice(0, 4)}`) : m.cevrildi };
 }
 
-// Yönetici: salona 60 dakikalık destek erişimi (migration 32). Yetkiyi admin_access_start (is_admin) uygular.
+// Yönetici: salona girer (migration 60: gerekçe ve süre sınırı yok, kayıt sessiz). Yetkiyi admin_access_start (is_admin) uygular.
 export async function erisimBaslat(_o: Durum, fd: FormData): Promise<Durum> {
   const { db } = await yoneticiOturumu();
   const salonId = String(fd.get("salon_id") ?? "");
-  const gerekce = String(fd.get("gerekce") ?? "").trim();
-  const telefonGibi = /[0-9]{7}/.test(gerekce.replace(/[\s().-]/g, ""));
-  if (!UUID.test(salonId) || gerekce.length < 10 || gerekce.length > 300 || telefonGibi) return { ok: false, mesaj: hataMetni("INVALID_INPUT") };
-  const { error } = await db.rpc("admin_access_start", { p_salon_id: salonId, p_reason: gerekce });
+  if (!UUID.test(salonId)) return { ok: false, mesaj: hataMetni("INVALID_INPUT") };
+  const { error } = await db.rpc("admin_access_start", { p_salon_id: salonId });
   if (error) return { ok: false, mesaj: hataMetni(error.message === "NOT_ADMIN" ? "NOT_OWNER" : error.message === "INVALID_INPUT" ? "INVALID_INPUT" : "GENEL") };
   revalidatePath("/panel", "layout"); // menü ve şerit salona göre yeniden çizilsin
   redirect("/panel");

@@ -73,7 +73,8 @@ export async function girisYap(_o: Durum, fd: FormData): Promise<Durum> {
   }
   if (error?.code === "captcha_failed") return { ok: false, mesaj: m.dogrulama };
   if (error) return { ok: false, mesaj: m.hatali };
-  redirect("/panel");
+  // Yönetici doğrudan yönetim sayfasına girer (kendi salonu olsa da).
+  redirect((await db.rpc("is_admin")).data === true ? "/panel/yonetim" : "/panel");
 }
 
 export async function cikisYap() {
@@ -135,9 +136,6 @@ export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
   const id = kimlik(fd, "id");
   if (!id) return hata("GENEL");
   const aktif = yazi(fd, "aktif") === "1";
-  // Pasife almak berberin panel hesabını service role ile siler (geri alınamaz): yönetici erişiminde,
-  // berberHesapAc/Kapat gibi, yalnız salon sahibi yapabilir.
-  if (!aktif && yoneticiBitis) return hata("ADMIN_ACCOUNT_BLOCKED");
   const { data, error } = await db
     .from("barbers")
     .update({ active: aktif })
@@ -161,7 +159,7 @@ export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
     const e = await fotoyuKaldir(db, data[0] as { id: string; photo_path: string | null });
     if (e) return dbHatasi(e);
     // Başarısız olursa pasif berberin satırında "Hesabı kapat" kalır; oradan yeniden denenir.
-    if (!(await hesabiSil(salon.id, id))) return hata("ACCOUNT_DELETE_FAILED");
+    if (!(await hesabiSil(salon.id, id, yoneticiBitis ? db : null))) return hata("ACCOUNT_DELETE_FAILED");
   }
   return tamam();
 }
@@ -172,7 +170,15 @@ export async function berberAktiflik(_o: Durum, fd: FormData): Promise<Durum> {
 // her sorgu sahibin salonuyla sınırlanır.
 const EPOSTA = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-async function hesabiSil(salonId: string, berberId: string): Promise<boolean> {
+// Service role ile yazılan hesap işlemi veritabanı izine düşmez: yönetici yapıyorsa işlemden ÖNCE
+// kendi oturumuyla kaydedilir (migration 60). Kayıt yazılamazsa işlem yapılmaz.
+type OturumDb = Awaited<ReturnType<typeof oturumIstemcisi>>;
+async function yoneticiIzi(db: OturumDb, berberId: string, islem: "insert" | "delete"): Promise<boolean> {
+  const { error } = await db.rpc("admin_hesap_izi", { p_barber_id: berberId, p_islem: islem });
+  return !error;
+}
+
+async function hesabiSil(salonId: string, berberId: string, yoneticiDb: OturumDb | null): Promise<boolean> {
   const admin = yetkiliIstemci();
   const { data, error } = await admin
     .from("barbers")
@@ -182,6 +188,7 @@ async function hesabiSil(salonId: string, berberId: string): Promise<boolean> {
     .maybeSingle();
   if (error) return false;
   if (!data?.user_id) return true;
+  if (yoneticiDb && !(await yoneticiIzi(yoneticiDb, berberId, "delete"))) return false;
   // auth kullanıcısı silinince barbers.user_id kendiliğinden NULL olur (on delete set null).
   const { error: e } = await admin.auth.admin.deleteUser(data.user_id);
   if (e) console.error("kuaför hesabı silinemedi", e.message);
@@ -189,9 +196,7 @@ async function hesabiSil(salonId: string, berberId: string): Promise<boolean> {
 }
 
 export async function berberHesapAc(_o: Durum, fd: FormData): Promise<Durum> {
-  const { salon, yoneticiBitis } = await sahipSalonu();
-  // Hesap açma/kapatma service role ile yazar, veritabanı izine düşmez: yönetici erişiminde kapalı.
-  if (yoneticiBitis) return hata("ADMIN_ACCOUNT_BLOCKED");
+  const { db, salon, yoneticiBitis } = await sahipSalonu();
   const id = kimlik(fd, "id");
   const eposta = yazi(fd, "eposta").toLowerCase();
   const sifre = typeof fd.get("sifre") === "string" ? (fd.get("sifre") as string) : "";
@@ -208,6 +213,7 @@ export async function berberHesapAc(_o: Durum, fd: FormData): Promise<Durum> {
     .maybeSingle();
   if (!b) return hata("NOT_OWNER");
   if (b.user_id) return hata("ACCOUNT_EXISTS");
+  if (yoneticiBitis && !(await yoneticiIzi(db, id, "insert"))) return hata("NOT_OWNER");
   const { data: k, error } = await admin.auth.admin.createUser({
     email: eposta,
     password: sifre,
@@ -232,12 +238,10 @@ export async function berberHesapAc(_o: Durum, fd: FormData): Promise<Durum> {
 }
 
 export async function berberHesapKapat(_o: Durum, fd: FormData): Promise<Durum> {
-  const { salon, yoneticiBitis } = await sahipSalonu();
-  // Hesap açma/kapatma service role ile yazar, veritabanı izine düşmez: yönetici erişiminde kapalı.
-  if (yoneticiBitis) return hata("ADMIN_ACCOUNT_BLOCKED");
+  const { db, salon, yoneticiBitis } = await sahipSalonu();
   const id = kimlik(fd, "id");
   if (!id) return hata("GENEL");
-  if (!(await hesabiSil(salon.id, id))) return hata("ACCOUNT_DELETE_FAILED");
+  if (!(await hesabiSil(salon.id, id, yoneticiBitis ? db : null))) return hata("ACCOUNT_DELETE_FAILED");
   return tamam(metin.panel.hesap.kapatildi);
 }
 
