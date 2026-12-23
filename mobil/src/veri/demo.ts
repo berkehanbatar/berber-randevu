@@ -129,9 +129,10 @@ export function demoKaynagi(rol: Rol = "sahip"): Kaynak {
       y.customer_phone = d.length === 10 ? `+90${d}` : null;
       return y.id;
     },
-    async kapidanGeldi(h, k) {
+    async kapidanGeldi(h, k, saat) {
       hizmetDenetle(k, h);
-      const bas = Math.floor(Date.now() / 60_000) * 60_000;
+      let bas = saat ? an(bugun, saat) : Math.floor(Date.now() / 60_000) * 60_000;
+      if (bas > Date.now()) bas -= 86_400_000;
       if (cakisan(k, bas, bas + 1_800_000)) hata("WALK_IN_BUSY");
       ekle(bas, k, h, null, "completed", "walk_in");
     },

@@ -80,7 +80,7 @@ export async function randevuEkle(_o: Durum, fd: FormData): Promise<Durum> {
   return takvimTamam(metin.panel.takvim.eklendi);
 }
 
-// "Kapıdan geldi" (D17): randevusuz müşteri, şimdiki dakikadan "geldi" olarak. Ad/telefon alınmaz.
+// "Kapıdan geldi" (D17): randevusuz müşteri, seçilen saatten (boşsa şimdiden) "geldi" olarak. Ad/telefon alınmaz.
 export async function kapidanGeldi(_o: Durum, fd: FormData): Promise<Durum> {
   const { db, salon } = await panelSalonu();
   if (salon.setup) return hata("SALON_SETUP"); // randevuEkle'deki gibi
@@ -88,7 +88,10 @@ export async function kapidanGeldi(_o: Durum, fd: FormData): Promise<Durum> {
   const berber = kimlik(fd, "berber");
   if (!hizmetler.length) return hata("SERVICE_REQUIRED");
   if (hizmetler.length > EN_COK_HIZMET || !hizmetler.every((x) => UUID.test(x)) || !berber) return hata("INVALID_INPUT");
-  const { error } = await db.rpc("panel_walk_in", { p_service_ids: hizmetler, p_barber_id: berber });
+  const saat = String(fd.get("saat") ?? "");
+  if (saat && !/^([01]\d|2[0-3]):[0-5]\d$/.test(saat)) return hata("INVALID_INPUT");
+  // Saat yoksa parametre gönderilmez: migration 61'den önceki veritabanıyla da çalışır.
+  const { error } = await db.rpc("panel_walk_in", { p_service_ids: hizmetler, p_barber_id: berber, ...(saat ? { p_time: saat } : {}) });
   if (error) return dbHatasi(error);
   return takvimTamam(metin.panel.takvim.kapidanEklendi);
 }

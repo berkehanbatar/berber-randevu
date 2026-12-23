@@ -186,8 +186,8 @@ export function supabaseKaynagi(): Kaynak {
       ) as { appointment_id: string }[];
       return d[0]?.appointment_id ?? "";
     },
-    async kapidanGeldi(hizmetler, kuafor) {
-      denetle(await db.rpc("panel_walk_in", { p_service_ids: hizmetler, p_barber_id: kuafor }));
+    async kapidanGeldi(hizmetler, kuafor, saat) {
+      denetle(await db.rpc("panel_walk_in", { p_service_ids: hizmetler, p_barber_id: kuafor, ...(saat ? { p_time: saat } : {}) }));
     },
     async randevuTasi(id, kuafor, gun, saat) {
       denetle(await db.rpc("panel_reschedule_appointment", { p_appointment_id: id, p_barber_id: kuafor, p_date: gun, p_time: saat }));

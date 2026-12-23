@@ -284,6 +284,10 @@ async function Takvim({ searchParams }: { searchParams: Promise<Arama> }) {
                 ))}
               </select>
             </label>
+            <label className="flex flex-col gap-1 text-sm sm:max-w-xs">
+              {m.kapidanSaat}
+              <input type="time" name="saat" className={girdiSinifi} />
+            </label>
             <GonderDugmesi className="self-start">{m.kapidanDugme}</GonderDugmesi>
           </PanelForm>
         </details>

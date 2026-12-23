@@ -27,7 +27,7 @@ export interface Kaynak {
 
   randevular(salonId: string, basIso: string, sonIso: string): Promise<Randevu[]>;
   randevuEkle(r: YeniRandevu): Promise<string>;
-  kapidanGeldi(hizmetler: string[], kuafor: string): Promise<void>;
+  kapidanGeldi(hizmetler: string[], kuafor: string, saat: string | null): Promise<void>; // saat: "14:15", null = şimdi
   randevuTasi(id: string, kuafor: string, gun: string, saat: string): Promise<void>;
   randevuIptal(id: string): Promise<void>;
   gelmeIsaretle(id: string, geldi: boolean): Promise<void>;
