@@ -22,6 +22,11 @@ export const panelOturumu = cache(async () => {
   const db = await oturumIstemcisi();
   const { data } = await db.auth.getUser();
   if (!data.user) redirect("/panel/giris");
+  // Kod uygulaması kurulu yönetici (migration 63): kod girilmeden panel açılmaz.
+  if (data.user.factors?.some((f) => f.status === "verified")) {
+    const { data: a } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (a?.currentLevel !== "aal2") redirect("/panel/dogrula");
+  }
   const { data: satirlar, error } = await db.rpc("panel_me");
   if (error) throw new Error("panel_me: " + error.message);
   type Satir = PanelSalon & { role: "owner" | "barber"; barber_id: string | null; admin_until: string | null };

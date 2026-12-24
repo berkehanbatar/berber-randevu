@@ -3,7 +3,7 @@ import * as Crypto from "expo-crypto";
 import { AppState } from "react-native";
 import { guvenliDepo } from "@/lib/guvenli-depo";
 import {
-  AYDINLATMA_SURUMU, FOTO_ONAY_SURUMU, SALON_FOTO_ONAY_SURUMU, SOZLU_ONAY_SURUMU, MOBIL_RIZA_SURUMU, hataMetni, varsayilanCakisanlar, BALONCUK_DK,
+  AYDINLATMA_SURUMU, FOTO_ONAY_SURUMU, SALON_FOTO_ONAY_SURUMU, SOZLU_ONAY_SURUMU, MOBIL_RIZA_SURUMU, hataMetni, varsayilanCakisanlar, BALONCUK_DK, metin,
 } from "@/site";
 import type { Kaynak } from "./kaynak";
 import { PanelHatasi, type Ben, type Dosya, type Kuafor, type Randevu, type SilinecekRandevu, type YonetimSalonu, type ErisimKaydi, type Odeme } from "./tipler";
@@ -117,13 +117,15 @@ export function supabaseKaynagi(): Kaynak {
       }
       const [panel, yon] = await Promise.all([db.rpc("panel_me"), db.rpc("is_admin")]);
       const yonetici = denetle(yon) === true;
+      const kodGerekli = u.user.factors?.some((f) => f.status === "verified") === true
+        && (await db.auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel !== "aal2";
       const satir = (denetle(panel) as {
         id: string; slug: string; name: string; timezone: string; active: boolean; role: string; barber_id: string | null; setup: boolean; admin_until: string | null;
       }[])[0];
       const taban = {
         kullaniciId: u.user.id, eposta: u.user.email ?? "", rol: satir?.role === "barber" ? ("kuafor" as const) : ("sahip" as const),
         kuaforId: satir?.barber_id ?? null, sifreDegismeli: u.user.app_metadata?.sifre_degismeli === true,
-        yonetici, yoneticiErisimi: !!satir?.admin_until, uyelikBitis: null, silinmeTarihi: null, salon: null,
+        kodGerekli, yonetici, yoneticiErisimi: !!satir?.admin_until, uyelikBitis: null, silinmeTarihi: null, salon: null,
       };
       if (!satir) return { ...taban, durum: "salon-yok" };
       const salon = { id: satir.id, slug: satir.slug, name: satir.name, timezone: satir.timezone, setup: satir.setup === true };
@@ -144,6 +146,17 @@ export function supabaseKaynagi(): Kaynak {
       const j = await sunucu("POST", "giris", { eposta, sifre, turnstile }, false);
       const { error } = await db.auth.setSession({ access_token: String(j.access_token), refresh_token: String(j.refresh_token) });
       if (error) firlat(error);
+    },
+    async kodDogrula(code) {
+      const { data, error } = await db.auth.getUser();
+      if (error) firlat({ message: "network" });
+      const f = data.user.factors?.find((x) => x.status === "verified" && x.factor_type === "totp");
+      if (!f) return;
+      const r = await db.auth.mfa.challengeAndVerify({ factorId: f.id, code });
+      if (!r.error) return;
+      if (!r.error.status) firlat({ message: "network" });
+      const m = metin.yonetim.ikiAdim;
+      throw new PanelHatasi("KOD", r.error.status === 429 ? m.cokDeneme : m.kodHatali);
     },
     async kayit(b, turnstile) {
       const j = await sunucu("POST", "kayit", { ...b, turnstile }, false);

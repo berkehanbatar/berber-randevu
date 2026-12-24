@@ -7,6 +7,9 @@ import { cn } from "@/lib/utils";
 import { PanelForm } from "../../panel-form";
 import { OnayPenceresi } from "../../onay-penceresi";
 import { GonderDugmesi } from "../../panel-form";
+import { ikiAdimKapat } from "../../iki-adim-actions";
+import { KodGirdisi } from "../../kod-girdisi";
+import { IkiAdimKur } from "./iki-adim-kur";
 import { erisimBaslat, numaraGecmisi, numaraYasakla, odemeKaydet, yasakKaldir, yayinKarar } from "./actions";
 
 // Yalnız yönetici (profiles.role = 'admin'): salon üyelikleri ve elle ödeme kaydı (migration 27).
@@ -267,6 +270,35 @@ async function Yasaklar() {
   );
 }
 
+// Yöneticinin kendi 2 adımlı doğrulaması (migration 63)
+async function IkiAdim() {
+  const { db } = await yoneticiOturumu();
+  const { data } = await db.auth.getUser();
+  const acik = data.user?.factors?.some((f) => f.status === "verified") === true;
+  const m = metin.yonetim.ikiAdim;
+  return (
+    <section className="flex flex-col gap-3 rounded-md border bg-card p-4 text-sm">
+      <h2>{m.baslik}</h2>
+      <p className="text-muted-foreground">{acik ? m.acik : m.kapali}</p>
+      {acik ? (
+        <details className="rounded-md border p-3">
+          <summary className="cursor-pointer">{m.kapat}</summary>
+          <p className="pt-2 text-muted-foreground">{m.kapatAciklama}</p>
+          <PanelForm action={ikiAdimKapat} className="flex flex-col gap-2 pt-2">
+            <KodGirdisi />
+            <GonderDugmesi variant="destructive-outline">{m.kapat}</GonderDugmesi>
+          </PanelForm>
+        </details>
+      ) : (
+        <>
+          <p className="text-warning">{m.uygulamaUyari}</p>
+          <IkiAdimKur />
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function YonetimSayfasi() {
   const m = metin.yonetim;
   return (
@@ -286,6 +318,9 @@ export default function YonetimSayfasi() {
       </Suspense>
       <Suspense fallback={null}>
         <Yasaklar />
+      </Suspense>
+      <Suspense fallback={null}>
+        <IkiAdim />
       </Suspense>
     </>
   );

@@ -11,6 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Esitleyici } from "@/bilesen/esitleyici";
 import { Giris } from "@/bilesen/giris";
 import { KapaliEkran } from "@/bilesen/kapali";
+import { KodEkrani } from "@/bilesen/kod";
 import { UyelikDinleyici } from "@/bilesen/uyelik";
 import { Yonetim } from "@/bilesen/yonetim";
 import { Bos, Dugme, Ekran, SimgeDugme, Yazi, Yukleniyor, bilgiVer, hataMesaji } from "@/bilesen/ui";
@@ -58,6 +59,7 @@ function Kapi() {
     );
   }
   if (!ben) return <Giris />;
+  if (ben.kodGerekli) return <KodEkrani />;
   // Başkasının salonundaki yöneticinin telefonuna o salonun geri sayımı ve widget'ı yazılmaz.
   const esitle = ben.salon && ben.durum === "acik" && !ben.sifreDegismeli && !ben.yoneticiErisimi;
   if (kilitli === null) return <View style={{ flex: 1, backgroundColor: t.zemin }}>{esitle ? <Esitleyici dokun={bosver} /> : null}</View>;

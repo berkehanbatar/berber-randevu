@@ -20,6 +20,7 @@ export interface Kaynak {
   yonetim: YonetimKaynagi | null;
   ben(): Promise<Ben | null>; // null = oturum yok
   giris(eposta: string, sifre: string, dogrulama: string): Promise<void>;
+  kodDogrula(kod: string): Promise<void>; // yönetici 2 adımlı doğrulama
   kayit(b: KayitBilgisi, dogrulama: string): Promise<boolean>; // true = oturum da açıldı
   cikis(): Promise<void>;
   sifreDegistir(mevcut: string, yeni: string, dogrulama: string): Promise<void>;

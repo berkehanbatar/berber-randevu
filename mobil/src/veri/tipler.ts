@@ -11,6 +11,7 @@ export type Ben = {
   rol: Rol;
   kuaforId: string | null;
   sifreDegismeli: boolean;
+  kodGerekli: boolean; // 2 adımlı doğrulama açık, bu oturumda kod girilmedi (migration 63)
   yonetici: boolean; // platform yöneticisi (profiles.role = 'admin')
   yoneticiErisimi: boolean; // yönetici şu an başkasının salonunda
   uyelikBitis: string | null;
