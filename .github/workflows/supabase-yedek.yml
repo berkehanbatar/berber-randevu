@@ -1,7 +1,7 @@
 name: Supabase haftalık yedek
 
 # Supabase Free planda otomatik nokta yedeği (PITR) yok (denetim D22). Her pazar şema + veri
-# dökümü alınır, AES-256 ile parola şifrelenir ve GİZLİ depoya (berber-randevu-yedek, "yedekler"
+# dökümü alınır, açık anahtarla (.github/yedek-acik-anahtar.asc) şifrelenir ve GİZLİ depoya (berber-randevu-yedek, "yedekler"
 # dalı) bırakılır. Bu depo herkese açık olduğu için buraya artifact YÜKLENMEZ.
 # Döküm kişisel veri içerir (müşteri adı/telefonu): şifresiz hâli hiçbir yere yazılmaz, yalnız
 # çalıştırıcının geçici diskinde durur. 90 günden eski yedekler her çalışmada silinir; dal her
@@ -9,11 +9,10 @@ name: Supabase haftalık yedek
 #
 # Gerekli secret'lar (Settings > Secrets > Actions):
 #   SUPABASE_DB_URL   Supabase > Connect > Session pooler bağlantı adresi (şifre içinde)
-#   YEDEK_PAROLASI    Uzun rastgele parola. GitHub'dan geri okunamaz: bir kopyasını parola
-#                     yöneticinde tut, yoksa yedek açılamaz.
 #   YEDEK_DEPO_ANAHTARI  Yalnız gizli yedek deposuna yazabilen SSH anahtarı (deploy key).
 #
 # Geri yükleme (boş bir Postgres/Supabase projesine):
+#   gpg --import yedek-ozel-anahtar.asc   (özel anahtar GitHub'da DEĞİL, yalnız Berke'de)
 #   gpg -d yedek.tar.gz.gpg | tar xz
 #   psql "$HEDEF" -f roller.sql && psql "$HEDEF" -f sema.sql && psql "$HEDEF" -f veri.sql
 on:
@@ -29,17 +28,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: anahtar
+          sparse-checkout: .github
+          persist-credentials: false
       - uses: supabase/setup-cli@v1
         with:
           version: 3.8.0 # "latest" GitHub sorgu sınırına takılabiliyor
       - name: Döküm al ve şifrele
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          PAROLA: ${{ secrets.YEDEK_PAROLASI }}
         run: |
           set -euo pipefail
-          if [ -z "$DB_URL" ] || [ -z "$PAROLA" ]; then
-            echo "::error::SUPABASE_DB_URL ve YEDEK_PAROLASI secret'ları tanımlı değil (dosya başındaki nota bak)."
+          if [ -z "$DB_URL" ]; then
+            echo "::error::SUPABASE_DB_URL secret'ı tanımlı değil (dosya başındaki nota bak)."
             exit 1
           fi
           umask 077
@@ -47,8 +50,8 @@ jobs:
           supabase db dump --db-url "$DB_URL" --role-only -f yedek/roller.sql
           supabase db dump --db-url "$DB_URL" -f yedek/sema.sql
           supabase db dump --db-url "$DB_URL" --data-only --use-copy -f yedek/veri.sql
-          tar czf - -C yedek . | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
-            --symmetric --cipher-algo AES256 -o yedek.tar.gz.gpg 3<<<"$PAROLA"
+          tar czf - -C yedek . | gpg --batch --yes --trust-model always \
+            --recipient-file "$GITHUB_WORKSPACE/anahtar/.github/yedek-acik-anahtar.asc" --encrypt -o yedek.tar.gz.gpg
           rm -rf yedek
           ls -l yedek.tar.gz.gpg
       - name: Gizli depoya bırak, 90 günden eskileri sil
