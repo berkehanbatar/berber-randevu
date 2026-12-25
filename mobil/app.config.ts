@@ -11,7 +11,7 @@ const config: ExpoConfig = {
   slug: "kuafor-paneli",
   owner: "berkehanbtr",
   scheme: "kuaforpanel",
-  version: "1.0.0",
+  version: "1.0.1",
   orientation: "default",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
