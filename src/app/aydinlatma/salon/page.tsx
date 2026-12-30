@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 
 export default function SalonAydinlatma() {
   const m = metin.panel.hesap;
-  return <AydinlatmaSayfasi baslik={m.sahipAydinlatmaBaslik} paragraflar={m.sahipAydinlatma} surum={SAHIP_AYDINLATMA_SURUMU} />;
+  return <AydinlatmaSayfasi baslik={m.sahipAydinlatmaBaslik} paragraflar={m.sahipAydinlatma} surum={SAHIP_AYDINLATMA_SURUMU} ilgili={{ href: "/aydinlatma/cerezler", ad: metin.cerez.baslik }} />;
 }

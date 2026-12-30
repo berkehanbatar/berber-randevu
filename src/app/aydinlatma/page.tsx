@@ -16,5 +16,5 @@ export const metadata: Metadata = {
 };
 
 export default function Aydinlatma() {
-  return <AydinlatmaSayfasi baslik={metin.aydinlatma.baslik} paragraflar={metin.aydinlatma.paragraflar} surum={AYDINLATMA_SURUMU} />;
+  return <AydinlatmaSayfasi baslik={metin.aydinlatma.baslik} paragraflar={metin.aydinlatma.paragraflar} surum={AYDINLATMA_SURUMU} ilgili={{ href: "/aydinlatma/cerezler", ad: metin.cerez.baslik }} />;
 }

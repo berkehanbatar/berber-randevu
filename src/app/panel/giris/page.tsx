@@ -48,6 +48,12 @@ export default function GirisSayfasi({ searchParams }: PageProps<"/panel/giris">
         <SalonYokUyarisi searchParams={searchParams as Promise<{ salon?: string }>} />
       </Suspense>
       <GirisFormu siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "1x00000000000000000000AA"} />
+      <Link
+        href="/aydinlatma/cerezler"
+        className="inline-flex min-h-10 w-fit items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      >
+        {metin.cerez.baglanti}
+      </Link>
     </main>
   );
 }

@@ -4,8 +4,19 @@ import { MarkaKok } from "@/components/marka/marka-kok";
 import { BerberDiregi } from "@/components/marka/berber-diregi";
 import "@/components/marka/aydinlatma.css";
 
-// Aydınlatma metinlerinin ortak görünümü: müşteri (/aydinlatma) ve salon sahibi (/aydinlatma/salon).
-export function AydinlatmaSayfasi({ baslik, paragraflar, surum }: { baslik: string; paragraflar: readonly (string | readonly string[])[]; surum: string }) {
+// Aydınlatma metinlerinin ortak görünümü: müşteri (/aydinlatma), salon sahibi (/aydinlatma/salon)
+// ve çerez politikası (/aydinlatma/cerezler). `ilgili`: metnin sonunda diğer metne bağlantı.
+export function AydinlatmaSayfasi({
+  baslik,
+  paragraflar,
+  surum,
+  ilgili,
+}: {
+  baslik: string;
+  paragraflar: readonly (string | readonly string[])[];
+  surum: string;
+  ilgili: { href: string; ad: string };
+}) {
   return (
     <MarkaKok sayfa="aydinlatma" className="mk-ayd flex w-full flex-1 flex-col">
       <article className="mk-ayd-sutun">
@@ -47,6 +58,11 @@ export function AydinlatmaSayfasi({ baslik, paragraflar, surum }: { baslik: stri
             </p>
           );
         })}
+        <p className="mk-ayd-p">
+          <Link href={ilgili.href} className="underline underline-offset-4">
+            {ilgili.ad}
+          </Link>
+        </p>
         <p className="mk-ayd-surum">{surum}</p>
       </article>
     </MarkaKok>

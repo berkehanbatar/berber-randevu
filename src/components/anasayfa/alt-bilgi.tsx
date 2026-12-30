@@ -35,6 +35,7 @@ export function AltBilgi() {
             <Link href="/panel/giris" prefetch={false}>{a.giris}</Link>
             <Link href="/sss">{metin.sss.link}</Link>
             <Link href="/aydinlatma">{a.aydinlatma}</Link>
+            <Link href="/aydinlatma/cerezler">{metin.cerez.baglanti}</Link>
           </nav>
           <p className="as-alt-not">{a.telif}</p>
         </div>

@@ -32,6 +32,7 @@ export async function GET() {
     "",
     `- [${metin.sss.baslik}](${mutlakAdres("/sss")}): ${metin.sss.aciklama}`,
     `- [${metin.genel.aydinlatmaLink}](${mutlakAdres("/aydinlatma")}): ${t.aydinlatma}`,
+    `- [${metin.cerez.baslik}](${mutlakAdres("/aydinlatma/cerezler")}): ${t.cerez}`,
     "",
   ];
   return new Response(satirlar.join("\n"), {
