@@ -3,7 +3,7 @@ name: denetim + vinext derleme + önizleme (Linux)
 # Yayın YOK: Vite build + workerd önizlemesinde sayfa testi.
 on:
   push:
-    branches: [main, pilot/vinext]
+    branches: [main, mobil-uygulama, pilot/vinext]
   workflow_dispatch:
 
 permissions:
